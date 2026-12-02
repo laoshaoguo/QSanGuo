@@ -1,0 +1,200 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>V8.0 浏览器测试</title>
+<style>body{margin:0;background:#222;color:#eee;font:14px system-ui;padding:8px;display:flex;gap:12px;align-items:flex-start}iframe{border:2px solid #937956;flex:none}pre{white-space:pre-wrap;max-width:590px}label{display:block;margin-bottom:8px}</style>
+<iframe id="preview" width="390" height="844" title="手机视口中的游戏"></iframe>
+<div><label>测试场景 <button id="run">运行测试</button></label><pre id="result">载入中</pre></div>
+<script>
+const params = new URLSearchParams(location.search);
+const frame = document.querySelector('iframe');
+frame.width = params.get('w') || 390;
+frame.height = params.get('h') || 844;
+if (!params.has('short')) localStorage.removeItem('mengjiang_v24_test_stars');
+frame.src = './'+(params.has('offline')?'offline.html':'index.html')+'?qa&manual';
+const result = document.querySelector('#result');
+const wait = ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const ok = (condition,message)=>{if(!condition)throw Error(message);};
+const record = line=>{result.textContent+='\n'+line;};
+document.querySelector('#run').onclick = async ()=>{
+  result.textContent = '运行中';
+  try{
+    const w=frame.contentWindow,get=id=>w.document.getElementById(id);
+    let doc=w.document;
+    for(let i=0;i<100&&!w.battleDiagnostics;i++)await wait(70);
+    const state=()=>w.battleDiagnostics().state, diag=()=>w.battleDiagnostics();
+    const click=selector=>doc.querySelector(selector).click();
+    const tap=selector=>doc.querySelector(selector).dispatchEvent(new w.PointerEvent('click',{bubbles:true,pointerType:'touch',isPrimary:true}));
+    const build=(pad,type)=>{tap('[data-type='+type+']');tap('[data-pad="'+pad+'"]');};
+    const tick=seconds=>w.advanceBattle(seconds);
+    if(params.has('season')){
+      const now=new Date(Date.now()+8*3600000);
+      now.setUTCDate(now.getUTCDate()-7-(now.getUTCDay()+6)%7);
+      const week=now.toISOString().slice(0,10);
+      localStorage.removeItem('mengjiang_v25_test_camp');
+      w.fetch=async url=>new w.Response(JSON.stringify({week,closed:true,entries:[{name:'演练义军',score:12345,days:3}],personal:{rank:2,score:12345}}));
+      click('#leaderboardBtn');doc.querySelectorAll('.rankTabs button')[3].click();
+      for(let i=0;i<50&&!get('seasonPanel').querySelector('button');i++)await wait(20);
+      const button=get('seasonPanel').querySelector('button');
+      ok(button && button.textContent.includes('600'),'缺少领取按钮');
+      button.click();button.click();
+      const save=JSON.parse(localStorage.getItem('mengjiang_v25_test_camp'));
+      ok(save.coins===600 && String(save.shards)==='4,4,4' && button.disabled,'结算入账错误');
+      record('PASS · 模拟赛季第 2 名，发放 600 铜钱，每位武将 4 碎片，重复点击无效。');
+      return;
+    }
+    const dx=diag();
+    if(!params.has('short'))ok(doc.querySelector('[data-level="1"]').disabled && doc.querySelector('[data-level="2"]').disabled,'初始关卡未锁定');
+    if(params.has('offline')){
+      const external=w.performance.getEntriesByType('resource').filter(entry=>/^https?:/.test(entry.name));
+      ok(external.length===0,'离线版发出了 HTTP 请求');
+      record('单文件版模型、贴图和代码均内嵌，页面运行 HTTP 子资源请求为 0');
+    }
+    ok(dx.models.length===20 && dx.models.includes('crossbowman') && dx.models.includes('enemyWarrior') && dx.models.includes('enemyRogue') && dx.models.includes('hall') && dx.models.includes('pavilion') && dx.animations.human.includes('walk') && dx.animations.human.includes('die'),'素材与动作未齐');
+    ok(dx.triangles>5000 && dx.draws>40,'场景渲染量异常');
+    for(const [key,move,attack] of [['enemyWarrior','Walk','Sword_Attack'],['enemyRogue','Run','Dagger_Attack']]){
+      ok([move,attack,'Death','RecieveHit'].every(name=>dx.animations[key]?.includes(name)),key+' 动作缺失');
+    }
+    record('渲染 '+dx.mode+'，'+dx.models.length+' GLB，'+dx.triangles+' 可见三角形，画布 '+dx.canvas.join('×'));
+    const width=doc.documentElement.clientWidth, height=doc.documentElement.clientHeight;
+    ok(doc.documentElement.scrollWidth===width,'出现横向滚动');
+    const bounds = get('gl').getBoundingClientRect();
+    for (const node of doc.querySelectorAll('[data-pad]')) {
+      const r=node.getBoundingClientRect();
+      ok(r.width>=34 && r.left>=bounds.left && r.right<=bounds.right && r.top>=bounds.top && r.bottom<=bounds.bottom,'地基偏出画布 '+node.dataset.pad);
+    }
+    const startRect = get('start').getBoundingClientRect();
+    ok(startRect.height>=44 && startRect.right<=width,'开战控件偏出视口');
+    record('视口 '+width+'×'+height+'，无横向溢出，8 地基在画布内，开战按钮 '+startRect.height.toFixed(1)+'px');
+    ok(get('scouting').textContent.includes('步卒 ×5') && get('scouting').textContent.includes('轻骑 ×3') && get('scouting').textContent.includes('重甲 ×1'),'首波斥候错误');
+    const before=diag().angle;
+    const canvas=get('gl');
+    for(const [type,x] of [['pointerdown',40],['pointermove',90],['pointerup',90]])
+      canvas.dispatchEvent(new w.PointerEvent(type,{pointerId:42,pointerType:'touch',isPrimary:true,button:0,clientX:x,bubbles:true}));
+    ok(Math.abs(diag().angle-before)>.2,'触屏旋转无响应');
+    build(0,'arrow');build(2,'fire');build(3,'ice');
+    ok(state().gold===100 && state().towers.length===3,'触屏建造或扣费失败');
+    const order=get('targetOrder');order.value='heavy';order.dispatchEvent(new w.Event('change'));
+    ok(state().towers[2].order==='heavy' && !state().towers[0].order,'瞄准指令未按塔保存');
+    tap('#upgrade');
+    ok(state().gold===30 && state().towers[2].level===2,'升级失败');
+    tap('#speed');ok(state().speed===2,'倍速按钮失败');
+    tap('#start');tick(.36);tick(.12);
+    ok(state().wave===1 && diag().units.some(e=>e.clip==='walk'&&e.t>0),'行走动作未播放');
+    tap('#pause');const when=state().time;tick(2);
+    ok(state().time===when,'暂停期间游戏时间变化');tap('#pause');tick(1);
+    ok(state().time>when,'恢复失败');
+    tap('#skill');tick(.05);
+    ok(state().skillCooldown>19 && diag().heroes.includes('attack'),'技能动作或冷却未触发');
+    record('触屏事件、三类建造、扣费、升级、×2、暂停/继续、行走和技能动画通过');
+    for (const [type,pad,key] of [['fire',2,'arm'],['ice',2,'drum'],['lightning',2,'bolt']]) {
+      click('#reset');build(pad,type);click('#start');
+      let moving=false, value;
+      for(let i=0;i<100;i++){
+        tick(.09);
+        const v=diag().gear[0]?.[key];
+        if(i===0)value=v;
+        if(Number.isFinite(v) && Number.isFinite(value) && Math.abs(v-value)>.015){moving=true;break;}
+      }
+      ok(moving,'军械动作未观测 '+type);
+    }
+    record('投石抛臂、战鼓倾摆、连弩滑动通过');
+    if(params.has('short')){
+      click('#reset');build(0,'arrow');build(2,'fire');build(5,'ice');click('#start');
+      for(let i=0;i<40;i++)tick(.14);
+      record('PASS · 保留首波画面');
+      return;
+    }
+    click('#reset');
+    let hurt=false, die=false, boss=false;
+    const defense = [[2,'fire'],[5,'fire'],[0,'arrow'],[4,'arrow'],[6,'lightning'],[3,'fire'],[1,'arrow'],[7,'arrow']];
+    const costs={fire:110,arrow:80,lightning:140};
+    for(let stage=0;stage<12;stage++){
+      click('[data-level="'+stage+'"]');
+      ok(state().level===stage,'关卡解锁失败 '+stage);
+      for(let wave=1;wave<=5+Math.floor(stage/3);wave++){
+        for(const [pad,type] of defense){
+          if(state().gold<costs[type] || state().towers.some(t=>t.pad===pad))continue;
+          build(pad,type);
+        }
+        for(const [pad] of defense){
+          let tower=state().towers.find(t=>t.pad===pad);
+          while(tower && tower.level<3 && state().gold>=70*tower.level){
+            click('[data-pad="'+pad+'"]');click('#upgrade');
+            tower=state().towers.find(t=>t.pad===pad);
+          }
+        }
+        if([3,5].includes(wave)){
+          ok(!get('fieldSupply').hidden,'补给未发放');
+          if(params.has('supply')){
+            get('fieldSupply').scrollIntoView({block:'center'});
+            record('PASS · 保留补给画面');
+            return;
+          }
+          const before=state().gold,buttons=get('fieldSupply').querySelectorAll('button');
+          if(wave===3){buttons[0].click();buttons[0].click();ok(state().gold===before+80,'粮车重复领取');}
+          else {buttons[1].click();ok(state().volley===1.3,'擂鼓未生效');}
+          ok(get('fieldSupply').hidden,'领取后仍可选');
+        }
+        click('#start');
+        for(let step=0;state().active&&step<850;step++){
+          const s=state();
+          if(s.skillCooldown<=0 && s.enemies.filter(e=>Math.hypot(e.pos[0]+.8,e.pos[1]-1)<4.5).length>=3)click('#skill');
+          tick(.12);
+          if(!hurt||!die||!boss){
+            const d=diag();
+            hurt ||= d.units.some(u=>u.clip==='hurt');
+            die ||= d.units.some(u=>u.clip==='die');
+            boss ||= d.units.some(u=>u.kind==='boss');
+          }
+        }
+        ok(!state().active && state().hp>0,'战役未完成，关 '+(stage+1)+' 波 '+wave+' HP '+state().hp);
+        ok(state().volley===1,'增伤未在波末结束');
+        record('关 '+(stage+1)+' / 波 '+wave+' · 耐久 '+state().hp+' · 军饷 '+state().gold);
+        await wait(10);
+      }
+      ok(state().stars[stage]>0 && /胜利/.test(get('message').textContent),'未记录胜利');
+    }
+    ok(hurt&&die&&boss,'未触发受击、倒地或张角');
+    const stars=state().stars;
+    const reloaded=new Promise(resolve=>frame.addEventListener("load",resolve,{once:true}));
+    frame.contentWindow.location.reload();
+    await reloaded;
+    doc=w.document;
+    for(let i=0;i<100&&(!frame.contentWindow.battleDiagnostics||!frame.contentWindow.document.querySelector('[data-level="2"]')||frame.contentWindow.document.querySelector('[data-level="2"]').disabled);i++)await wait(75);
+    ok(String(frame.contentWindow.battleDiagnostics().state.stars)===String(stars),'刷新后存档不一致');
+    record('十二关共 78 波胜利，星级 '+stars.join('/')+'，刷新后存档一致');
+    click('#reset');
+    for(let wave=1;wave<=5&&!state().ended;wave++){
+      click('#start');
+      for(let i=0;state().active&&i<100;i++)tick(.8);
+    }
+    ok(state().ended && state().hp===0 && /失守/.test(get('message').textContent),'失守结算未触发');
+    ok(String(state().stars)===String(stars),'失守改写既有星级');
+    click('#reset');
+    ok(state().hp===20 && state().wave===0 && state().gold===400,'失守重开未恢复初始数值');
+    record('无布防失守、保留已有星级、重开恢复 20 耐久和 400 军饷通过');
+    click('#retreatBtn');click('[data-action="endless"]');
+    for(let wave=1;wave<=6;wave++){
+      for(const [pad,type] of defense){
+        if(state().gold>=costs[type] && !state().towers.some(t=>t.pad===pad))build(pad,type);
+      }
+      click('#start');
+      let leader = false;
+      for(let step=0;state().active&&step<850;step++){
+        const s=state();
+        if(s.skillCooldown<=0 && s.enemies.filter(e=>Math.hypot(e.pos[0]+.8,e.pos[1]-1)<4.5).length>=3)click('#skill');
+        tick(.12);
+        leader ||= state().enemies.some(e=>e.kind==='boss');
+      }
+      ok(state().wave===wave&&!state().active&&state().hp>0,'无尽守城未完成第 '+wave+' 波');
+      if(wave===5)ok(leader,'第五波首领未出现');
+      if(wave%3===0){
+        ok(get('boonDialog').open&&get('start').disabled,'强化选择未锁定开战');
+        click('#boonDialog button');
+        ok(!get('boonDialog').open&&!state().pendingBoon,'强化未生效');
+      }
+    }
+    record('无尽守城第 3/6 波强化、第五波首领、突破五波上限通过');
+    record('PASS');
+  }catch(error){record('FAIL · '+error.message);}
+};
+frame.addEventListener('load',()=>{if(result.textContent==='载入中')document.querySelector('#run').click();});
+</script></html>

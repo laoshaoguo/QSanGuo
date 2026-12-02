@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>萌将守三国 V8.0 · 汉中争夺版</title>
+  <link rel="stylesheet" href="./presentation.css?v=8.2">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<section id="homeView" aria-label="游戏首页">
+  <div class="home-shell">
+    <div class="home-topbar">
+      <div class="home-chips">
+        <span class="q-chip q-chip-star">⭐ <strong id="homeStars">0 / 36</strong></span>
+        <span class="q-chip q-chip-power">⚔️ <strong id="homeReputation">伤害 +0%</strong></span>
+      </div>
+      <span class="home-pill" id="homeReadyState">载入中…</span>
+    </div>
+
+    <div class="home-stage-card">
+      <div class="home-title-wrap">
+        <span class="q-ribbon">🌸 Q萌三国 · 三维沙盘塔防 🌸</span>
+        <h1 class="home-title">萌将守三国</h1>
+        <p class="home-progress-line">当前关卡：<strong id="homeProgress">第 1 关 · 桃园起兵</strong></p>
+      </div>
+
+      <div class="chibi-stage" aria-hidden="true">
+        <svg viewBox="0 0 360 176" class="chibi-svg" role="img">
+          <defs>
+            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fff4d2"/>
+              <stop offset="60%" stop-color="#d8f3dc"/>
+              <stop offset="100%" stop-color="#a8e0ba"/>
+            </linearGradient>
+            <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#6fc276"/>
+              <stop offset="100%" stop-color="#48995a"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="360" height="176" rx="22" fill="url(#skyGrad)"/>
+          <circle cx="292" cy="42" r="24" fill="#ffe082" opacity="0.72"/>
+          <circle cx="292" cy="42" r="16" fill="#fff3b0" opacity="0.9"/>
+          <!-- Distant cute castle -->
+          <g opacity="0.34" fill="#5e8c74">
+            <rect x="24" y="78" width="46" height="44" rx="4"/>
+            <polygon points="18,80 47,56 76,80"/>
+            <rect x="288" y="84" width="44" height="38" rx="4"/>
+            <polygon points="282,86 310,64 338,86"/>
+          </g>
+          <!-- Clouds -->
+          <g fill="#ffffff" opacity="0.8">
+            <ellipse cx="78" cy="36" rx="24" ry="10"/><ellipse cx="94" cy="32" rx="16" ry="9"/>
+            <ellipse cx="222" cy="30" rx="20" ry="8"/><ellipse cx="238" cy="27" rx="14" ry="7"/>
+          </g>
+          <!-- Rolling hills -->
+          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="#8bd689"/>
+          <path d="M0,148 Q110,130 220,146 T360,142 L360,176 L0,176 Z" fill="url(#hillGrad)"/>
+          <!-- Peach blossom branch -->
+          <path d="M0,26 Q42,32 76,18" stroke="#7d4f38" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="petal" fill="#ff9ebb">
+            <circle cx="24" cy="22" r="6"/><circle cx="52" cy="24" r="5"/><circle cx="72" cy="17" r="6"/>
+            <circle cx="118" cy="48" r="3.5" opacity="0.75"/><circle cx="256" cy="54" r="3.5" opacity="0.75"/>
+            <circle cx="326" cy="30" r="4" opacity="0.7"/>
+          </g>
+
+          <!-- Zhang Fei (Left) -->
+          <g transform="translate(88,108)"><g class="chibi-zhang">
+            <ellipse cx="0" cy="42" rx="22" ry="6" fill="#2e6b3d" opacity="0.32"/>
+            <!-- Snake Spear -->
+            <line x1="-26" y1="36" x2="-26" y2="-36" stroke="#6c4228" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-26,-36 Q-32,-44 -26,-52 Q-20,-60 -26,-66 Q-22,-58 -24,-50 Q-29,-42 -26,-36 Z" fill="#dbe6ee" stroke="#536878" stroke-width="1.5"/>
+            <!-- Body -->
+            <rect x="-17" y="4" width="34" height="34" rx="14" fill="#5e446b" stroke="#362440" stroke-width="2.5"/>
+            <rect x="-17" y="20" width="34" height="7" fill="#d99b38"/>
+            <!-- Cute stubby feet -->
+            <ellipse cx="-8" cy="39" rx="7" ry="4.5" fill="#3a2c3e"/>
+            <ellipse cx="8" cy="39" rx="7" ry="4.5" fill="#3a2c3e"/>
+            <!-- Head -->
+            <circle cx="0" cy="-16" r="24" fill="#f7c8a6" stroke="#4a2b1a" stroke-width="2.5"/>
+            <!-- Hair & cute spiky bun -->
+            <path d="M-23,-20 C-22,-42 22,-42 23,-20 C16,-28 -16,-28 -23,-20 Z" fill="#2b2430"/>
+            <circle cx="0" cy="-42" r="8" fill="#2b2430"/>
+            <rect x="-5" y="-39" width="10" height="4" rx="2" fill="#e5534b"/>
+            <!-- Fierce-cute eyebrows & sparkling eyes -->
+            <path d="M-14,-22 L-5,-18 M14,-22 L5,-18" stroke="#241c29" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="-9" cy="-14" r="3.4" fill="#241c29"/><circle cx="-10" cy="-15" r="1.2" fill="#fff"/>
+            <circle cx="9" cy="-14" r="3.4" fill="#241c29"/><circle cx="8" cy="-15" r="1.2" fill="#fff"/>
+            <!-- Rosy cheeks & cute beard puff -->
+            <ellipse cx="-14" cy="-9" rx="4.5" ry="2.6" fill="#ff8f8f" opacity="0.72"/>
+            <ellipse cx="14" cy="-9" rx="4.5" ry="2.6" fill="#ff8f8f" opacity="0.72"/>
+            <path d="M-11,-3 Q0,6 11,-3 Q7,8 0,7 Q-7,8 -11,-3 Z" fill="#2b2430"/>
+            <path d="M-5,-6 Q0,-2 5,-6" stroke="#8c3b2b" stroke-width="2" fill="none" stroke-linecap="round"/>
+          </g></g>
+
+          <!-- Guan Yu (Right) -->
+          <g transform="translate(272,108)"><g class="chibi-guan">
+            <ellipse cx="0" cy="42" rx="22" ry="6" fill="#2e6b3d" opacity="0.32"/>
+            <!-- Green Dragon Crescent Blade -->
+            <line x1="27" y1="36" x2="27" y2="-38" stroke="#6c4228" stroke-width="4" stroke-linecap="round"/>
+            <path d="M27,-34 C41,-38 43,-56 26,-62 C29,-52 29,-44 27,-34 Z" fill="#cfe2eb" stroke="#486370" stroke-width="1.5"/>
+            <!-- Body -->
+            <rect x="-17" y="4" width="34" height="34" rx="14" fill="#2f855a" stroke="#1b4d33" stroke-width="2.5"/>
+            <rect x="-17" y="20" width="34" height="7" fill="#e8b84b"/>
+            <ellipse cx="-8" cy="39" rx="7" ry="4.5" fill="#234532"/>
+            <ellipse cx="8" cy="39" rx="7" ry="4.5" fill="#234532"/>
+            <!-- Head -->
+            <circle cx="0" cy="-16" r="24" fill="#f7c099" stroke="#4a2b1a" stroke-width="2.5"/>
+            <!-- Green Guan Yu cap -->
+            <path d="M-23,-21 C-22,-43 22,-43 23,-21 Z" fill="#26734d" stroke="#1b4d33" stroke-width="2"/>
+            <circle cx="0" cy="-35" r="5" fill="#f2c45a"/>
+            <!-- Calm smiling eyes -->
+            <path d="M-13,-14 Q-9,-18 -5,-14" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <path d="M5,-14 Q9,-18 13,-14" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <ellipse cx="-14" cy="-9" rx="4.5" ry="2.6" fill="#ff8b8b" opacity="0.72"/>
+            <ellipse cx="14" cy="-9" rx="4.5" ry="2.6" fill="#ff8b8b" opacity="0.72"/>
+            <!-- Long cute beard -->
+            <path d="M-8,-4 Q0,18 8,-4 Q5,21 0,22 Q-5,21 -8,-4 Z" fill="#222026"/>
+          </g></g>
+
+          <!-- Liu Bei (Center Front) -->
+          <g transform="translate(180,112)"><g class="chibi-liu">
+            <ellipse cx="0" cy="43" rx="25" ry="6.5" fill="#2e6b3d" opacity="0.36"/>
+            <!-- Twin Swords -->
+            <line x1="-22" y1="22" x2="-34" y2="-10" stroke="#dfe9f0" stroke-width="4" stroke-linecap="round"/>
+            <line x1="-24" y1="18" x2="-18" y2="15" stroke="#d99b38" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="22" y1="22" x2="34" y2="-10" stroke="#dfe9f0" stroke-width="4" stroke-linecap="round"/>
+            <line x1="24" y1="18" x2="18" y2="15" stroke="#d99b38" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Body -->
+            <rect x="-19" y="3" width="38" height="36" rx="15" fill="#32679e" stroke="#1b3c61" stroke-width="2.5"/>
+            <path d="M-8,3 L0,15 L8,3" fill="#ffe29a"/>
+            <rect x="-19" y="21" width="38" height="7" fill="#f0bf54"/>
+            <ellipse cx="-9" cy="40" rx="7.5" ry="4.5" fill="#22374f"/>
+            <ellipse cx="9" cy="40" rx="7.5" ry="4.5" fill="#22374f"/>
+            <!-- Head -->
+            <circle cx="0" cy="-18" r="26" fill="#fce0c5" stroke="#4a2b1a" stroke-width="2.5"/>
+            <!-- Imperial Crown Hat -->
+            <path d="M-24,-25 C-22,-46 22,-46 24,-25 Z" fill="#2b5585" stroke="#1b3c61" stroke-width="2"/>
+            <rect x="-13" y="-44" width="26" height="8" rx="4" fill="#f2c45a" stroke="#9e6d1c" stroke-width="1.5"/>
+            <!-- Sparkling friendly eyes -->
+            <circle cx="-10" cy="-16" r="3.6" fill="#241c29"/><circle cx="-11" cy="-17.5" r="1.4" fill="#fff"/>
+            <circle cx="10" cy="-16" r="3.6" fill="#241c29"/><circle cx="9" cy="-17.5" r="1.4" fill="#fff"/>
+            <ellipse cx="-16" cy="-10" rx="4.8" ry="2.8" fill="#ff9494" opacity="0.75"/>
+            <ellipse cx="16" cy="-10" rx="4.8" ry="2.8" fill="#ff9494" opacity="0.75"/>
+            <path d="M-5,-9 Q0,-4 5,-9" stroke="#a84b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          </g></g>
+        </svg>
+        <div class="chibi-bubble" id="homeSpeech">“主公！桃园三兄弟已整装待发，快来布防~”</div>
+      </div>
+
+      <div class="home-cta-stack">
+        <button id="enterBattleBtn" type="button" class="q-play-btn">⚔️ 开始守城！</button>
+        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（四章十二关）</button>
+      </div>
+    </div>
+
+    <div class="home-route-card">
+      <div class="home-section-head">
+        <strong>🗺️ 闯关路线</strong>
+        <button id="homeRouteMore" type="button" class="link-btn">全部 12 关 ›</button>
+      </div>
+      <div class="home-route-preview" id="homeRoutePreview"></div>
+    </div>
+
+    <div class="home-modes">
+      <button id="homeDailyBtn" type="button" class="home-mode-card q-mode-coral">
+        <span class="hm-icon">📅</span>
+        <strong>每日挑战</strong>
+      </button>
+      <button id="homeRetreatBtn" type="button" class="home-mode-card q-mode-mint">
+        <span class="hm-icon">⛺</span>
+        <strong>义军营地</strong>
+      </button>
+      <button id="homeRankBtn" type="button" class="home-mode-card q-mode-amber">
+        <span class="hm-icon">🏆</span>
+        <strong>排行榜</strong>
+      </button>
+      <button id="homeHeroBtn" type="button" class="home-mode-card q-mode-plum">
+        <span class="hm-icon">⚔️</span>
+        <strong>桃园武将</strong>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="brand-title">
+        <span class="brand-crest" aria-hidden="true">⚔️</span>
+        <h1>萌将守三国</h1>
+        <span class="version-badge">V8.0 · 汉中争夺</span>
+      </div>
+      <small>三维沙盘策略塔防 · 四章十二关征战</small>
+    </div>
+    <div class="header-actions">
+      <button id="homeBtn" type="button">🏠 首页</button>
+      <button id="reset" type="button">↺ 重开本关</button>
+    </div>
+  </header>
+
+  <section id="story" aria-label="战局简报与玩法入口">
+    <div class="story-copy">
+      <div class="story-title-row">
+        <strong>第一章 · 黄巾之乱</strong>
+        <div id="chapter"></div>
+      </div>
+      <span>刘关张在涿郡集结义军，张角将在第五波率精锐进攻。</span>
+    </div>
+    <div id="modeActions">
+      <button id="dailyBtn" type="button">📅 每日挑战</button>
+      <button id="leaderboardBtn" type="button">🏆 排行榜</button>
+      <button id="heroBtn" type="button">⚔️ 武将图鉴</button>
+    </div>
+  </section>
+
+  <section class="campaign" aria-label="战役与难度选择">
+    <div class="campaign-meta">
+      <strong>📜 战役选择</strong>
+      <p id="levelDesc"></p>
+      <div class="campaign-controls" id="campaignControls">
+        <button id="campaignRouteBtn" type="button">🗺️ 关卡路线</button>
+      </div>
+    </div>
+    <div id="levels">
+      <button data-level="0" type="button">① 桃园起兵</button>
+      <button data-level="1" type="button">② 涿郡保卫</button>
+      <button data-level="2" type="button">③ 决战张角</button>
+    </div>
+  </section>
+
+  <main id="layout">
+    <div class="frame">
+      <div id="scene">
+        <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
+        <div id="overlay">
+          <span class="pill pill-hp" id="hp">❤️ 20</span>
+          <span class="pill pill-gold" id="gold">🪙 400</span>
+          <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
+        </div>
+        <div id="pads" aria-label="建造地基"></div>
+        <span class="unit-label" id="unit-liu">刘备</span>
+        <span class="unit-label" id="unit-guan">关羽</span>
+        <span class="unit-label" id="unit-zhang">张飞</span>
+        <div id="message" role="status">选军械，再点地基布防</div>
+        <div id="load" role="status">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <span>正在载入城寨、军械与角色动作…</span>
+          <button id="retry" type="button" hidden>重新载入</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidebar" inert>
+      <section class="panel">
+        <h3>🏯 布置军械</h3>
+        <div class="towers">
+          <button data-type="arrow" type="button" class="selected" aria-pressed="true">
+            <span class="tower-name">🏹 弓弩箭楼</span>
+            <span class="tower-meta">速射 80军饷</span>
+          </button>
+          <button data-type="fire" type="button" aria-pressed="false">
+            <span class="tower-name">🪨 霹雳投石车</span>
+            <span class="tower-meta">溅射 110军饷</span>
+          </button>
+          <button data-type="ice" type="button" aria-pressed="false">
+            <span class="tower-name">🥁 战鼓营寨</span>
+            <span class="tower-meta">减速 110军饷</span>
+          </button>
+          <button data-type="lightning" type="button" aria-pressed="false">
+            <span class="tower-name">⚡ 诸葛连弩台</span>
+            <span class="tower-meta">高伤 140军饷</span>
+          </button>
+        </div>
+        <p class="muted compact">选军械后点地图「＋」建造；点已建军械可升级与切换瞄准；横向拖动空地可转动视角。</p>
+      </section>
+
+      <section class="panel">
+        <h3>🛡️ 桃园义军</h3>
+        <div id="stats"></div>
+        <div id="actions">
+          <button id="start" type="button">迎战第1波</button>
+          <button id="upgrade" type="button">升级军械</button>
+          <button id="speed" type="button">速度 ×1</button>
+          <button id="pause" type="button">暂停</button>
+          <button id="skill" type="button">青龙斩</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>📜 战役故事</h3>
+        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <span>萌将守三国 V8.0 · 渲染：<strong id="render-mode">3D</strong></span>
+    <a href="./credits.html">素材授权与署名</a>
+  </footer>
+</div>
+
+<dialog id="routeDialog" aria-labelledby="routeTitle">
+  <h2 id="routeTitle">🗺️ 九州征战路线图</h2>
+  <div class="route-summary" id="routeSummary"></div>
+  <div class="route-chapters" id="routeChapters"></div>
+  <form method="dialog" class="dialog-footer"><button>返回</button></form>
+</dialog>
+
+<dialog id="heroDialog">
+  <h2>⚔️ 桃园义军</h2>
+  <div class="hero-cards">
+    <div class="hero-card">
+      <strong>刘备 · 仁德鼓舞（统帅 · 已登阵）</strong>
+      <p class="muted">坐镇城门前线统御三军，于营地培养后可提升每局初始军饷。</p>
+    </div>
+    <div class="hero-card">
+      <strong>关羽 · 青龙斩（主将 · 已登阵）</strong>
+      <p class="muted">镇守要道，主动施放青龙斩对周身大范围敌军造成爆发伤害。</p>
+    </div>
+    <div class="hero-card">
+      <strong>张飞 · 燕人怒吼（先锋 · 已登阵）</strong>
+      <p class="muted">周期性震慑并减缓附近敌军推进速度，为军械争取输出窗口。</p>
+    </div>
+  </div>
+  <p id="heroGrowth" class="growth-banner" aria-live="polite">义军声望 0 / 9 星 · 武将伤害 +0%</p>
+  <p class="muted">战役获得的星级会累积为义军声望；每颗星让武将攻击和青龙斩伤害提升 4%。</p>
+  <form method="dialog" class="dialog-footer"><button>返回战场</button></form>
+</dialog>
+
+<dialog id="dailyDialog">
+  <h2>📅 每日挑战</h2>
+  <div class="dialog-card">
+    <p>挑战日期：<strong id="dailyDate"></strong></p>
+    <p>今日词条：<strong id="dailyRuleName"></strong></p>
+    <p id="dailyRuleDescription" class="muted"></p>
+    <p id="dailyBest" class="growth-banner">今日最佳：尚未通关</p>
+  </div>
+  <label class="dailyNameLabel">排行榜昵称
+    <input id="dailyName" maxlength="12" value="" placeholder="默认使用随机义军名" autocomplete="nickname">
+  </label>
+  <p class="muted">通关后自动更新联网排行，无需邀请码。总榜按通关关卡、星级和军功排序；每日榜按当天挑战分数排序。</p>
+  <div class="dialog-actions">
+    <button id="startDaily" type="button" class="btn-primary">开始今日挑战</button>
+    <button type="button" id="openDailyRanks">查看今日排行</button>
+    <form method="dialog"><button>返回战场</button></form>
+  </div>
+</dialog>
+
+<dialog id="leaderboardDialog">
+  <h2>🏆 三国排行榜</h2>
+  <div class="rankTabs">
+    <button id="campaignRankTab" type="button" aria-pressed="true">闯关总榜</button>
+    <button id="dailyRankTab" type="button" aria-pressed="false">每日挑战</button>
+  </div>
+  <p class="rank-subtitle"><strong id="leaderboardDate">正在加载</strong></p>
+  <ol id="leaderboardList" class="ranklist"></ol>
+  <p class="rankNote">所有玩家共用排行榜，通关成绩会自动上传；同一设备每天仅保留个人最高挑战分。</p>
+  <form method="dialog" class="dialog-footer"><button>关闭</button></form>
+</dialog>
+
+<script type="module" src="./game.js?v=8.2"></script>
+</body>
+</html>

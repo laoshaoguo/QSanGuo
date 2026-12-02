@@ -1,0 +1,20 @@
+3D Assets — CC0 1.0 Universal
+
+Source assets:
+- Ceremonial Hall (Imperial China Palace and Garden)
+  https://3dassets.dev/assets/imperial-china-palace-and-garden-ceremonial-hall-3f95c2b7
+- Water Pavilion (Imperial China Palace and Garden)
+  https://3dassets.dev/assets/imperial-china-palace-and-garden-water-pavilion-477e41ba
+
+The source pages identify both models as CC0 1.0 Universal. The 3DAssets.dev licence page says the assets can be used in commercial projects, modified, and redistributed. The CC0 legal code is available at:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Models included:
+- assets/ceremonial-hall.glb
+- assets/water-pavilion.glb
+
+The source pages label the models as made with AI tools. The game uses them as environmental structures. Source and licence terms were reviewed 2026-11-23.
+
+Crossbowman (Medieval Siege and Castle Defence) — CC0 1.0 Universal
+https://3dassets.dev/assets/medieval-siege-and-castle-defence-crossbowman-7aac2cc9
+https://cdn.3dassets.dev/assets/28869/v1/model.glb

@@ -1,0 +1,3 @@
+PASS campaign 1 hp 20 stars 3/0/0
+PASS campaign 2 hp 20 stars 3/3/0
+PASS campaign 3 hp 20 stars 3/3/3

@@ -1,0 +1,13 @@
+萌将守三国 V2.4 · 2026-11-25 复核记录
+
+PASS  game.js Node ES module 语法检查
+PASS  asset-sha256.txt 全部素材哈希
+PASS  offline.html 包含 crossbowman / enemyWarrior / enemyRogue / hall / pavilion
+PASS  排行榜 /health：{"ok":true,"service":"mengjiang-leaderboard-v24"}
+PASS  闯关排行榜 GET：{"mode":"campaign","entries":[]}
+PASS  MengJiang-V2.4.zip CRC，无错误
+
+浏览器说明：
+- 云端 Chrome 已实际打开私有预览地址，进入“Sign in required / Continue with ChatGPT”。
+- 当前云端 Linux 的 /usr/bin/chromium 仅有启动器，缺少 /usr/lib/chromium/chromium，无法启动本地渲染进程。
+- 未用登录页或模拟图冒充游戏截图；真实画面、动画观感和手机截图仍待可登录浏览器。

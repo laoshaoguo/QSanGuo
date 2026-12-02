@@ -1,0 +1,8 @@
+Robin Lamb — Animated Low Poly Hero with Sword and Shield
+
+Source package: source-assets/opengameart-hero.zip
+Original release page: https://opengameart.org/content/animated-low-poly-hero-with-sword-and-shield
+License: CC0 1.0 Universal, as identified on the original OpenGameArt release.
+CC0 legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Files from this package used in the game: character.glb (animated character), charactersword.glb (enemy sword), charactershield.glb (enemy shield). The original archive and the unmodified source files are retained in the project.

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>萌将守三国 V2.4 素材授权清单</title>
+<style>
+body{background:#f6f2e8;color:#28231b;margin:0;font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1050px;margin:auto;padding:28px 18px 45px}h1,h2{line-height:1.2;color:#533923}small{color:#695d4b}table{width:100%;border-collapse:collapse;background:#fffdf7;min-width:640px}th,td{border:1px solid #dbd1bd;text-align:left;padding:8px 11px;vertical-align:top}th{background:#efe5cf}a{color:#27594e}code{font-size:.87em;overflow-wrap:anywhere}.scroll{overflow-x:auto}.note{background:#f0e6cf;padding:12px 15px;border-left:4px solid #b18a50}
+</style>
+<main>
+<h1>萌将守三国 V2.4 素材授权清单</h1>
+<small>核查日期 2026-11-23 · 覆盖游戏运行所需的第三方模型、贴图、动作与渲染库</small>
+<p class="note">第三方 3D 素材发布页列明 CC0 1.0，可用于商业游戏，可修改并随游戏再分发。游戏内保留来源和作者署名。Three.js 及附带加载、骨骼工具使用 MIT，原版权与许可文本随包附带。</p>
+<div class="scroll"><table>
+<thead><tr><th>使用位置</th><th>模型与来源</th><th>交付文件与使用方式</th><th>许可</th></tr></thead>
+<tbody>
+<tr><td>关羽、张飞、黄巾士兵、张角</td><td>Robin Lamb · Animated Low Poly Hero with Sword and Shield<br><a href="https://opengameart.org/content/animated-low-poly-hero-with-sword-and-shield">OpenGameArt 原始发布页</a></td><td><code>character.glb</code> 为刘关张、敌军共用的骨骼角色，按阵营配色并使用待机、行走、攻击、受击、倒地动作。<code>hero-sword.glb</code> 与 <code>hero-shield.glb</code> 取自同一原始 CC0 包，附在敌兵手部骨骼上，随角色动画运动。保留包含 Blender 源文件和全部原始 GLB 的压缩包。模型材质为色块，无外部贴图。</td><td>CC0 1.0<br>署名 Robin Lamb</td></tr>
+<tr><td>黄巾重装精锐、快速斥候</td><td>Quaternius · LowPoly RPG Characters<br><a href="https://opengameart.org/content/lowpoly-rpg-characters">OpenGameArt 原始发布页</a></td><td><code>assets/enemies/enemy-warrior.glb</code> 用于重装兵与首领，<code>assets/enemies/enemy-rogue.glb</code> 用于快速兵。由原始 FBX 转为 GLB，嵌入角色贴图，保留战士 Idle_Weapon、Walk、Run、Sword_Attack、RecieveHit、Death，以及盗贼 Idle、Walk、Run、Dagger_Attack、RecieveHit、Death 等动作。完整原包存于 <code>source-assets/opengameart-quaternius-rpg-characters.zip</code>；游戏中作为奇幻风格兵种，不标称为专属三国武将。</td><td>CC0 1.0<br>署名 Quaternius</td></tr>
+<tr><td>城寨后景大殿、侧院水榭</td><td>3D Assets · Imperial China Palace and Garden<br><a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-ceremonial-hall-3f95c2b7">Ceremonial Hall</a> · <a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-water-pavilion-477e41ba">Water Pavilion</a></td><td><code>ceremonial-hall.glb</code> 位于城门后景，开战场景时播放门扇 open 动作；<code>water-pavilion.glb</code> 布置在侧院背景。两个文件均为单文件 GLB，内嵌材质/贴图；大殿约 17.3k 三角面并含 open/close 两个动作，水榭约 4.4k 三角面。页面标记素材使用 AI 工具制作；作为环境建筑素材接入。</td><td>CC0 1.0<br>3D Assets</td></tr>
+<tr><td>城寨门楼</td><td>3DAssets.dev · Gate Tower<br><a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-gate-tower-9d0d0bb6">模型发布页</a></td><td><code>gate.glb</code>。保留铃摆与鼓倾斜两个原始动作，场景播放铃摆。按游戏路线旋转、缩放和定位。</td><td>CC0 1.0</td></tr>
+<tr><td>城墙</td><td>3DAssets.dev · Palace Wall Straight<br><a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-palace-wall-straight-02b9fb76">模型发布页</a></td><td><code>palace-wall.glb</code>。采用同系列中式院墙，拼接城门两侧墙段。原文件用材质色。</td><td>CC0 1.0</td></tr>
+<tr><td>战鼓营寨</td><td>3DAssets.dev · Ceremonial Drum On Stand<br><a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-ceremonial-drum-on-st-66581778">模型发布页</a></td><td><code>drum.glb</code>。攻击触发原有 <code>drum-tilt</code> 动作。原文件用材质色。</td><td>CC0 1.0</td></tr>
+<tr><td>城寨兵器架、武将手持兵器</td><td>3DAssets.dev · Polearm Weapon Rack<br><a href="https://3dassets.dev/assets/imperial-china-palace-and-garden-polearm-weapon-rack-b76c138a">模型发布页</a></td><td><code>polearm-rack.glb</code>。保留整座兵器架，运行时提取两把长柄兵器网格并绑定武将手部骨骼。原文件用材质色。</td><td>CC0 1.0</td></tr>
+<tr><td>投石车、连弩、箭楼、旗帜</td><td>Kenney · Castle Kit 2.0<br><a href="https://kenney.nl/assets/castle-kit">Kenney 原始发布页</a></td><td><code>siege-catapult.glb</code>、<code>siege-ballista.glb</code>、<code>tower-square-base.glb</code>、<code>tower-square-mid-open.glb</code>、<code>tower-square-roof.glb</code>、<code>flag-banner-long.glb</code> 和 <code>assets/Textures/colormap.png</code>。由游戏驱动原网格的抛臂与箭杆节点，保留原贴图。</td><td>CC0 1.0<br>署名 Kenney</td></tr>
+<tr><td>树木和石块</td><td>Kenney · Tower Defense Kit 2.1<br><a href="https://kenney.nl/assets/tower-defense-kit">Kenney 原始发布页</a></td><td><code>nature/td-detail-tree.glb</code>、<code>nature/td-detail-rocks.glb</code> 与 <code>nature/Textures/colormap.png</code>。保留该包原贴图。</td><td>CC0 1.0<br>署名 Kenney</td></tr>
+<tr><td>渲染与素材加载</td><td>three.js r169 · Three.js Authors<br><a href="https://www.npmjs.com/package/three/v/0.169.0">官方 npm 发布包</a></td><td><code>vendor/</code> 含 Three.js、GLTFLoader、BufferGeometryUtils、SkeletonUtils。<code>licenses/Three-MIT.txt</code> 为原许可正文。</td><td>MIT<br>分发时保留版权与许可</td></tr>
+<tr><td>城门守军</td><td><a href="https://3dassets.dev/assets/medieval-siege-and-castle-defence-crossbowman-7aac2cc9">3DAssets.dev · Crossbowman</a></td><td>crossbowman.glb，静态弩兵，5 种材质。</td><td>CC0 1.0 Universal</td></tr></tbody></table></div>
+<h2>授权文本与核查范围</h2>
+<ul>
+<li>3DAssets.dev 的四个发布页分别标明 CC0 1.0。其平台许可说明列明商用、修改和再分发。<a href="https://3dassets.dev/license">平台许可说明</a></li>
+<li>CC0 的适用范围以其正文为准。<a href="https://creativecommons.org/publicdomain/zero/1.0/legalcode">Creative Commons CC0 1.0 正文</a></li>
+<li>两个 Kenney 包的原始授权说明均在 <code>licenses/</code>。运行资产和原始角色压缩包的 SHA-256 见 <code>asset-sha256.txt</code>。</li>
+<li>Quaternius 下载包随附的 <code>License.txt</code> 明确列出 CC0 1.0 Universal；其原文已保存在 <code>licenses/Quaternius-CC0.txt</code>。</li>
+<li>3D Assets 的两栋环境模型发布页列明 CC0 1.0 Universal，并提供商业用途、修改和再分发许可；来源页面与适用范围记录在 <code>licenses/3DAssets-CC0.txt</code>。</li>
+<li>关羽、张飞和张角采用 Robin Lamb 的 CC0 通用骨骼角色作游戏化改编，并非专属武将模型。本版没有把需要登录或许可不明确的候选素材纳入交付。</li>
+</ul>
+</main></html>
