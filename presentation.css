@@ -2735,6 +2735,41 @@ dialog p {
   top: 9%;
 }
 
+.fx-banner.brief {
+  left: 50%;
+  right: auto;
+  top: 46px;
+  width: max-content;
+  max-width: calc(100% - 20px);
+  padding: 3px 14px 4px;
+  border-radius: 999px;
+  background: rgba(18, 12, 6, 0.88);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  gap: 0;
+}
+
+.fx-banner.brief strong {
+  font-size: 18px;
+  letter-spacing: 0.16em;
+  -webkit-text-stroke: 0;
+}
+
+.fx-banner.brief .fx-banner-sub {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+.fx-banner.brief.on {
+  animation: fxBrief 1.15s ease-out both;
+}
+
+@keyframes fxBrief {
+  0% { opacity: 0; transform: translateX(-50%) translateY(-6px); }
+  14% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  70% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-4px); }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   .towers button {
     display: grid;

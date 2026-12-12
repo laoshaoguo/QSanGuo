@@ -184,9 +184,9 @@ export class Effects {
     it.mesh.visible = true;
   }
 
-  slash(x,z,hex,{radius=4.5,start=0,sweep=Math.PI*2,life=.55,y=.55,tilt=0,delay=0}={}) {
+  slash(x,z,hex,{radius=4.5,start=0,sweep=Math.PI*2,life=.55,y=.55,tilt=0,delay=0,face=false}={}) {
     const it = this.slashes.take();
-    Object.assign(it,{life:life+delay,max:life,delay,x,z,y,radius,start,sweep,tilt});
+    Object.assign(it,{life:life+delay,max:life,delay,x,z,y,radius,start,sweep,tilt,face});
     it.mesh.material.uniforms.uColor.value.set(...rgb(hex));
     it.mesh.position.set(x,y,z);
     it.mesh.visible = false;
@@ -307,22 +307,24 @@ export class Effects {
   }
 
   dragonSlash(x,z,radius) {
-    this.pillar(x,z,0x4dffa0,{radius:.75,height:5.5,life:.95});
-    this.slash(x,z,0x3dff9a,{radius,start:0,sweep:Math.PI*2.2,life:.55,y:.55});
-    this.slash(x,z,0x9dfff0,{radius:radius*.72,start:Math.PI,sweep:Math.PI*2.2,life:.5,y:.95,delay:.08,tilt:.18});
-    this.slash(x,z,0x2ad48a,{radius:radius*.45,start:Math.PI*.5,sweep:-Math.PI*2,life:.45,y:1.3,delay:.14,tilt:-.25});
-    this.ring(x,z,0x48ffa4,{from:.4,to:radius,life:.7,width:.06,fill:.35});
-    this.ring(x,z,0xffffff,{from:.2,to:radius*.9,life:.5,width:.03,alpha:.8});
-    for (let i=0,c=this.count(60);i<c;i++) {
-      const a = Math.random()*Math.PI*2, r = rand(.3,1)*radius, up = rand(.4,2.2);
-      this.glow.spawn(x+Math.cos(a)*.4,rand(.3,1.4),z+Math.sin(a)*.4,Math.cos(a+1.2)*r*1.4,up,Math.sin(a+1.2)*r*1.4,rand(.5,.9),.32,.05,i%3?0x5dffb0:0xe8fff4,1,.6,2.2);
+    const reach = Math.min(radius, 3.15);
+    this.pillar(x,z,0x4dffa0,{radius:.55,height:2.6,life:.7});
+    this.slash(x,z,0x3dff9a,{radius:2.35,start:-.4,sweep:Math.PI*1.15,life:.7,y:1.25,face:true});
+    this.slash(x,z,0xf4fff8,{radius:1.7,start:.2,sweep:Math.PI*.9,life:.55,y:1.35,delay:.06,face:true});
+    this.ring(x,z,0x48ffa4,{from:.35,to:reach,life:.8,y:.08,width:.2,fill:.4});
+    this.ring(x,z,0xffffff,{from:.2,to:reach*.7,life:.55,y:.1,width:.1,alpha:.9});
+    for (let i=0,c=this.count(28);i<c;i++) {
+      const a = Math.random()*Math.PI*2, r = rand(.15,.8)*reach;
+      this.glow.spawn(x+Math.cos(a)*r*.4,.95,z+Math.sin(a)*r*.4,Math.cos(a)*1.25,rand(.35,1.2),Math.sin(a)*1.25,.5,.26,.04,i%3?0x5dffb0:0xe8fff4,1,.35,1);
     }
-    for (let i=0,c=this.count(30);i<c;i++) {
-      const a = i/30*Math.PI*6, h = i/30*3.2;
-      this.glow.spawn(x+Math.cos(a)*.7,h,z+Math.sin(a)*.7,-Math.sin(a)*1.6,.9,Math.cos(a)*1.6,.9,.42,.08,0x8dffd0,1,0,.5);
-    }
-    this.smoke(x,.15,z,0xcfe8d8,12,{size:.8,life:.9,speed:radius*.5,alpha:.45});
-    this.shake(.75);
+    this.shake(.35);
+  }
+
+  focusMark(x,z) {
+    this.ring(x,z,0xffd35a,{from:.2,to:1.35,life:.55,y:.12,width:.18,fill:.4});
+    this.ring(x,z,0xfff6d0,{from:.12,to:.85,life:.4,y:.18,width:.1,fill:.25});
+    this.slash(x,z,0xffe08a,{radius:1.15,start:-.2,sweep:Math.PI*1.15,life:.55,y:1.05,face:true});
+    this.sparks(x,.7,z,0xffe08a,10,1.4,{size:.16,life:.35,grav:1.2});
   }
 
   slashHit(x,z) {
@@ -376,7 +378,12 @@ export class Effects {
       if (it.life > it.max) continue;
       const p = 1-it.life/it.max;
       it.mesh.visible = true;
-      it.mesh.rotation.set(it.tilt,it.start+it.sweep*easeOut(p),0);
+      const spin = it.start+it.sweep*easeOut(p);
+      if (it.face && camera) {
+        it.mesh.lookAt(camera.position);
+        it.mesh.rotateX(-Math.PI/2);
+        it.mesh.rotateZ(spin);
+      } else it.mesh.rotation.set(it.tilt,spin,0);
       it.mesh.scale.setScalar(it.radius*(.55+.45*easeOut(Math.min(1,p*1.6))));
       it.mesh.material.uniforms.uAlpha.value = p<.75 ? 1 : 1-(p-.75)/.25;
     }
@@ -427,7 +434,8 @@ export class ScreenFx {
     this.flashEl.dataset.theme = theme;
     this.restart(this.flashEl,'on');
   }
-  cutIn(title, sub, theme) {
+  cutIn(title, sub, theme, brief) {
+    this.banner.classList.toggle('brief', !!brief);
     this.banner.dataset.theme = theme;
     this.banner.querySelector('strong').textContent = title;
     this.banner.querySelector('.fx-banner-sub').textContent = sub;

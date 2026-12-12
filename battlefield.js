@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
 import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js?v=9.2';
-import { Effects, ScreenFx } from './effects.js?v=9.6';
+import { Effects, ScreenFx } from './effects.js?v=9.8';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
 export const pads = [[-5,-.5],[-5,2.3],[-2,-1.3],[-1.5,2],[1.2,-2],[1.7,1.5],[4.8,.8],[5,-4]];
@@ -837,9 +837,12 @@ export class Battlefield {
         this.fx.dragonSlash(e.x,e.z,e.radius);
         this.setAction(this.heroes.guan,'skill',game.time);
         this.setAction(this.heroes.liu,'cheer',game.time);
-        this.screen.flash('jade');
-        this.screen.cutIn('青龍斬','关羽 · 武圣','jade');
+        this.screen.cutIn('青龙斩','关羽','jade',true);
         this.punch = .9;
+      } else if (e.t === 'order') {
+        this.fx.focusMark(e.x,e.z);
+        this.setAction(this.heroes.liu,'cheer',game.time);
+        this.screen.cutIn('集火令','刘备','gold',true);
       } else if (e.t === 'roar') {
         const zp = this.heroes.zhang.placement.position;
         this.fx.roar(zp.x,zp.z,e.radius);

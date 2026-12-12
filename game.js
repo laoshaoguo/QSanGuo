@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=19';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=21';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 import { createAudio } from './audio.js?v=1';
 
@@ -938,6 +938,7 @@ get('order').onclick = ()=>{
   game.focusId = front.id;
   game.focusUntil = game.time+4;
   game.focusCooldown = 14;
+  emit({t:'order',x:front.pos[0],z:front.pos[1]});
   audio.order();
   say('刘备下令集火靠近城门的敌军，能打到的军械转向 4 秒。');
   ui();
