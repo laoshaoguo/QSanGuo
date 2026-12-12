@@ -346,7 +346,8 @@ export class Effects {
     this.petalClock -= dt;
     while (this.petalClock < 0) {
       this.petalClock += .16/this.density;
-      this.soft.spawn(rand(-bounds,bounds),rand(3,4.5),rand(-bounds*.8,bounds*.8),rand(.2,.5),-rand(.35,.6),rand(-.1,.1),7,.13,.11,Math.random()<.7?0xffb3c8:0xfff0f4,.95,0,0,.9);
+      const petal = Array.isArray(this.petal) ? this.petal[Math.random()*this.petal.length|0] : (this.petal || (Math.random()<.7?0xffb3c8:0xfff0f4));
+      this.soft.spawn(rand(-bounds,bounds),rand(3,4.5),rand(-bounds*.8,bounds*.8),rand(.2,.5),-rand(.35,.6),rand(-.1,.1),7,.13,.11,petal,.95,0,0,.9);
     }
   }
 

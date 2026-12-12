@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=17';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=18';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 import { createAudio } from './audio.js?v=1';
 
@@ -546,6 +546,7 @@ function reset() {
   say(placementLine());
   refreshLevels();
   ui();
+  battleView?.setChapter(campaignMode() ? Math.min(5, Math.floor(game.level/3)) : 0);
 }
 
 function choosePad(i) {
@@ -1110,12 +1111,13 @@ mountProgression(progression,()=>{
   return true;
 });
 
+let battleView = null;
 async function main() {
   if (qaMode) get('homeView').hidden = true;
   const canvas = get('gl'), loading = get('load'), progress = loading.querySelector('span');
   let field;
   try {
-    field = new Battlefield(canvas,padButtons);
+    field = battleView = new Battlefield(canvas,padButtons);
     await field.load((count,total)=>{
       progress.textContent='正在载入模型与贴图 '+count+' / '+total;
       if (get('homeReadyState')) get('homeReadyState').textContent='三维模型载入中 '+count+' / '+total;

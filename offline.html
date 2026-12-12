@@ -18318,7 +18318,8 @@ void main(){
       this.petalClock -= dt2;
       while (this.petalClock < 0) {
         this.petalClock += 0.16 / this.density;
-        this.soft.spawn(rand(-bounds, bounds), rand(3, 4.5), rand(-bounds * 0.8, bounds * 0.8), rand(0.2, 0.5), -rand(0.35, 0.6), rand(-0.1, 0.1), 7, 0.13, 0.11, Math.random() < 0.7 ? 16757704 : 16773364, 0.95, 0, 0, 0.9);
+        const petal = Array.isArray(this.petal) ? this.petal[Math.random() * this.petal.length | 0] : this.petal || (Math.random() < 0.7 ? 16757704 : 16773364);
+        this.soft.spawn(rand(-bounds, bounds), rand(3, 4.5), rand(-bounds * 0.8, bounds * 0.8), rand(0.2, 0.5), -rand(0.35, 0.6), rand(-0.1, 0.1), 7, 0.13, 0.11, petal, 0.95, 0, 0, 0.9);
       }
     }
     update(dt2, renderer, camera) {
@@ -18472,6 +18473,182 @@ void main(){
   }
   var padDistance = (x, z) => Math.min(...pads.map(([px, pz]) => Math.hypot(x - px, z - pz)));
   var pond = { x: -5.5, z: 4.95, r: 1.45 };
+  var chapterMoods = [
+    {
+      sky: ["#5fb8ec", "#c6e8a4", "#f3f4c2", "#fff1b0"],
+      fog: 15201220,
+      clear: 13624996,
+      hemi: [16774864, 7311160],
+      sun: 16771240,
+      lush: 13026378,
+      deep: 9083442,
+      worn: 14536810,
+      soil: [11053628, 11565642, 9067062, 7096884],
+      road: [11895631, 15520667],
+      stone: [14209732, 12432806],
+      grass: [0.16, 0.55, 0.46],
+      flowers: [16767050, 15777824, 16773536, 15118360, 16770410],
+      petal: [16769162, 16774852],
+      peach: 16773316,
+      peachGlow: 0,
+      pine: 15003816,
+      rocks: 16777215,
+      wall: 16777215,
+      banner: 16777215,
+      water: [5553627, 10413813],
+      lily: 8038970,
+      mountain: 14017192,
+      cloud: 16775396,
+      cloudGlow: 9083560,
+      lantern: 16777215,
+      lanternGlow: 3804424
+    },
+    {
+      sky: ["#8ea4b4", "#c8bba6", "#e6d6bc", "#f0e2cc"],
+      fog: 14997186,
+      clear: 13812912,
+      hemi: [15984336, 8022084],
+      sun: 16766896,
+      lush: 11838072,
+      deep: 9073488,
+      worn: 13351058,
+      soil: [10126424, 11572840, 7231552, 4865072],
+      road: [9270088, 14996132],
+      stone: [13156528, 11051152],
+      grass: [0.12, 0.28, 0.42],
+      flowers: [14207136, 13154448, 14734520, 12101768, 14536884],
+      petal: [14996660, 15787728],
+      peach: 13812388,
+      peachGlow: 0,
+      pine: 13156516,
+      rocks: 13156528,
+      wall: 13157564,
+      banner: 11020328,
+      water: [6982288, 11060420],
+      lily: 6982232,
+      mountain: 13157560,
+      cloud: 15130838,
+      cloudGlow: 9077880,
+      lantern: 15259840,
+      lanternGlow: 2759184
+    },
+    {
+      sky: ["#5c6a98", "#c48a78", "#f0a878", "#ffd0a4"],
+      fog: 15780008,
+      clear: 15251608,
+      hemi: [16767168, 5926976],
+      sun: 16760976,
+      lush: 9087576,
+      deep: 6191168,
+      worn: 12886122,
+      soil: [7244352, 10516552, 6965296, 4863016],
+      road: [9070656, 15124632],
+      stone: [13680804, 11573368],
+      grass: [0.2, 0.4, 0.4],
+      flowers: [14717024, 14200944, 12611664, 15777920, 12093528],
+      petal: [16760976, 16769216],
+      peach: 14727320,
+      peachGlow: 0,
+      pine: 11055216,
+      rocks: 13680808,
+      wall: 15787736,
+      banner: 12865576,
+      water: [3831952, 8962248],
+      lily: 5935176,
+      mountain: 13152416,
+      cloud: 15782080,
+      cloudGlow: 9070704,
+      lantern: 16769216,
+      lanternGlow: 6957064
+    },
+    {
+      sky: ["#7aa4c4", "#b7c8d2", "#d5e0e4", "#e7eeea"],
+      fog: 13688032,
+      clear: 12965084,
+      hemi: [15003380, 5924952],
+      sun: 14214382,
+      lush: 9085064,
+      deep: 6189156,
+      worn: 11843758,
+      soil: [6978160, 9076848, 5918792, 4077620],
+      road: [8291968, 14015444],
+      stone: [13160136, 11055274],
+      grass: [0.28, 0.18, 0.4],
+      flowers: [13687004, 12110016, 15265512, 11057344, 13160648],
+      petal: [15265520, 16054262],
+      peach: 12964040,
+      peachGlow: 0,
+      pine: 10400936,
+      rocks: 11581620,
+      wall: 14212568,
+      banner: 6977664,
+      water: [4884640, 12114144],
+      lily: 6985840,
+      mountain: 11582660,
+      cloud: 16054264,
+      cloudGlow: 9083044,
+      lantern: 14213348,
+      lanternGlow: 1713192
+    },
+    {
+      sky: ["#6a2818", "#d05028", "#f08838", "#ffc070"],
+      fog: 15769696,
+      clear: 15239232,
+      hemi: [16760976, 5914664],
+      sun: 16752736,
+      lush: 9070656,
+      deep: 5914672,
+      worn: 10516552,
+      soil: [6967344, 9066544, 5912616, 3811360],
+      road: [6963248, 13808778],
+      stone: [13150344, 10518624],
+      grass: [0.08, 0.45, 0.32],
+      flowers: [16738856, 16756800, 14698528, 16765056, 12599328],
+      petal: [16738850, 16765056],
+      peach: 4861992,
+      peachGlow: 3806216,
+      pine: 5914672,
+      rocks: 9072736,
+      wall: 14205104,
+      banner: 16738856,
+      water: [9064512, 14717024],
+      lily: 6979648,
+      mountain: 12619904,
+      cloud: 15777952,
+      cloudGlow: 9064512,
+      lantern: 16756848,
+      lanternGlow: 10498064
+    },
+    {
+      sky: ["#9ec6e4", "#d5e6f0", "#eef3f4", "#f7f6f2"],
+      fog: 15199986,
+      clear: 14017258,
+      hemi: [16054524, 9083032],
+      sun: 15003384,
+      lush: 14673636,
+      deep: 12964044,
+      worn: 15196884,
+      soil: [12963528, 11577496, 9077884, 5920334],
+      road: [11450044, 16250354],
+      stone: [15790834, 13686488],
+      grass: [0.2, 0.06, 0.78],
+      flowers: [16251128, 15001834, 16777215, 14015712, 15790832],
+      petal: [16777215, 15003896],
+      peach: 16054264,
+      peachGlow: 0,
+      pine: 14016738,
+      rocks: 15659762,
+      wall: 15265006,
+      banner: 14015970,
+      water: [9356504, 15004920],
+      lily: 14214360,
+      mountain: 14016228,
+      cloud: 16777215,
+      cloudGlow: 11056316,
+      lantern: 15265522,
+      lanternGlow: 2371640
+    }
+  ];
   function seeded(seed) {
     let s = seed;
     return () => (s = s * 16807 % 2147483647) / 2147483647;
@@ -18508,10 +18685,11 @@ void main(){
         this.scene.background = this.skyTexture();
         this.scene.fog = new ac(14085874, 26, 58);
       }
-      this.scene.add(new sp(16774880, 6262604, 1.55));
-      const sun = new _p(16770229, 2.5);
-      sun.position.set(-6, 12, 7);
-      this.scene.add(sun);
+      this.hemi = new sp(16774880, 6262604, 1.55);
+      this.scene.add(this.hemi);
+      this.sun = new _p(16770229, 2.5);
+      this.sun.position.set(-6, 12, 7);
+      this.scene.add(this.sun);
       this.world = new Zl();
       this.scene.add(this.world);
       this.models = {};
@@ -18617,17 +18795,21 @@ void main(){
       const c2 = document.createElement("canvas");
       c2.width = 4;
       c2.height = 256;
-      const g2 = c2.getContext("2d");
-      const grad = g2.createLinearGradient(0, 0, 0, 256);
-      grad.addColorStop(0, "#5fb8ec");
-      grad.addColorStop(0.45, "#aee0f4");
-      grad.addColorStop(0.75, "#e9f6ef");
-      grad.addColorStop(1, "#fff0d2");
-      g2.fillStyle = grad;
-      g2.fillRect(0, 0, 4, 256);
+      this.skyCanvas = c2;
+      this.skyCtx = c2.getContext("2d");
       const tex = new Xh(c2);
       tex.colorSpace = Je;
+      this.skyTex = tex;
+      this.paintSky(chapterMoods[0].sky);
       return tex;
+    }
+    paintSky(stops) {
+      const g2 = this.skyCtx;
+      const grad = g2.createLinearGradient(0, 0, 0, 256);
+      stops.forEach((stop, i) => grad.addColorStop(i / (stops.length - 1), stop));
+      g2.fillStyle = grad;
+      g2.fillRect(0, 0, 4, 256);
+      if (this.skyTex) this.skyTex.needsUpdate = true;
     }
     async load(onProgress) {
       const manager = new jd();
@@ -18686,6 +18868,9 @@ void main(){
       const geo = new pa(17, 14, 68, 56).rotateX(-Math.PI / 2);
       const pos = geo.attributes.position, colours = new Float32Array(pos.count * 3);
       const lush = new ts(8836190), deep = new ts(6138437), worn = new ts(11782503), c2 = new ts();
+      this.groundN = new Float32Array(pos.count);
+      this.groundRoad = new Float32Array(pos.count);
+      this.groundJitter = new Float32Array(pos.count);
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), z = pos.getZ(i);
         const d2 = segmentDistance(x, z), pd2 = padDistance(x, z), wd = Math.hypot(x - pond.x, z - pond.z);
@@ -18693,24 +18878,31 @@ void main(){
         const edge = Math.min(8.5 - Math.abs(x), 7 - Math.abs(z));
         const lift = Math.min(1, Math.max(0, (d2 - 1.05) / 1.1)) * Math.min(1, Math.max(0, (pd2 - 0.85) / 0.8)) * Math.min(1, Math.max(0, (wd - pond.r - 0.3) / 0.8)) * Math.min(1, edge / 0.6);
         pos.setY(i, Math.max(0, n) * 0.16 * lift);
-        c2.copy(deep).lerp(lush, 0.5 + 0.5 * n).offsetHSL(0, 0, (rnd() - 0.5) * 0.035);
-        if (d2 < 1.15) c2.lerp(worn, (1.15 - d2) / 1.15 * 0.7);
+        this.groundN[i] = n;
+        this.groundJitter[i] = (rnd() - 0.5) * 0.035;
+        this.groundRoad[i] = d2 < 1.15 ? (1.15 - d2) / 1.15 * 0.7 : 0;
+        c2.copy(deep).lerp(lush, 0.5 + 0.5 * n).offsetHSL(0, 0, this.groundJitter[i]);
+        if (this.groundRoad[i] > 0) c2.lerp(worn, this.groundRoad[i]);
         colours.set([c2.r, c2.g, c2.b], i * 3);
       }
       geo.setAttribute("color", new ds(colours, 3));
       geo.computeVertexNormals();
-      const terrain = new Vs(geo, new Sd({ vertexColors: true }));
-      this.world.add(terrain);
+      this.terrain = new Vs(geo, new Sd({ vertexColors: true }));
+      this.world.add(this.terrain);
       const layers = [[17.1, 0.1, 14.1, -0.055, 5939267], [17, 0.42, 14, -0.31, 11565642], [16.7, 0.16, 13.7, -0.6, 9067062], [16.2, 0.22, 13.2, -0.78, 7096884]];
+      this.soil = [];
       for (const [w, h2, d2, y2, col] of layers) {
         const slab = new Vs(new Gs(w, h2, d2), new Sd({ color: col }));
         slab.position.y = y2;
+        this.soil.push(slab.material);
         this.world.add(slab);
       }
     }
     buildRoad() {
+      this.roadMats = [];
       for (const [width, y2, color] of [[1.16, 0.012, 11895631], [0.94, 0.024, 15520667]]) {
         const road = new Sd({ color });
+        this.roadMats.push(road);
         const join = new gu(width / 2, 20);
         const side = new Gs(width, 0.018, 1);
         for (let i = 0; i < path.length; i++) {
@@ -18729,6 +18921,7 @@ void main(){
         }
       }
       const stones = [];
+      this.stoneRnd = [];
       const rnd = seeded(11);
       for (let i = 0; i < path.length - 1; i++) {
         const [ax, az] = path[i], [bx, bz] = path[i + 1];
@@ -18736,31 +18929,34 @@ void main(){
         for (let t2 = 0.3; t2 < len - 0.3; t2 += 0.42) for (const s of [-1, 1]) {
           const x = ax + (bx - ax) * t2 / len + nx * s * 0.62, z = az + (bz - az) * t2 / len + nz * s * 0.62;
           if (segmentDistance(x, z) < 0.5) continue;
-          stones.push([x, z, 0.06 + rnd() * 0.05, rnd()]);
+          const tint = rnd();
+          stones.push([x, z, 0.06 + rnd() * 0.05, tint]);
+          this.stoneRnd.push(tint);
         }
       }
-      const stoneMesh = new Qc(new id(1, 0), new Sd({ color: 16777215 }), stones.length);
+      this.stoneMesh = new Qc(new id(1, 0), new Sd({ color: 16777215 }), stones.length);
       stones.forEach(([x, z, s, r], i) => {
         this.tmp.m.compose(this.tmp.p.set(x, 0.02, z), this.tmp.q.setFromAxisAngle(Dr.DEFAULT_UP, r * 6), this.tmp.s.set(s * 1.3, s * 0.6, s));
-        stoneMesh.setMatrixAt(i, this.tmp.m);
-        stoneMesh.setColorAt(i, this.tmp.c.set(r < 0.5 ? 14209732 : 12432806));
+        this.stoneMesh.setMatrixAt(i, this.tmp.m);
+        this.stoneMesh.setColorAt(i, this.tmp.c.set(r < 0.5 ? 14209732 : 12432806));
       });
-      this.world.add(stoneMesh);
+      this.world.add(this.stoneMesh);
     }
     buildWater() {
       if (this.mode !== "WebGL 2") {
-        const water = new Vs(new gu(pond.r, 24), new Sd({ color: 6210780 }));
+        this.flatWater = new Sd({ color: 6210780 });
+        const water = new Vs(new gu(pond.r, 24), this.flatWater);
         water.rotation.x = -Math.PI / 2;
         water.position.set(pond.x, 0.03, pond.z);
         this.world.add(water);
       } else {
         this.waterMaterial = new Ys({
-          uniforms: { uTime: { value: 0 } },
+          uniforms: { uTime: { value: 0 }, uDeep: { value: new ts(5553627) }, uLite: { value: new ts(10413813) } },
           vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-          fragmentShader: `uniform float uTime; varying vec2 vUv;
+          fragmentShader: `uniform float uTime; uniform vec3 uDeep; uniform vec3 uLite; varying vec2 vUv;
         void main(){ vec2 c=vUv*2.0-1.0; float r=length(c);
           float w=sin(r*22.0-uTime*2.2)*0.5+0.5; float w2=sin((c.x+c.y)*14.0+uTime*1.3)*0.5+0.5;
-          vec3 col=mix(vec3(0.33,0.74,0.86),vec3(0.62,0.9,0.96),w*0.35+w2*0.25);
+          vec3 col=mix(uDeep,uLite,w*0.35+w2*0.25);
           col=mix(col,vec3(1.0),smoothstep(0.86,0.97,r)*0.7);
           gl_FragColor=vec4(col,1.0); }`
         });
@@ -18769,17 +18965,18 @@ void main(){
         water.position.set(pond.x, 0.03, pond.z);
         this.world.add(water);
       }
-      const rim = new Vs(new cd(pond.r + 0.04, 0.09, 5, 40), new Sd({ color: 13616819 }));
+      this.pondRim = new Sd({ color: 13616819 });
+      const rim = new Vs(new cd(pond.r + 0.04, 0.09, 5, 40), this.pondRim);
       rim.rotation.x = -Math.PI / 2;
       rim.scale.z = 0.5;
       rim.position.set(pond.x, 0.04, pond.z);
       this.world.add(rim);
-      const lily = new Qc(new gu(0.14, 10).rotateX(-Math.PI / 2), new Sd({ color: 5219146 }), 5);
+      this.lilies = new Qc(new gu(0.14, 10).rotateX(-Math.PI / 2), new Sd({ color: 5219146 }), 5);
       [[-0.6, 0.3], [0.5, -0.5], [0.2, 0.7], [-0.3, -0.7], [0.8, 0.2]].forEach(([dx, dz], i) => {
         this.tmp.m.makeTranslation(pond.x + dx, 0.045, pond.z + dz);
-        lily.setMatrixAt(i, this.tmp.m);
+        this.lilies.setMatrixAt(i, this.tmp.m);
       });
-      this.world.add(lily);
+      this.world.add(this.lilies);
     }
     buildFoliage() {
       const rnd = seeded(23);
@@ -18790,13 +18987,14 @@ void main(){
         const x = (rnd() - 0.5) * 16.4, z = (rnd() - 0.5) * 13.4;
         if (free(x, z)) tufts.push([x, z, 0.7 + rnd() * 0.7, rnd()]);
       }
-      const grass = new Qc(blade, new Sd({ color: 16777215 }), tufts.length);
+      this.grass = new Qc(blade, new Sd({ color: 16777215 }), tufts.length);
+      this.grassRnd = tufts.map((t2) => t2[3]);
       tufts.forEach(([x, z, s, r], i) => {
         this.tmp.m.compose(this.tmp.p.set(x, 0, z), this.tmp.q.setFromAxisAngle(Dr.DEFAULT_UP, r * 6.3), this.tmp.s.setScalar(s));
-        grass.setMatrixAt(i, this.tmp.m);
-        grass.setColorAt(i, this.tmp.c.setHSL(0.27 + r * 0.05, 0.5, 0.42 + r * 0.1));
+        this.grass.setMatrixAt(i, this.tmp.m);
+        this.grass.setColorAt(i, this.tmp.c.setHSL(0.27 + r * 0.05, 0.5, 0.42 + r * 0.1));
       });
-      this.world.add(grass);
+      this.world.add(this.grass);
       const bloom = mergeGeometries([
         coloured(new vu(8e-3, 8e-3, 0.12, 3).translate(0, 0.06, 0), 5214010),
         coloured(new id(0.045, 0).translate(0, 0.13, 0), 16777215)
@@ -18807,13 +19005,14 @@ void main(){
         if (free(x, z, 1.05)) flowerSpots.push([x, z, rnd()]);
       }
       const palette = [16748465, 16777215, 16769126, 16739179, 12950527];
-      const flowers = new Qc(bloom, new Sd({ vertexColors: true }), flowerSpots.length);
+      this.flowers = new Qc(bloom, new Sd({ vertexColors: true }), flowerSpots.length);
+      this.flowerRnd = flowerSpots.map((t2) => t2[2]);
       flowerSpots.forEach(([x, z, r], i) => {
         this.tmp.m.compose(this.tmp.p.set(x, 0, z), this.tmp.q.identity(), this.tmp.s.setScalar(1.2 + r * 0.6));
-        flowers.setMatrixAt(i, this.tmp.m);
-        flowers.setColorAt(i, this.tmp.c.set(palette[Math.floor(r * palette.length)]));
+        this.flowers.setMatrixAt(i, this.tmp.m);
+        this.flowers.setColorAt(i, this.tmp.c.set(palette[Math.floor(r * palette.length)]));
       });
-      this.world.add(flowers);
+      this.world.add(this.flowers);
       const peach = mergeGeometries([
         coloured(new vu(0.07, 0.11, 0.7, 6).translate(0, 0.35, 0), 8014380),
         coloured(new vu(0.04, 0.05, 0.35, 5).rotateZ(0.8).translate(0.15, 0.6, 0), 8014380),
@@ -18823,12 +19022,12 @@ void main(){
         coloured(new id(0.26, 1).translate(0.05, 1.22, 0.05), 16766691)
       ]);
       const peachSpots = [[-5.6, 5.9, 1.15], [-7.2, -4.6, 1], [1.2, 5.65, 1.1], [3.6, -5.8, 1.05], [-3.4, -5.95, 0.95], [7.3, 4.85, 1.1], [-7.4, 0.6, 0.9]];
-      const peaches = new Qc(peach, new Sd({ vertexColors: true }), peachSpots.length);
+      this.peaches = new Qc(peach, new Sd({ vertexColors: true }), peachSpots.length);
       peachSpots.forEach(([x, z, s], i) => {
         this.tmp.m.compose(this.tmp.p.set(x, 0, z), this.tmp.q.setFromAxisAngle(Dr.DEFAULT_UP, i * 1.7), this.tmp.s.setScalar(s));
-        peaches.setMatrixAt(i, this.tmp.m);
+        this.peaches.setMatrixAt(i, this.tmp.m);
       });
-      this.world.add(peaches);
+      this.world.add(this.peaches);
       this.peachSpots = peachSpots;
       const lantern = mergeGeometries([
         coloured(new vu(0.03, 0.035, 1.1, 6).translate(0, 0.55, 0), 5913124),
@@ -18838,12 +19037,12 @@ void main(){
         coloured(new vu(0.06, 0.06, 0.04, 8).translate(0.24, 0.75, 0), 16763210)
       ]);
       const lanternSpots = [[5.3, -3.05, 0], [5.3, -0.95, 0], [-6.4, -2.1, Math.PI], [-0.9, 3.95, Math.PI / 2], [2.6, 3.95, Math.PI / 2]];
-      const lanterns = new Qc(lantern, new Sd({ vertexColors: true, emissive: 3804424 }), lanternSpots.length);
+      this.lanterns = new Qc(lantern, new Sd({ vertexColors: true, emissive: 3804424 }), lanternSpots.length);
       lanternSpots.forEach(([x, z, yaw], i) => {
         this.tmp.m.compose(this.tmp.p.set(x, 0, z), this.tmp.q.setFromAxisAngle(Dr.DEFAULT_UP, yaw), this.tmp.s.setScalar(1));
-        lanterns.setMatrixAt(i, this.tmp.m);
+        this.lanterns.setMatrixAt(i, this.tmp.m);
       });
-      this.world.add(lanterns);
+      this.world.add(this.lanterns);
     }
     buildBackdrop() {
       const rnd = seeded(5);
@@ -18854,8 +19053,8 @@ void main(){
         peaks.push(coloured(new _u(w, h2, 6).translate(x, h2 / 2 - 3.2, z), rnd() < 0.5 ? 8368282 : 9880237));
         peaks.push(coloured(new _u(w * 0.32, h2 * 0.3, 6).translate(x, h2 - 3.2 - h2 * 0.15 + 0.01, z), 16054512));
       }
-      const mountains = new Vs(mergeGeometries(peaks), new Sd({ vertexColors: true, flatShading: true }));
-      this.world.add(mountains);
+      this.mountains = new Vs(mergeGeometries(peaks), new Sd({ vertexColors: true, flatShading: true }));
+      this.world.add(this.mountains);
       const puffs = [];
       for (let i = 0; i < 26; i++) {
         const a = i / 26 * Math.PI * 2, r = 11 + rnd() * 3;
@@ -18885,10 +19084,12 @@ void main(){
       mixer.clipAction(this.models.gate.animations.find((clip) => clip.name === "bell-swing")).play();
       mixer.timeScale = 0.55;
       this.staticMixers.push(mixer);
-      for (const z of [-4.31, -5.85, 0.3, 1.83]) this.place("wall", 0.86, 6.4, z, 0, -Math.PI / 2);
-      this.place("wall", 0.86, 7.68, -6.6);
+      this.walls = [gate];
+      for (const z of [-4.31, -5.85, 0.3, 1.83]) this.walls.push(this.place("wall", 0.86, 6.4, z, 0, -Math.PI / 2));
+      this.walls.push(this.place("wall", 0.86, 7.68, -6.6));
       this.place("rack", 0.9, 7.75, 0.06, 0, -Math.PI / 2);
-      for (const [x, z, yaw] of [[-6.6, -4.15, 0.1], [7.5, -3.2, -0.2], [7.5, -0.8, 0.25]]) this.place("banner", 1.42, x, z, 0, yaw);
+      this.banners = [];
+      for (const [x, z, yaw] of [[-6.6, -4.15, 0.1], [7.5, -3.2, -0.2], [7.5, -0.8, 0.25]]) this.banners.push(this.place("banner", 1.42, x, z, 0, yaw));
       const hall = this.place("hall", 2.45, 6.3, -5.25);
       const hallOpen = this.models.hall.animations.find((clip) => clip.name.toLowerCase().includes("open"));
       if (hallOpen) {
@@ -18900,11 +19101,189 @@ void main(){
         this.staticMixers.push(hallMixer);
       }
       const pines = [[-7, -5], [-6.8, 4.6], [2.8, 5.25], [5.8, 5.3], [-5.3, -5.8], [-0.7, -5.8], [1.9, -5.4]];
-      pines.forEach(([x, z], i) => this.place("tree", 0.62 + i % 4 * 0.12, x, z, 0, i * 1.9));
+      this.pines = pines.map(([x, z], i) => this.place("tree", 0.62 + i % 4 * 0.12, x, z, 0, i * 1.9));
       this.place("pavilion", 1.75, pond.x + 0.1, pond.z + 0.6);
       this.place("crossbowman", 0.9, 5.65, -2.9, 0, -1.57);
       this.place("crossbowman", 0.9, 5.65, -1.1, 0, -1.57);
-      for (const [x, z] of [[-5.9, -5.4], [-7, 2.6], [-3.7, 4.65], [-0.6, -3.75], [2.4, -5.8], [5.65, 4.45], [7, 3.5], [7.55, -5.6]]) this.place("rocks", 0.31, x, z, 0, x);
+      this.rocks = [[-5.9, -5.4], [-7, 2.6], [-3.7, 4.65], [-0.6, -3.75], [2.4, -5.8], [5.65, 4.45], [7, 3.5], [7.55, -5.6]].map(([x, z]) => this.place("rocks", 0.31, x, z, 0, x));
+      this.buildLandmarks();
+      this.setChapter(0);
+    }
+    tintPlaced(list, hex) {
+      const tint = new ts(hex), next = new ts();
+      for (const item of list) item.placement.traverse((obj) => {
+        const mats = obj.material ? [].concat(obj.material) : [];
+        for (const mat2 of mats) {
+          if (!mat2.color) continue;
+          if (!mat2.userData.baseColor) mat2.userData.baseColor = mat2.color.clone();
+          mat2.color.copy(next.copy(mat2.userData.baseColor).multiply(tint));
+        }
+      });
+    }
+    buildLandmarks() {
+      this.flames = [];
+      const flame = (parent, x, y2, z, s, hot) => {
+        const mesh2 = new Vs(
+          hot ? new od(0.14, 7, 6) : new _u(0.16, 0.5, 7),
+          new Sd({ color: hot ? 16769162 : 16738842, emissive: hot ? 16756800 : 16730640 })
+        );
+        mesh2.position.set(x, y2, z);
+        mesh2.userData.s = s;
+        mesh2.scale.setScalar(s);
+        parent.add(mesh2);
+        this.flames.push(mesh2);
+      };
+      const standard = new Zl();
+      const pole = new Vs(new vu(0.055, 0.07, 2.5, 6), new Sd({ color: 6961688 }));
+      pole.position.y = 1.25;
+      const cloth = new Vs(new pa(1.55, 1.05), new Sd({ color: 15909658, emissive: 9067008, side: p }));
+      cloth.position.set(0.85, 1.85, 0);
+      const stripe = new Vs(new pa(1.55, 0.18), new Sd({ color: 10688536, side: p }));
+      stripe.position.set(0.85, 1.55, 0.02);
+      const finial = new Vs(new od(0.11, 8, 6), new Sd({ color: 16770410, emissive: 6965760 }));
+      finial.position.y = 2.55;
+      standard.add(pole, cloth, stripe, finial);
+      standard.position.set(-2.55, 0, 5.35);
+      standard.rotation.y = 0.15;
+      const siege = new Zl();
+      const engine = this.place("catapult", 1.15, 0, 0, 0, Math.PI, siege);
+      engine.placement.traverse((obj) => {
+        if (obj.material) obj.material = obj.material.clone();
+      });
+      const rubbleMat = new Sd({ color: 9274744 });
+      for (const [x, z, s] of [[0.7, 0.35, 0.26], [-0.55, 0.4, 0.2], [0.15, -0.5, 0.16]]) {
+        const rock = new Vs(new yu(s, 0), rubbleMat);
+        rock.position.set(x, 0.1, z);
+        siege.add(rock);
+      }
+      siege.position.set(4.2, 0, 4.45);
+      const camp = new Zl();
+      const canvas = new Sd({ color: 12886122 });
+      const canvasDark = new Sd({ color: 6963240 });
+      const tent = (x, z, s) => {
+        const group = new Zl();
+        const roof = new Vs(new _u(0.5 * s, 0.62 * s, 4), canvas);
+        roof.position.y = 0.48 * s;
+        roof.rotation.y = Math.PI / 4;
+        const flap = new Vs(new Gs(0.16, 0.26, 0.04), canvasDark);
+        flap.position.set(0, 0.16, 0.26 * s);
+        group.add(roof, flap);
+        group.position.set(x, 0, z);
+        return group;
+      };
+      camp.add(tent(0, 0, 1.7), tent(1.05, 0.34, 1.25), tent(-0.95, 0.36, 1.1));
+      const logMat = new Sd({ color: 5911064 });
+      const logA = new Vs(new Gs(0.5, 0.08, 0.12), logMat);
+      const logB = new Vs(new Gs(0.42, 0.08, 0.12), logMat);
+      logA.position.set(0.35, 0.06, 0.85);
+      logB.position.set(0.35, 0.06, 0.85);
+      logB.rotation.y = 1.1;
+      camp.add(logA, logB);
+      flame(camp, 0.35, 0.28, 0.85, 1, false);
+      flame(camp, 0.35, 0.46, 0.85, 0.7, true);
+      camp.position.set(-2.7, 0, 5.55);
+      const peak = new Zl();
+      const rockMat = new Sd({ color: 9081744 });
+      const snowMat = new Sd({ color: 16251128 });
+      const spire = new Vs(new _u(0.62, 2.35, 6), rockMat);
+      spire.position.y = 1.15;
+      const cap = new Vs(new _u(0.24, 0.5, 6), snowMat);
+      cap.position.y = 2.35;
+      const shoulder = new Vs(new yu(0.38, 0), rockMat);
+      shoulder.position.set(0.55, 0.22, 0.15);
+      const shoulderSnow = new Vs(new od(0.16, 7, 6), snowMat);
+      shoulderSnow.position.set(0.55, 0.42, 0.15);
+      peak.add(spire, cap, shoulder, shoulderSnow);
+      peak.position.set(5.25, 0, 4.85);
+      const pyre = new Zl();
+      const char = new Sd({ color: 3810328 });
+      for (const yaw of [0, 0.7, 1.4]) {
+        const log = new Vs(new Gs(0.7, 0.1, 0.14), char);
+        log.position.y = 0.08;
+        log.rotation.y = yaw;
+        pyre.add(log);
+      }
+      flame(pyre, 0, 0.42, 0, 1.35, false);
+      flame(pyre, 0.08, 0.7, 0, 0.85, true);
+      pyre.position.set(-3.9, 0, 5.35);
+      flame(pyre, 8.9, 0.85, -0.15, 1.2, false);
+      flame(pyre, 8.95, 1.1, -0.15, 0.7, true);
+      const pass = new Zl();
+      const postMat = new Sd({ color: 10134438 });
+      const post = (x) => {
+        const group = new Zl();
+        const shaft = new Vs(new vu(0.18, 0.22, 1.7, 6), postMat);
+        shaft.position.y = 0.85;
+        const snow = new Vs(new od(0.26, 8, 6), snowMat);
+        snow.scale.y = 0.55;
+        snow.position.y = 1.7;
+        group.add(shaft, snow);
+        group.position.x = x;
+        return group;
+      };
+      const beam = new Vs(new Gs(1.35, 0.08, 0.08), new Sd({ color: 15199986 }));
+      beam.position.y = 1.45;
+      beam.rotation.z = -0.08;
+      const drift = new Vs(new od(0.55, 8, 6), snowMat);
+      drift.scale.set(1.4, 0.28, 0.8);
+      drift.position.y = 0.08;
+      pass.add(post(-0.55), post(0.55), beam, drift);
+      pass.position.set(5.15, 0, 4.9);
+      this.landmarks = [standard, siege, camp, peak, pyre, pass];
+      for (const landmark of this.landmarks) {
+        landmark.visible = false;
+        this.world.add(landmark);
+      }
+    }
+    setChapter(index) {
+      const mood = chapterMoods[Math.max(0, Math.min(chapterMoods.length - 1, index | 0))];
+      if (!mood || !this.terrain) return;
+      this.chapter = index | 0;
+      this.paintSky(mood.sky);
+      if (this.scene.fog) this.scene.fog.color.set(mood.fog);
+      this.renderer.setClearColor(mood.clear);
+      this.hemi.color.set(mood.hemi[0]);
+      this.hemi.groundColor.set(mood.hemi[1]);
+      this.sun.color.set(mood.sun);
+      const lush = new ts(mood.lush), deep = new ts(mood.deep), worn = new ts(mood.worn), c2 = this.tmp.c;
+      const colours = this.terrain.geometry.attributes.color;
+      for (let i = 0; i < this.groundN.length; i++) {
+        c2.copy(deep).lerp(lush, 0.5 + 0.5 * this.groundN[i]).offsetHSL(0, 0, this.groundJitter[i]);
+        if (this.groundRoad[i] > 0) c2.lerp(worn, this.groundRoad[i]);
+        colours.setXYZ(i, c2.r, c2.g, c2.b);
+      }
+      colours.needsUpdate = true;
+      this.soil.forEach((mat2, i) => mat2.color.set(mood.soil[i]));
+      this.roadMats.forEach((mat2, i) => mat2.color.set(mood.road[i]));
+      this.stoneRnd.forEach((r, i) => this.stoneMesh.setColorAt(i, c2.set(r < 0.5 ? mood.stone[0] : mood.stone[1])));
+      if (this.stoneMesh.instanceColor) this.stoneMesh.instanceColor.needsUpdate = true;
+      const [h2, s, l2] = mood.grass;
+      this.grassRnd.forEach((r, i) => this.grass.setColorAt(i, c2.setHSL(h2 + r * 0.04, s, l2 + r * 0.08)));
+      this.grass.instanceColor.needsUpdate = true;
+      this.flowerRnd.forEach((r, i) => this.flowers.setColorAt(i, c2.set(mood.flowers[Math.floor(r * mood.flowers.length)])));
+      this.flowers.instanceColor.needsUpdate = true;
+      this.peaches.material.color.set(mood.peach);
+      this.peaches.material.emissive.set(mood.peachGlow);
+      this.lanterns.material.color.set(mood.lantern);
+      this.lanterns.material.emissive.set(mood.lanternGlow);
+      this.mountains.material.color.set(mood.mountain);
+      this.clouds.material.color.set(mood.cloud);
+      this.clouds.material.emissive.set(mood.cloudGlow);
+      if (this.waterMaterial) {
+        this.waterMaterial.uniforms.uDeep.value.set(mood.water[0]);
+        this.waterMaterial.uniforms.uLite.value.set(mood.water[1]);
+      }
+      if (this.flatWater) this.flatWater.color.set(mood.water[0]);
+      this.lilies.material.color.set(mood.lily);
+      this.pondRim.color.set(mood.stone[0]);
+      this.tintPlaced(this.pines, mood.pine);
+      this.tintPlaced(this.rocks, mood.rocks);
+      this.tintPlaced(this.walls, mood.wall);
+      this.tintPlaced(this.banners, mood.banner);
+      this.landmarks.forEach((landmark, i) => {
+        landmark.visible = i === this.chapter;
+      });
+      if (this.fx) this.fx.petal = mood.petal;
     }
     buildOverlays() {
       const blob = document.createElement("canvas");
@@ -19073,6 +19452,12 @@ void main(){
       this.fx.ambient(dt2, 7, this.tier === "high");
       if (this.waterMaterial?.uniforms) this.waterMaterial.uniforms.uTime.value = this.clock;
       if (this.clouds) this.clouds.rotation.y = this.clock * 0.01;
+      if (this.flames) for (let i = 0; i < this.flames.length; i++) {
+        const flame = this.flames[i];
+        const s = flame.userData.s || 1;
+        const w = 1 + 0.16 * Math.sin(this.clock * 12 + i * 1.7);
+        flame.scale.set(s * w, s * (1.05 + 0.22 * Math.sin(this.clock * 18 + i)), s * w);
+      }
       camera.aspect = width / height;
       this.punch = Math.max(0, (this.punch || 0) - dt2 * 2.2);
       const portrait = camera.aspect < 1;
@@ -19255,6 +19640,7 @@ void main(){
         heroes: Object.values(this.heroes).map((v) => v.state),
         gear: [...this.towers.values()].map((v) => ({ arm: v.moving?.rotation.z, bolt: v.moving?.position.x, drum: v.action?.time })),
         mode: this.mode,
+        chapter: this.chapter,
         draws: this.renderer.info.render.calls,
         triangles: this.renderer.info.render.triangles,
         particles: this.fx.particleCount,
@@ -20363,6 +20749,7 @@ void main(){
     say(placementLine());
     refreshLevels();
     ui2();
+    battleView?.setChapter(campaignMode() ? Math.min(5, Math.floor(game.level / 3)) : 0);
   }
   function choosePad(i) {
     if (game.ended) return;
@@ -20948,12 +21335,13 @@ void main(){
     get("homeView").hidden = true;
     return true;
   });
+  var battleView = null;
   async function main() {
     if (qaMode) get("homeView").hidden = true;
     const canvas = get("gl"), loading = get("load"), progress = loading.querySelector("span");
     let field;
     try {
-      field = new Battlefield(canvas, padButtons);
+      field = battleView = new Battlefield(canvas, padButtons);
       await field.load((count, total) => {
         progress.textContent = "\u6B63\u5728\u8F7D\u5165\u6A21\u578B\u4E0E\u8D34\u56FE " + count + " / " + total;
         if (get("homeReadyState")) get("homeReadyState").textContent = "\u4E09\u7EF4\u6A21\u578B\u8F7D\u5165\u4E2D " + count + " / " + total;
