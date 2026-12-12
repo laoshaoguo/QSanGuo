@@ -17702,18 +17702,20 @@ void main(){
     }
     trail(type, x, y2, z) {
       if (type === "fire") {
-        this.glow.spawn(x, y2, z, rand(-0.3, 0.3), rand(0.2, 0.6), rand(-0.3, 0.3), 0.32, 0.5, 0.12, Math.random() < 0.5 ? 16751150 : 16765530, 1, 0, 1);
-        if (Math.random() < 0.5 * this.density) this.soft.spawn(x, y2, z, 0, 0.4, 0, 0.6, 0.25, 0.6, 7035472, 0.45, -0.1, 1);
+        this.glow.spawn(x, y2, z, rand(-0.3, 0.3), rand(0.2, 0.8), rand(-0.3, 0.3), 0.34, 0.55, 0.14, Math.random() < 0.5 ? 16734738 : 16761162, 1, 0, 1);
+        if (Math.random() < 0.45 * this.density) this.soft.spawn(x, y2, z, 0, 0.35, 0, 0.55, 0.3, 0.7, 6963248, 0.5, -0.1, 1);
       } else if (type === "ice") {
-        this.glow.spawn(x, y2, z, rand(-0.4, 0.4), rand(-0.2, 0.4), rand(-0.4, 0.4), 0.35, 0.3, 0.05, 11465983, 1, 0, 2);
+        this.glow.spawn(x, y2 + 0.05, z, 0, 0, 0, 0.28, 0.7, 0.2, 12581119, 0.85);
+        this.glow.spawn(x, y2, z, 0, 0.05, 0, 0.4, 0.35, 0.08, 16777215, 0.7);
       } else if (type === "lightning") {
-        this.glow.spawn(x, y2, z, 0, 0, 0, 0.2, 0.55, 0.08, 16777215, 1);
-        this.glow.spawn(x + rand(-0.06, 0.06), y2, z + rand(-0.06, 0.06), rand(-0.4, 0.4), rand(-0.4, 0.4), rand(-0.4, 0.4), 0.18, 0.28, 0.05, 13215999, 1);
+        this.glow.spawn(x, y2, z, 0, 0, 0, 0.16, 0.4, 0.08, 16055295, 1);
+        this.glow.spawn(x, y2, z, 0, 0, 0, 0.14, 0.22, 0.04, 4031231, 1);
       } else if (type === "hero") {
-        this.glow.spawn(x, y2, z, rand(-0.3, 0.3), rand(0, 0.4), rand(-0.3, 0.3), 0.3, 0.32, 0.05, 8257458, 1, 0, 1);
+        this.glow.spawn(x, y2, z, 0, 0.1, 0, 0.22, 0.48, 0.1, 4063130, 1);
+        this.glow.spawn(x, y2, z, rand(-0.15, 0.15), rand(0, 0.2), rand(-0.15, 0.15), 0.18, 0.18, 0.03, 15400948, 0.9);
       } else {
-        this.glow.spawn(x, y2, z, 0, 0.15, 0, 0.28, 0.42, 0.08, 16770976, 1);
-        this.glow.spawn(x, y2 - 0.05, z, 0, 0, 0, 0.2, 0.22, 0.04, 16774856, 0.8);
+        this.glow.spawn(x, y2, z, 0, 0.12, 0, 0.22, 0.28, 0.05, 16770976, 1);
+        if (Math.random() < 0.35) this.glow.spawn(x, y2, z, 0, 0, 0, 0.16, 0.16, 0.03, 16734792, 0.95);
       }
     }
     impact(type, x, z) {
@@ -17725,19 +17727,21 @@ void main(){
         this.ring(x, z, 16747066, { from: 0.2, to: 1.15, life: 0.45, width: 0.16, fill: 0.6 });
         this.shake(0.16);
       } else if (type === "ice") {
-        this.sparks(x, 0.4, z, 12580607, 14, 2.2, { size: 0.22, life: 0.6, grav: 1.5 });
-        this.ring(x, z, 8380671, { from: 0.15, to: 0.95, life: 0.5, width: 0.14, fill: 0.4 });
-        for (let i = 0, c2 = this.count(6); i < c2; i++) this.soft.spawn(x + rand(-0.4, 0.4), 0.9, z + rand(-0.4, 0.4), 0, -0.25, 0, 1.1, 0.12, 0.08, 16777215, 0.95, 0, 0, 0.6);
+        this.ring(x, z, 15334399, { from: 0.2, to: 1.35, life: 0.55, width: 0.08, fill: 0.15 });
+        this.ring(x, z, 4114662, { from: 0.15, to: 0.85, life: 0.7, width: 0.16, fill: 0.45 });
+        for (let i = 0, c2 = this.count(5); i < c2; i++) this.soft.spawn(x + rand(-0.35, 0.35), 0.55, z + rand(-0.35, 0.35), 0, -0.35, 0, 0.9, 0.1, 0.06, 16777215, 0.95, 0, 0, 0.4);
       } else if (type === "lightning") {
-        this.sparks(x, 0.5, z, 13148927, 14, 3.2, { size: 0.22, life: 0.35, grav: 2 });
-        this.ring(x, z, 11635967, { from: 0.05, to: 0.7, life: 0.3, width: 0.2, fill: 1 });
-        this.glow.spawn(x, 0.5, z, 0, 0, 0, 0.14, 1.4, 0.4, 16777215, 1);
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
+          this.glow.spawn(x, 0.45, z, dx * 3.2, 0.35, dz * 3.2, 0.16, 0.16, 0.03, 16251903, 1);
+        }
+        this.glow.spawn(x, 0.5, z, 0, 0, 0, 0.1, 0.9, 0.25, 14150911, 1);
       } else if (type === "hero") {
-        this.sparks(x, 0.5, z, 9109440, 12, 2.6, { size: 0.24, life: 0.4, grav: 2 });
-        this.ring(x, z, 6160296, { from: 0.1, to: 0.8, life: 0.35, width: 0.2, fill: 0.7 });
+        this.slash(x, z, 4063130, { radius: 1.05, start: -0.4, sweep: Math.PI * 1.15, life: 0.28, y: 0.65 });
+        this.sparks(x, 0.55, z, 8257458, 6, 2.2, { size: 0.18, life: 0.26, grav: 1.5 });
       } else {
-        this.sparks(x, 0.55, z, 16769162, 10, 2.4, { size: 0.22, life: 0.32, grav: 3 });
-        this.ring(x, z, 16770976, { from: 0.05, to: 0.55, life: 0.28, width: 0.12, fill: 0.8 });
+        this.sparks(x, 0.55, z, 16769162, 8, 2.2, { size: 0.18, life: 0.28, grav: 3 });
+        this.sparks(x, 0.5, z, 16731450, 4, 1.6, { size: 0.12, life: 0.22, grav: 2 });
+        this.ring(x, z, 16770976, { from: 0.05, to: 0.42, life: 0.22, width: 0.1, fill: 0.7 });
       }
     }
     muzzle(type, x, y2, z, range) {
@@ -17746,8 +17750,11 @@ void main(){
         this.ring(x, z, 16777215, { from: 0.3, to: range * 0.7, life: 0.4, width: 0.05, alpha: 0.5 });
       } else if (type === "fire") {
         this.smoke(x, y2, z, 14207144, 4, { size: 0.35, life: 0.5, speed: 0.5, alpha: 0.5 });
+      } else if (type === "lightning") {
+        for (const dx of [-0.2, 0, 0.2]) this.glow.spawn(x + dx, y2, z, 0, 0.15, 0, 0.1, 0.28, 0.06, 16055295, 1);
       } else {
-        this.glow.spawn(x, y2, z, 0, 0.2, 0, 0.12, 0.55, 0.1, type === "lightning" ? 13809919 : 16773296, 1);
+        this.glow.spawn(x, y2, z, 0, 0.2, 0, 0.12, 0.55, 0.1, 16773296, 1);
+        this.glow.spawn(x, y2, z, 0, 0.1, 0, 0.1, 0.18, 0.04, 16731450, 1);
       }
     }
     poof(x, z, boss = false) {
@@ -17801,7 +17808,8 @@ void main(){
       this.sparks(x, 0.6, z, 8257470, 8, 3, { size: 0.22, life: 0.4, grav: 3 });
     }
     roar(x, z, radius) {
-      for (let k = 0; k < 3; k++) this.ring(x, z, k === 1 ? 16777215 : 16757575, { from: 0.3, to: radius * (1 - k * 0.12), life: 0.75 + k * 0.15, width: 0.08, fill: k === 0 ? 0.3 : 0, alpha: k === 1 ? 0.6 : 1 });
+      this.pillar(x, z, 16751162, { radius: 0.4, height: 3.4, life: 0.55 });
+      for (let k = 0; k < 3; k++) this.ring(x, z, k === 1 ? 16773586 : 16742954, { from: 0.3, to: radius * (1 - k * 0.12), life: 0.75 + k * 0.15, width: 0.1, fill: k === 0 ? 0.35 : 0, alpha: k === 1 ? 0.7 : 1 });
       this.smoke(x, 0.12, z, 14205850, 14, { size: 0.7, life: 1, speed: radius * 0.6, alpha: 0.5 });
       for (let i = 0, c2 = this.count(24); i < c2; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -18021,31 +18029,40 @@ void main(){
       this.frameTimes = [];
       this.lastFrame = 0;
       const basic = (color) => new rs({ color });
+      const wave = (color, opacity) => new rs({ color, transparent: true, opacity, depthWrite: false, side: p });
       this.shotMat = {
         shaft: basic(16769674),
         head: basic(16775388),
-        fletch: basic(14830395),
+        fletch: basic(14826290),
         rock: new Sd({ color: 7162930 }),
-        rockHot: basic(16757082),
-        bolt: basic(16249087),
-        boltTip: basic(11766015),
-        ice: basic(15203327),
-        hero: basic(12124120),
+        rockHot: basic(16738842),
+        iron: basic(15200767),
+        nick: basic(3110143),
+        drumIn: wave(16252415, 0.9),
+        drumMid: wave(8319231, 0.72),
+        drumOut: wave(3065054, 0.5),
+        blade: basic(1221462),
+        bladeEdge: basic(15990776),
         trail: new rs({ color: 16773552, transparent: true, opacity: 0.7, depthWrite: false }),
-        dust: new rs({ color: 16751162, transparent: true, opacity: 0.55, depthWrite: false }),
-        streak: new rs({ color: 14140671, transparent: true, opacity: 0.75, depthWrite: false })
+        dust: new rs({ color: 16742946, transparent: true, opacity: 0.6, depthWrite: false }),
+        streak: new rs({ color: 14150911, transparent: true, opacity: 0.8, depthWrite: false }),
+        ribbon: new rs({ color: 6160304, transparent: true, opacity: 0.75, depthWrite: false })
       };
+      const crescent2 = (arc) => new cd(0.34, 0.07, 5, 12, arc).rotateX(-Math.PI / 2);
       this.shotGeo = {
         shaft: new vu(0.07, 0.06, 1.05, 6).rotateX(Math.PI / 2),
         head: new _u(0.16, 0.36, 7).rotateX(-Math.PI / 2),
-        fletch: new _u(0.13, 0.28, 4).rotateX(Math.PI / 2),
-        rock: new yu(0.36, 0),
+        fletch: new _u(0.17, 0.34, 4).rotateX(Math.PI / 2),
+        rock: new yu(0.38, 0),
+        chip: new yu(0.16, 0),
         spark: new od(0.08, 6, 5),
-        bolt: new vu(0.08, 0.055, 1.1, 6).rotateX(Math.PI / 2),
-        boltTip: new _u(0.14, 0.34, 6).rotateX(-Math.PI / 2),
-        vane: new Gs(0.22, 0.028, 0.14),
-        ice: new cd(0.2, 0.05, 6, 12),
-        hero: new od(0.12, 6, 5)
+        quarrel: new vu(0.075, 0.1, 0.72, 5).rotateX(Math.PI / 2),
+        quarrelTip: new _u(0.11, 0.24, 5).rotateX(-Math.PI / 2),
+        drumIn: new cd(0.16, 0.045, 5, 14),
+        drumMid: new cd(0.32, 0.03, 4, 16),
+        drumOut: new cd(0.48, 0.02, 4, 16),
+        blade: crescent2(Math.PI * 1.15),
+        bladeEdge: new cd(0.34, 0.025, 4, 12, Math.PI * 1.15).rotateX(-Math.PI / 2)
       };
       this.tmp = { m: new lr(), q: new Ii(), p: new Li(), s: new Li(), c: new ts(), right: new Li() };
     }
@@ -18064,23 +18081,35 @@ void main(){
       };
       if (type === "fire") {
         add(this.shotGeo.rock, this.shotMat.rock, 0, 0, 0);
-        add(this.shotGeo.spark, this.shotMat.rockHot, 0.22, 0.16, 0.1);
-        puff(this.shotMat.dust, 0.55, 2.2);
-        puff(this.shotMat.dust, 0.9, 1.4);
-      } else if (type === "ice") add(this.shotGeo.ice, this.shotMat.ice, 0, 0, 0);
-      else if (type === "hero") add(this.shotGeo.hero, this.shotMat.hero, 0, 0, 0);
-      else if (type === "lightning") {
-        add(this.shotGeo.bolt, this.shotMat.bolt, 0, 0, 0);
-        add(this.shotGeo.boltTip, this.shotMat.boltTip, 0, 0, -0.68);
-        add(this.shotGeo.vane, this.shotMat.boltTip, 0, 0, 0.5);
-        puff(this.shotMat.streak, 0.85, 1.8);
-        puff(this.shotMat.streak, 1.2, 1.1);
+        add(this.shotGeo.chip, this.shotMat.rock, 0.22, 0.08, -0.06);
+        add(this.shotGeo.spark, this.shotMat.rockHot, 0.16, 0.2, 0.12);
+        puff(this.shotMat.dust, 0.62, 2.4);
+        puff(this.shotMat.dust, 1.05, 1.5);
+      } else if (type === "ice") {
+        add(this.shotGeo.drumIn, this.shotMat.drumIn, 0, 0, 0);
+        add(this.shotGeo.drumMid, this.shotMat.drumMid, 0, 0, 0);
+        add(this.shotGeo.drumOut, this.shotMat.drumOut, 0, 0, 0);
+      } else if (type === "hero") {
+        const spin = new Zl();
+        group.add(spin);
+        const blade = new Vs(this.shotGeo.blade, this.shotMat.blade);
+        const edge = new Vs(this.shotGeo.bladeEdge, this.shotMat.bladeEdge);
+        spin.add(blade, edge);
+        group.userData.spin = spin;
+        puff(this.shotMat.ribbon, 0.55, 1.6);
+      } else if (type === "lightning") {
+        for (const x of [-0.32, 0, 0.32]) {
+          const z = x === 0 ? 0 : 0.1;
+          add(this.shotGeo.quarrel, this.shotMat.iron, x, 0, z);
+          add(this.shotGeo.quarrelTip, this.shotMat.nick, x, 0, z - 0.46);
+        }
+        puff(this.shotMat.streak, 0.62, 1.2);
       } else {
         add(this.shotGeo.shaft, this.shotMat.shaft, 0, 0, 0);
         add(this.shotGeo.head, this.shotMat.head, 0, 0, -0.7);
-        add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, 0.64);
-        puff(this.shotMat.trail, 0.95, 1.7);
-        puff(this.shotMat.trail, 1.25, 1.15);
+        add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, 0.66);
+        puff(this.shotMat.trail, 0.95, 1.5);
+        puff(this.shotMat.fletch, 1.15, 0.7);
       }
       return group;
     }
@@ -18664,14 +18693,21 @@ void main(){
         }
         const model = this.particles.get(shot2);
         const p2 = Math.min(1, (game2.time - shot2.time) / shot2.duration);
-        const arc = shot2.type === "fire" ? 1.75 : shot2.type === "ice" ? 0.2 : 0.36;
-        const at2 = (q) => this.tmp.p.set(Qn.lerp(shot2.x, shot2.tx, q), Qn.lerp(1.02, 0.65, q) + Math.sin(q * Math.PI) * arc, Qn.lerp(shot2.z, shot2.tz, q));
+        const arc = { fire: 1.9, ice: 0.04, lightning: 0.05, hero: 0.42, arrow: 0.5 }[shot2.type] ?? 0.36;
+        const y0 = { fire: 1.2, ice: 0.28, lightning: 1.45, hero: 0.95, arrow: 1.05 }[shot2.type] ?? 1;
+        const y1 = { fire: 0.72, ice: 0.18, lightning: 1.2, hero: 0.58, arrow: 0.5 }[shot2.type] ?? 0.6;
+        const at2 = (q) => this.tmp.p.set(Qn.lerp(shot2.x, shot2.tx, q), Qn.lerp(y0, y1, q) + Math.sin(q * Math.PI) * arc, Qn.lerp(shot2.z, shot2.tz, q));
         const next = at2(Math.min(1, p2 + 0.05)).clone();
         model.position.copy(at2(p2));
         if (shot2.type === "fire") model.rotation.set(this.clock * 6, this.clock * 4, 0);
-        else if (shot2.type === "ice") model.rotation.set(-Math.PI / 2, this.clock * 3, 0);
-        else if (shot2.type === "hero") model.rotation.y = this.clock * 4;
-        else model.lookAt(next);
+        else if (shot2.type === "ice") {
+          const pulse = 1 + 0.08 * Math.sin(this.clock * 16);
+          model.rotation.set(-Math.PI / 2, 0, 0);
+          model.scale.setScalar(pulse);
+        } else if (shot2.type === "hero") {
+          model.rotation.set(0, Math.atan2(next.x - model.position.x, next.z - model.position.z), 0);
+          if (model.userData.spin) model.userData.spin.rotation.y = this.clock * 14;
+        } else model.lookAt(next);
         if (dt2 > 0) {
           this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
           if (shot2.type !== "arrow") this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
@@ -19906,7 +19942,7 @@ void main(){
     }
   }
   function shot(x, z, enemy, type, silent) {
-    const flight = { fire: 0.56, arrow: 0.46, lightning: 0.4, ice: 0.32, hero: 0.26 };
+    const flight = { fire: 0.58, arrow: 0.44, lightning: 0.28, ice: 0.42, hero: 0.36 };
     game.shots.push({ x, z, tx: enemy.pos[0], tz: enemy.pos[1], type, time: game.time, duration: flight[type] || 0.3 });
     if (!silent) audio.shot(type);
   }
@@ -20335,6 +20371,7 @@ void main(){
       window.__audio = audio;
       window.__battle = () => ({
         shots: game.shots.map((s) => s.type),
+        flight: game.shots.map((s) => ({ type: s.type, p: +((game.time - s.time) / s.duration).toFixed(2) })),
         hp: game.hp,
         gold: game.gold,
         wave: game.wave,

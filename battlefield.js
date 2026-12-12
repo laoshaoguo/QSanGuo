@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
 import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js?v=9.2';
-import { Effects, ScreenFx } from './effects.js?v=9.3';
+import { Effects, ScreenFx } from './effects.js?v=9.5';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
 export const pads = [[-5,-.5],[-5,2.3],[-2,-1.3],[-1.5,2],[1.2,-2],[1.7,1.5],[4.8,.8],[5,-4]];
@@ -98,26 +98,33 @@ export class Battlefield {
     this.frameTimes = [];
     this.lastFrame = 0;
     const basic = color => new T.MeshBasicMaterial({color});
+    const wave = (color, opacity) => new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
     this.shotMat = {
-      shaft:basic(0xffe28a), head:basic(0xfff8dc), fletch:basic(0xe24b3b),
-      rock:new T.MeshLambertMaterial({color:0x6d4c32}), rockHot:basic(0xffb15a),
-      bolt:basic(0xf7f0ff), boltTip:basic(0xb388ff),
-      ice:basic(0xe7fbff), hero:basic(0xb8ffd8),
+      shaft:basic(0xffe28a), head:basic(0xfff8dc), fletch:basic(0xe23b32),
+      rock:new T.MeshLambertMaterial({color:0x6d4c32}), rockHot:basic(0xff6a1a),
+      iron:basic(0xe7f1ff), nick:basic(0x2f74ff),
+      drumIn:wave(0xf7fdff,.9), drumMid:wave(0x7ef0ff,.72), drumOut:wave(0x2ec4de,.5),
+      blade:basic(0x12a356), bladeEdge:basic(0xf3fff8),
       trail:new T.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.7,depthWrite:false}),
-      dust:new T.MeshBasicMaterial({color:0xff9a3a,transparent:true,opacity:.55,depthWrite:false}),
-      streak:new T.MeshBasicMaterial({color:0xd7c4ff,transparent:true,opacity:.75,depthWrite:false})
+      dust:new T.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:.6,depthWrite:false}),
+      streak:new T.MeshBasicMaterial({color:0xd7ecff,transparent:true,opacity:.8,depthWrite:false}),
+      ribbon:new T.MeshBasicMaterial({color:0x5dffb0,transparent:true,opacity:.75,depthWrite:false})
     };
+    const crescent = arc => new T.TorusGeometry(.34,.07,5,12,arc).rotateX(-Math.PI/2);
     this.shotGeo = {
       shaft:new T.CylinderGeometry(.07,.06,1.05,6).rotateX(Math.PI/2),
       head:new T.ConeGeometry(.16,.36,7).rotateX(-Math.PI/2),
-      fletch:new T.ConeGeometry(.13,.28,4).rotateX(Math.PI/2),
-      rock:new T.DodecahedronGeometry(.36,0),
+      fletch:new T.ConeGeometry(.17,.34,4).rotateX(Math.PI/2),
+      rock:new T.DodecahedronGeometry(.38,0),
+      chip:new T.DodecahedronGeometry(.16,0),
       spark:new T.SphereGeometry(.08,6,5),
-      bolt:new T.CylinderGeometry(.08,.055,1.1,6).rotateX(Math.PI/2),
-      boltTip:new T.ConeGeometry(.14,.34,6).rotateX(-Math.PI/2),
-      vane:new T.BoxGeometry(.22,.028,.14),
-      ice:new T.TorusGeometry(.2,.05,6,12),
-      hero:new T.SphereGeometry(.12,6,5)
+      quarrel:new T.CylinderGeometry(.075,.1,.72,5).rotateX(Math.PI/2),
+      quarrelTip:new T.ConeGeometry(.11,.24,5).rotateX(-Math.PI/2),
+      drumIn:new T.TorusGeometry(.16,.045,5,14),
+      drumMid:new T.TorusGeometry(.32,.03,4,16),
+      drumOut:new T.TorusGeometry(.48,.02,4,16),
+      blade:crescent(Math.PI*1.15),
+      bladeEdge:new T.TorusGeometry(.34,.025,4,12,Math.PI*1.15).rotateX(-Math.PI/2)
     };
     this.tmp = {m:new T.Matrix4(), q:new T.Quaternion(), p:new T.Vector3(), s:new T.Vector3(), c:new T.Color(), right:new T.Vector3()};
   }
@@ -137,23 +144,35 @@ export class Battlefield {
     };
     if (type === 'fire') {
       add(this.shotGeo.rock, this.shotMat.rock, 0, 0, 0);
-      add(this.shotGeo.spark, this.shotMat.rockHot, .22, .16, .1);
-      puff(this.shotMat.dust, .55, 2.2);
-      puff(this.shotMat.dust, .9, 1.4);
-    } else if (type === 'ice') add(this.shotGeo.ice, this.shotMat.ice, 0, 0, 0);
-    else if (type === 'hero') add(this.shotGeo.hero, this.shotMat.hero, 0, 0, 0);
-    else if (type === 'lightning') {
-      add(this.shotGeo.bolt, this.shotMat.bolt, 0, 0, 0);
-      add(this.shotGeo.boltTip, this.shotMat.boltTip, 0, 0, -.68);
-      add(this.shotGeo.vane, this.shotMat.boltTip, 0, 0, .5);
-      puff(this.shotMat.streak, .85, 1.8);
-      puff(this.shotMat.streak, 1.2, 1.1);
+      add(this.shotGeo.chip, this.shotMat.rock, .22, .08, -.06);
+      add(this.shotGeo.spark, this.shotMat.rockHot, .16, .2, .12);
+      puff(this.shotMat.dust, .62, 2.4);
+      puff(this.shotMat.dust, 1.05, 1.5);
+    } else if (type === 'ice') {
+      add(this.shotGeo.drumIn, this.shotMat.drumIn, 0, 0, 0);
+      add(this.shotGeo.drumMid, this.shotMat.drumMid, 0, 0, 0);
+      add(this.shotGeo.drumOut, this.shotMat.drumOut, 0, 0, 0);
+    } else if (type === 'hero') {
+      const spin = new T.Group();
+      group.add(spin);
+      const blade = new T.Mesh(this.shotGeo.blade, this.shotMat.blade);
+      const edge = new T.Mesh(this.shotGeo.bladeEdge, this.shotMat.bladeEdge);
+      spin.add(blade, edge);
+      group.userData.spin = spin;
+      puff(this.shotMat.ribbon, .55, 1.6);
+    } else if (type === 'lightning') {
+      for (const x of [-.32, 0, .32]) {
+        const z = x === 0 ? 0 : .1;
+        add(this.shotGeo.quarrel, this.shotMat.iron, x, 0, z);
+        add(this.shotGeo.quarrelTip, this.shotMat.nick, x, 0, z-.46);
+      }
+      puff(this.shotMat.streak, .62, 1.2);
     } else {
       add(this.shotGeo.shaft, this.shotMat.shaft, 0, 0, 0);
       add(this.shotGeo.head, this.shotMat.head, 0, 0, -.7);
-      add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, .64);
-      puff(this.shotMat.trail, .95, 1.7);
-      puff(this.shotMat.trail, 1.25, 1.15);
+      add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, .66);
+      puff(this.shotMat.trail, .95, 1.5);
+      puff(this.shotMat.fletch, 1.15, .7);
     }
     return group;
   }
@@ -755,14 +774,21 @@ export class Battlefield {
       }
       const model = this.particles.get(shot);
       const p = Math.min(1,(game.time-shot.time)/shot.duration);
-      const arc = shot.type==='fire'?1.75:shot.type==='ice'?.2:.36;
-      const at = q => this.tmp.p.set(T.MathUtils.lerp(shot.x,shot.tx,q),T.MathUtils.lerp(1.02,.65,q)+Math.sin(q*Math.PI)*arc,T.MathUtils.lerp(shot.z,shot.tz,q));
+      const arc = {fire:1.9,ice:.04,lightning:.05,hero:.42,arrow:.5}[shot.type] ?? .36;
+      const y0 = {fire:1.2,ice:.28,lightning:1.45,hero:.95,arrow:1.05}[shot.type] ?? 1;
+      const y1 = {fire:.72,ice:.18,lightning:1.2,hero:.58,arrow:.5}[shot.type] ?? .6;
+      const at = q => this.tmp.p.set(T.MathUtils.lerp(shot.x,shot.tx,q),T.MathUtils.lerp(y0,y1,q)+Math.sin(q*Math.PI)*arc,T.MathUtils.lerp(shot.z,shot.tz,q));
       const next = at(Math.min(1,p+.05)).clone();
       model.position.copy(at(p));
       if (shot.type==='fire') model.rotation.set(this.clock*6, this.clock*4, 0);
-      else if (shot.type==='ice') model.rotation.set(-Math.PI/2, this.clock*3, 0);
-      else if (shot.type==='hero') model.rotation.y = this.clock*4;
-      else model.lookAt(next);
+      else if (shot.type==='ice') {
+        const pulse = 1+.08*Math.sin(this.clock*16);
+        model.rotation.set(-Math.PI/2, 0, 0);
+        model.scale.setScalar(pulse);
+      } else if (shot.type==='hero') {
+        model.rotation.set(0, Math.atan2(next.x-model.position.x, next.z-model.position.z), 0);
+        if (model.userData.spin) model.userData.spin.rotation.y = this.clock*14;
+      } else model.lookAt(next);
       if (dt>0) {
         this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);
         if (shot.type!=='arrow') this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);

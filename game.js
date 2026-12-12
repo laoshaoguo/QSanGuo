@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.5';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.8';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 import { createAudio } from './audio.js?v=1';
 
@@ -644,7 +644,7 @@ function damage(enemy,amount,src='tower') {
 }
 
 function shot(x,z,enemy,type,silent) {
-  const flight = {fire:.56,arrow:.46,lightning:.4,ice:.32,hero:.26};
+  const flight = {fire:.58,arrow:.44,lightning:.28,ice:.42,hero:.36};
   game.shots.push({x,z,tx:enemy.pos[0],tz:enemy.pos[1],type,time:game.time,duration:flight[type]||.3});
   if (!silent) audio.shot(type);
 }
@@ -1038,7 +1038,9 @@ async function main() {
   if (query.has('listen')) {
     window.__audio = audio;
     window.__battle = ()=>({
-      shots:game.shots.map(s=>s.type), hp:game.hp, gold:game.gold, wave:game.wave,
+      shots:game.shots.map(s=>s.type),
+      flight:game.shots.map(s=>({type:s.type,p:+((game.time-s.time)/s.duration).toFixed(2)})),
+      hp:game.hp, gold:game.gold, wave:game.wave,
       active:game.active, ended:game.ended, paused:game.paused,
       message:get('message').textContent, skill:get('skill').querySelector('.fab-label').textContent
     });
