@@ -93,6 +93,20 @@ try {
 function say(message) {
   get('message').textContent = message;
 }
+const hintKey = 'mengjiang_v25_hint';
+function firstSession() {
+  if (qaMode) return false;
+  try { return localStorage.getItem(hintKey) !== '1'; } catch { return false; }
+}
+function markFirstSession() {
+  if (qaMode) return;
+  try { localStorage.setItem(hintKey, '1'); } catch {}
+}
+function placementLine() {
+  if (game.daily) return '布置军械，迎战今日挑战';
+  if (firstSession()) return '先放一座军械，再点青龙斩。';
+  return '选军械，再点地基布防';
+}
 
 function heroGrowthPoints() {
   return Math.min(9,game.stars.reduce((total, stars) => total + stars, 0));
@@ -516,6 +530,7 @@ function ui() {
   }
 }
 
+let nextPurse = 0;
 function reset() {
   const training = progression.read().heroes;
   game.heroTraining = (game.daily || qaMode) ? training.map(()=>({level:1,gear:0,skill:0})) : training;
@@ -526,7 +541,9 @@ function reset() {
   document.getElementById('rewardDialog')?.close();
   if(campaignMode() && game.level>=9) game.gold+=100;
   game.gold += (liu.level-1)*5 + liu.gear*10 + liu.skill*15;
-  say(game.daily?'布置军械，迎战今日挑战':'选军械，再点地基布防');
+  if (nextPurse) game.gold += nextPurse;
+  nextPurse = 0;
+  say(placementLine());
   refreshLevels();
   ui();
 }
@@ -541,6 +558,7 @@ function choosePad(i) {
       game.gold -= def.cost;
       game.towers.push({pad:i,type,level:1,cool:0,lastFire:-10,target:null});
       say('已建造 '+def.name);
+      markFirstSession();
     }
   }
   ui();
@@ -966,8 +984,8 @@ function grantDouble() {
   game.goldDoubled = true;
   const ad = rewardDialog.querySelector('#rewardAd');
   if (ad) {
-    ad.disabled = true;
-    ad.textContent = '已领取翻倍军饷';
+  ad.disabled = true;
+  ad.textContent = '已翻倍';
   }
   say('看完广告，本关军饷翻倍，额外入账 '+bonus+'。');
   ui();
@@ -1008,11 +1026,20 @@ function openReward(mode, detail='') {
     body.textContent = '看一次广告，可以复活一次：耐久回到 8，这一波重新再守。每关只能复活一次。';
     ad.textContent = '看广告 · 复活一次';
     ad.onclick = grantRevive;
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.textContent = '先不复活';
+    dismiss.onclick = ()=>rewardDialog.close();
+    actions.append(ad, dismiss);
+    rewardDialog.append(title, body, actions);
   } else {
     const bonus = game.earned||0;
+    const stars = document.createElement('p');
+    stars.className = 'reward-stars';
+    stars.textContent = detail;
     title.textContent = '守城成功';
-    body.textContent = stageLabel()+' '+detail+'。本关击杀与补给入账 '+bonus+' 军饷，看一次广告再领一份。'+(game.daily?'每日挑战的 180 铜钱仍照常入账。':'');
-    ad.textContent = bonus>0 && !game.goldDoubled ? '看广告 · 军饷翻倍 +'+bonus : '看广告 · 已领取';
+    body.textContent = stageLabel()+'。本关入账 '+bonus+' 军饷。'+(game.daily?'每日挑战的 180 铜钱仍照常入账。':'翻倍的军饷会带到下一关。');
+    ad.textContent = bonus>0 && !game.goldDoubled ? '看广告翻倍' : '已翻倍';
     ad.disabled = !(bonus>0) || game.goldDoubled;
     ad.onclick = grantDouble;
     const share = document.createElement('button');
@@ -1021,15 +1048,31 @@ function openReward(mode, detail='') {
     share.textContent = '分享战果';
     share.onclick = ()=>shareResult(detail);
     actions.append(share);
+    const next = document.createElement('button');
+    next.id = 'rewardNext';
+    next.type = 'button';
+    const hasNext = !game.daily && !game.endless && game.level < levels.length-1;
+    next.textContent = hasNext ? '下一关' : '返回';
+    next.onclick = ()=> hasNext ? startNextStage() : rewardDialog.close();
+    actions.append(next);
+    actions.prepend(ad);
+    rewardDialog.append(title, stars, body, actions);
   }
-  const dismiss = document.createElement('button');
-  dismiss.type = 'button';
-  dismiss.textContent = mode==='revive' ? '先不复活' : '先不了';
-  dismiss.onclick = ()=>rewardDialog.close();
-  actions.prepend(ad);
-  actions.append(dismiss);
-  rewardDialog.append(title, body, actions);
   if (!rewardDialog.open) rewardDialog.showModal();
+}
+function startNextStage() {
+  if (game.daily || game.endless || game.level >= levels.length-1) {
+    rewardDialog.close();
+    return;
+  }
+  nextPurse = game.goldDoubled ? (game.earned||0) : 0;
+  game.daily = false;
+  game.dailyRule = null;
+  game.dailyDate = null;
+  game.endless = false;
+  game.level += 1;
+  reset();
+  get('homeView').hidden = true;
 }
 function offerBoon() {
   game.pendingBoon = true;

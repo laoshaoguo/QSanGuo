@@ -918,7 +918,15 @@ dialog p {
 #rewardDialog .reward-actions > :first-child {
   grid-column: auto;
 }
-#rewardAd {
+.reward-stars {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 32px;
+  letter-spacing: 0.14em;
+  color: #ffd56a;
+}
+#rewardAd,
+#rewardNext {
   min-height: 52px;
   font-size: 18px;
   font-weight: 900;

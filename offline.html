@@ -927,7 +927,15 @@ dialog p {
 #rewardDialog .reward-actions > :first-child {
   grid-column: auto;
 }
-#rewardAd {
+.reward-stars {
+  margin: 4px 0 8px;
+  text-align: center;
+  font-size: 32px;
+  letter-spacing: 0.14em;
+  color: #ffd56a;
+}
+#rewardAd,
+#rewardNext {
   min-height: 52px;
   font-size: 18px;
   font-weight: 900;
@@ -19837,6 +19845,27 @@ void main(){
   function say(message) {
     get("message").textContent = message;
   }
+  var hintKey = "mengjiang_v25_hint";
+  function firstSession() {
+    if (qaMode) return false;
+    try {
+      return localStorage.getItem(hintKey) !== "1";
+    } catch {
+      return false;
+    }
+  }
+  function markFirstSession() {
+    if (qaMode) return;
+    try {
+      localStorage.setItem(hintKey, "1");
+    } catch {
+    }
+  }
+  function placementLine() {
+    if (game.daily) return "\u5E03\u7F6E\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218";
+    if (firstSession()) return "\u5148\u653E\u4E00\u5EA7\u519B\u68B0\uFF0C\u518D\u70B9\u9752\u9F99\u65A9\u3002";
+    return "\u9009\u519B\u68B0\uFF0C\u518D\u70B9\u5730\u57FA\u5E03\u9632";
+  }
   function heroGrowthPoints() {
     return Math.min(9, game.stars.reduce((total, stars) => total + stars, 0));
   }
@@ -20285,6 +20314,7 @@ void main(){
       button.setAttribute("aria-label", built ? "\u5730\u57FA " + (i + 1) + "\uFF0C" + towers[built.type].name + " Lv." + built.level : "\u5728\u5730\u57FA " + (i + 1) + " \u5EFA\u9020" + towers[game.selected].name);
     }
   }
+  var nextPurse = 0;
   function reset() {
     const training = progression.read().heroes;
     game.heroTraining = game.daily || qaMode ? training.map(() => ({ level: 1, gear: 0, skill: 0 })) : training;
@@ -20328,7 +20358,9 @@ void main(){
     document.getElementById("rewardDialog")?.close();
     if (campaignMode() && game.level >= 9) game.gold += 100;
     game.gold += (liu.level - 1) * 5 + liu.gear * 10 + liu.skill * 15;
-    say(game.daily ? "\u5E03\u7F6E\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218" : "\u9009\u519B\u68B0\uFF0C\u518D\u70B9\u5730\u57FA\u5E03\u9632");
+    if (nextPurse) game.gold += nextPurse;
+    nextPurse = 0;
+    say(placementLine());
     refreshLevels();
     ui2();
   }
@@ -20342,6 +20374,7 @@ void main(){
         game.gold -= def.cost;
         game.towers.push({ pad: i, type, level: 1, cool: 0, lastFire: -10, target: null });
         say("\u5DF2\u5EFA\u9020 " + def.name);
+        markFirstSession();
       }
     }
     ui2();
@@ -20791,7 +20824,7 @@ void main(){
     const ad2 = rewardDialog.querySelector("#rewardAd");
     if (ad2) {
       ad2.disabled = true;
-      ad2.textContent = "\u5DF2\u9886\u53D6\u7FFB\u500D\u519B\u9977";
+      ad2.textContent = "\u5DF2\u7FFB\u500D";
     }
     say("\u770B\u5B8C\u5E7F\u544A\uFF0C\u672C\u5173\u519B\u9977\u7FFB\u500D\uFF0C\u989D\u5916\u5165\u8D26 " + bonus + "\u3002");
     ui2();
@@ -20832,11 +20865,20 @@ void main(){
       body.textContent = "\u770B\u4E00\u6B21\u5E7F\u544A\uFF0C\u53EF\u4EE5\u590D\u6D3B\u4E00\u6B21\uFF1A\u8010\u4E45\u56DE\u5230 8\uFF0C\u8FD9\u4E00\u6CE2\u91CD\u65B0\u518D\u5B88\u3002\u6BCF\u5173\u53EA\u80FD\u590D\u6D3B\u4E00\u6B21\u3002";
       ad2.textContent = "\u770B\u5E7F\u544A \xB7 \u590D\u6D3B\u4E00\u6B21";
       ad2.onclick = grantRevive;
+      const dismiss = document.createElement("button");
+      dismiss.type = "button";
+      dismiss.textContent = "\u5148\u4E0D\u590D\u6D3B";
+      dismiss.onclick = () => rewardDialog.close();
+      actions.append(ad2, dismiss);
+      rewardDialog.append(title, body, actions);
     } else {
       const bonus = game.earned || 0;
+      const stars = document.createElement("p");
+      stars.className = "reward-stars";
+      stars.textContent = detail;
       title.textContent = "\u5B88\u57CE\u6210\u529F";
-      body.textContent = stageLabel() + " " + detail + "\u3002\u672C\u5173\u51FB\u6740\u4E0E\u8865\u7ED9\u5165\u8D26 " + bonus + " \u519B\u9977\uFF0C\u770B\u4E00\u6B21\u5E7F\u544A\u518D\u9886\u4E00\u4EFD\u3002" + (game.daily ? "\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" : "");
-      ad2.textContent = bonus > 0 && !game.goldDoubled ? "\u770B\u5E7F\u544A \xB7 \u519B\u9977\u7FFB\u500D +" + bonus : "\u770B\u5E7F\u544A \xB7 \u5DF2\u9886\u53D6";
+      body.textContent = stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + bonus + " \u519B\u9977\u3002" + (game.daily ? "\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" : "\u7FFB\u500D\u7684\u519B\u9977\u4F1A\u5E26\u5230\u4E0B\u4E00\u5173\u3002");
+      ad2.textContent = bonus > 0 && !game.goldDoubled ? "\u770B\u5E7F\u544A\u7FFB\u500D" : "\u5DF2\u7FFB\u500D";
       ad2.disabled = !(bonus > 0) || game.goldDoubled;
       ad2.onclick = grantDouble;
       const share = document.createElement("button");
@@ -20845,15 +20887,31 @@ void main(){
       share.textContent = "\u5206\u4EAB\u6218\u679C";
       share.onclick = () => shareResult(detail);
       actions.append(share);
+      const next = document.createElement("button");
+      next.id = "rewardNext";
+      next.type = "button";
+      const hasNext = !game.daily && !game.endless && game.level < levels.length - 1;
+      next.textContent = hasNext ? "\u4E0B\u4E00\u5173" : "\u8FD4\u56DE";
+      next.onclick = () => hasNext ? startNextStage() : rewardDialog.close();
+      actions.append(next);
+      actions.prepend(ad2);
+      rewardDialog.append(title, stars, body, actions);
     }
-    const dismiss = document.createElement("button");
-    dismiss.type = "button";
-    dismiss.textContent = mode === "revive" ? "\u5148\u4E0D\u590D\u6D3B" : "\u5148\u4E0D\u4E86";
-    dismiss.onclick = () => rewardDialog.close();
-    actions.prepend(ad2);
-    actions.append(dismiss);
-    rewardDialog.append(title, body, actions);
     if (!rewardDialog.open) rewardDialog.showModal();
+  }
+  function startNextStage() {
+    if (game.daily || game.endless || game.level >= levels.length - 1) {
+      rewardDialog.close();
+      return;
+    }
+    nextPurse = game.goldDoubled ? game.earned || 0 : 0;
+    game.daily = false;
+    game.dailyRule = null;
+    game.dailyDate = null;
+    game.endless = false;
+    game.level += 1;
+    reset();
+    get("homeView").hidden = true;
   }
   function offerBoon() {
     game.pendingBoon = true;
