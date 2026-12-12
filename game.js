@@ -1,7 +1,9 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.4';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.5';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
+import { createAudio } from './audio.js?v=1';
 
 const get = id => document.getElementById(id);
+const audio = createAudio(() => localStorage);
 const levels = ['桃园起兵','涿郡保卫','决战张角','汜水截击','虎牢破阵','洛阳护送','官渡前哨','乌巢夜袭','赤壁决战','葭萌关','定军山','汉中决战','猇亭布防','火烧连营','白帝退守','街亭布阵','祁山对峙','五丈原'];
 const levelDescriptions = ['刘关张起兵，守住第一道防线。','黄巾军猛攻涿郡，敌军数量增加。','张角亲率精锐来袭。','轻骑抢关，战鼓减速能截住骑队。','重甲先锋开路，用投石车集火。','骑兵与重甲逐波交替，留好技能。','甲士结阵推进，注意密集队列。','夜袭斥候出兵极快，守住转角。','精锐与快骑混编，末波双首领压阵。','奇数波轻骑奔袭，偶数波甲士推进。','每两波出现一名先锋首领，留意斥候回报。','前锋快骑冲阵，终波三名首领分批进军。','连营初成，步卒与轻骑混出，先把江岸守住。','重甲结阵压来，投石溅射比单射划算。','末波两名首领，青龙斩留到他们靠近。','轻骑绕关，战鼓卡在弯道上。','甲士一波比一波厚，升级军械再迎战。','终波三名首领分批进军，连弩与青龙斩一起留着。'];
 const chapters = ['黄巾之乱','讨董勤王','群雄争锋','汉中争夺','夷陵鏖兵','北伐祁山'];
@@ -606,6 +608,7 @@ function move(enemy,dt) {
     enemy.leaked = true;
     enemy.leakUntil = game.time+.68;
     game.hp = Math.max(0,game.hp-(enemy.kind==='boss'?7:1));
+    audio.leak(enemy.kind==='boss');
     emit({t:'leak',x:gateX,z:gateZ,boss:enemy.kind==='boss'});
     return true;
   }
@@ -631,6 +634,7 @@ function damage(enemy,amount,src='tower') {
   enemy.hitAt = game.time;
   enemy.hp = Math.max(0,enemy.hp-amount);
   emit({t:'hit',x:enemy.pos[0],z:enemy.pos[1],amount,src,kind:enemy.kind,kill:enemy.hp===0,boss:enemy.kind==='boss'});
+  if (src!=='skill') audio.hit();
   if (enemy.hp===0) {
     game.kills=(game.kills||0)+1;
     track('kills');
@@ -639,8 +643,10 @@ function damage(enemy,amount,src='tower') {
   }
 }
 
-function shot(x,z,enemy,type) {
-  game.shots.push({x,z,tx:enemy.pos[0],tz:enemy.pos[1],type,time:game.time,duration:type==='fire'?.48:.25});
+function shot(x,z,enemy,type,silent) {
+  const flight = {fire:.56,arrow:.46,lightning:.4,ice:.32,hero:.26};
+  game.shots.push({x,z,tx:enemy.pos[0],tz:enemy.pos[1],type,time:game.time,duration:flight[type]||.3});
+  if (!silent) audio.shot(type);
 }
 
 function heroAttack(enemy,amount,src='hero') {
@@ -664,6 +670,7 @@ function update(dt) {
   if (game.hp<=0) {
     Object.assign(game,{ended:true,active:false,spawning:0,enemies:[]});
     emit({t:'defeat'});
+    audio.defeat();
     say('💔 城寨失守，点击重开本关再挑战');
     ui();
     return;
@@ -708,6 +715,7 @@ function update(dt) {
       game.roarCooldown=12-(zhang.level-1)*.3;
       game.roarUntil=game.time+1;
       emit({t:'roar',x:roarX,z:roarZ,radius:4});
+      audio.roar();
       say('张飞发动燕人怒吼，减缓 '+inRange.length+' 名敌军！');
     }
   }
@@ -731,6 +739,7 @@ function update(dt) {
         game.ended = true;
         const score = game.hp>=16 ? 3:game.hp>=9 ? 2:1;
         emit({t:'victory',stars:'★'.repeat(score)+'☆'.repeat(3-score)});
+        audio.victory();
         if (game.daily) {
           track('daily');
           const seconds=Math.round(game.time-(game.dailyStartedAt??game.time));
@@ -854,6 +863,20 @@ get('speed').onclick = ()=>{
   game.speed = game.speed===1 ? 2:1;
   ui();
 };
+const muteBtn = get('muteBtn');
+function paintMute() {
+  muteBtn.textContent = audio.muted ? '静' : '声';
+  muteBtn.setAttribute('aria-pressed', String(audio.muted));
+  muteBtn.setAttribute('aria-label', audio.muted ? '打开声音' : '关闭声音');
+}
+paintMute();
+muteBtn.onclick = ()=>{
+  audio.unlock();
+  audio.setMuted(!audio.muted);
+  paintMute();
+  say(audio.muted ? '声音已关闭' : '声音已打开');
+};
+document.addEventListener('pointerdown', ()=>audio.unlock());
 get('skill').onclick = ()=>{
   if (game.skillCooldown>0 || game.paused || game.ended) return;
   const targets = skillTargets();
@@ -866,7 +889,12 @@ get('skill').onclick = ()=>{
   game.heroStrike = game.time;
   const [sx,sz] = heroSpots.guan;
   emit({t:'skill',x:sx,z:sz,radius:4.5});
-  for (const enemy of targets) heroAttack(enemy,130,'skill');
+  audio.skill();
+  for (const enemy of targets) {
+    damage(enemy,heroDamage(130),'skill');
+    shot(sx,sz,enemy,'hero',true);
+  }
+  game.heroTarget = [...targets[targets.length-1].pos];
   say('青龙斩击中 '+targets.length+' 名，冷却 '+Math.ceil(game.skillCooldown)+' 秒');
   track('skills');
   ui();
@@ -884,6 +912,7 @@ get('order').onclick = ()=>{
   game.focusId = front.id;
   game.focusUntil = game.time+4;
   game.focusCooldown = 14;
+  audio.order();
   say('刘备下令集火靠近城门的敌军，能打到的军械转向 4 秒。');
   ui();
 };
@@ -1006,6 +1035,14 @@ async function main() {
   },{passive:false});
   const skillButton = get('skill');
   let skillCharge = -1;
+  if (query.has('listen')) {
+    window.__audio = audio;
+    window.__battle = ()=>({
+      shots:game.shots.map(s=>s.type), hp:game.hp, gold:game.gold, wave:game.wave,
+      active:game.active, ended:game.ended, paused:game.paused,
+      message:get('message').textContent, skill:get('skill').querySelector('.fab-label').textContent
+    });
+  }
   if (qaMode) {
     window.battleDiagnostics = ()=>({
       ...field.diagnostics(), state:structuredClone(game)
@@ -1028,6 +1065,7 @@ async function main() {
     const dt = Math.min(.1, Math.max(0,(now-last)/1000))*game.speed;
     last = now;
     const covered = battleCovered();
+    audio.ambience(game.active && !game.paused && !game.ended && !covered);
     if (!manual && !game.paused && !game.ended && !covered) update(dt);
     field.render(game,manual || game.paused || covered ? 0:dt);
     const charge = Math.round((1-game.skillCooldown/(20-game.quickSkill))*100);

@@ -175,11 +175,20 @@ header small {
 }
 
 #reset,
-#homeBtn {
+#homeBtn,
+#muteBtn {
   flex: none;
   min-height: 44px;
   padding: 9px 14px;
   font-weight: 600;
+}
+
+#muteBtn {
+  width: 44px;
+  padding: 0;
+  background: linear-gradient(180deg, #3d4a38 0%, #243024 100%);
+  border-color: rgba(223, 176, 92, 0.45);
+  color: #fff2cf;
 }
 
 .header-actions {
@@ -2383,8 +2392,9 @@ dialog p {
   }
 
   #reset,
-  #homeBtn {
-    min-height: 40px;
+  #homeBtn,
+  #muteBtn {
+    min-height: 44px;
   }
 
   .frame {

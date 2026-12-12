@@ -221,11 +221,13 @@ export class Effects {
     } else if (type === 'ice') {
       this.glow.spawn(x,y,z,rand(-.4,.4),rand(-.2,.4),rand(-.4,.4),.35,.3,.05,0xaef4ff,1,0,2);
     } else if (type === 'lightning') {
-      this.glow.spawn(x+rand(-.08,.08),y+rand(-.08,.08),z+rand(-.08,.08),rand(-.6,.6),rand(-.6,.6),rand(-.6,.6),.22,.24,.04,Math.random()<.5?0xc9a8ff:0xffffff,1,0,1);
+      this.glow.spawn(x,y,z,0,0,0,.2,.55,.08,0xffffff,1);
+      this.glow.spawn(x+rand(-.06,.06),y,z+rand(-.06,.06),rand(-.4,.4),rand(-.4,.4),rand(-.4,.4),.18,.28,.05,0xc9a8ff,1);
     } else if (type === 'hero') {
       this.glow.spawn(x,y,z,rand(-.3,.3),rand(0,.4),rand(-.3,.3),.3,.32,.05,0x7dffb2,1,0,1);
     } else {
-      this.glow.spawn(x,y,z,0,0,0,.18,.16,.02,0xffe6a0,.9);
+      this.glow.spawn(x,y,z,0,.15,0,.28,.42,.08,0xffe7a0,1);
+      this.glow.spawn(x,y-.05,z,0,0,0,.2,.22,.04,0xfff6c8,.8);
     }
   }
 
@@ -249,7 +251,8 @@ export class Effects {
       this.sparks(x,.5,z,0x8affc0,12,2.6,{size:.24,life:.4,grav:2});
       this.ring(x,z,0x5dffa8,{from:.1,to:.8,life:.35,width:.2,fill:.7});
     } else {
-      this.sparks(x,.5,z,0xffd27a,7,1.8,{size:.15,life:.3,grav:3});
+      this.sparks(x,.55,z,0xffe08a,10,2.4,{size:.22,life:.32,grav:3});
+      this.ring(x,z,0xffe7a0,{from:.05,to:.55,life:.28,width:.12,fill:.8});
     }
   }
 

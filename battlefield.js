@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
 import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js?v=9.2';
-import { Effects, ScreenFx } from './effects.js';
+import { Effects, ScreenFx } from './effects.js?v=9.3';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
 export const pads = [[-5,-.5],[-5,2.3],[-2,-1.3],[-1.5,2],[1.2,-2],[1.7,1.5],[4.8,.8],[5,-4]];
@@ -23,13 +23,6 @@ const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:1.2, fast:1.42, ar
 const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.48, fast:.62, armor:.54, boss:.8};
 const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
 const towerRange = {arrow:2.7, fire:2.4, ice:2.6, lightning:2.8};
-const shotStyle = {
-  arrow:{color:0xfff1b8, scale:[.035,.035,.42]},
-  lightning:{color:0xd7b8ff, scale:[.05,.05,.5]},
-  fire:{color:0x5a4234, scale:[.17,.17,.17]},
-  ice:{color:0xaaf2ff, scale:[.13,.13,.13]},
-  hero:{color:0x8dffc4, scale:[.16,.08,.3]}
-};
 const lerpAngle = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 
 function segmentDistance(x,z) {
@@ -104,14 +97,65 @@ export class Battlefield {
     this.screen = new ScreenFx(canvas.parentElement);
     this.frameTimes = [];
     this.lastFrame = 0;
-    this.shotGeo = {
-      bolt:new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2),
-      rock:new T.IcosahedronGeometry(1,0),
-      orb:new T.IcosahedronGeometry(1,1)
+    const basic = color => new T.MeshBasicMaterial({color});
+    this.shotMat = {
+      shaft:basic(0xffe28a), head:basic(0xfff8dc), fletch:basic(0xe24b3b),
+      rock:new T.MeshLambertMaterial({color:0x6d4c32}), rockHot:basic(0xffb15a),
+      bolt:basic(0xf7f0ff), boltTip:basic(0xb388ff),
+      ice:basic(0xe7fbff), hero:basic(0xb8ffd8),
+      trail:new T.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.7,depthWrite:false}),
+      dust:new T.MeshBasicMaterial({color:0xff9a3a,transparent:true,opacity:.55,depthWrite:false}),
+      streak:new T.MeshBasicMaterial({color:0xd7c4ff,transparent:true,opacity:.75,depthWrite:false})
     };
-    this.fxMaterials = Object.fromEntries(Object.entries(shotStyle).map(([key,{color}]) => [key,key==='fire'
-      ? new T.MeshLambertMaterial({color}) : new T.MeshBasicMaterial({color})]));
+    this.shotGeo = {
+      shaft:new T.CylinderGeometry(.07,.06,1.05,6).rotateX(Math.PI/2),
+      head:new T.ConeGeometry(.16,.36,7).rotateX(-Math.PI/2),
+      fletch:new T.ConeGeometry(.13,.28,4).rotateX(Math.PI/2),
+      rock:new T.DodecahedronGeometry(.36,0),
+      spark:new T.SphereGeometry(.08,6,5),
+      bolt:new T.CylinderGeometry(.08,.055,1.1,6).rotateX(Math.PI/2),
+      boltTip:new T.ConeGeometry(.14,.34,6).rotateX(-Math.PI/2),
+      vane:new T.BoxGeometry(.22,.028,.14),
+      ice:new T.TorusGeometry(.2,.05,6,12),
+      hero:new T.SphereGeometry(.12,6,5)
+    };
     this.tmp = {m:new T.Matrix4(), q:new T.Quaternion(), p:new T.Vector3(), s:new T.Vector3(), c:new T.Color(), right:new T.Vector3()};
+  }
+
+  makeShot(type) {
+    const group = new T.Group();
+    const add = (geo, mat, x, y, z) => {
+      const mesh = new T.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      group.add(mesh);
+    };
+    const puff = (mat, z, scale) => {
+      const mesh = new T.Mesh(this.shotGeo.spark, mat);
+      mesh.position.z = z;
+      mesh.scale.setScalar(scale);
+      group.add(mesh);
+    };
+    if (type === 'fire') {
+      add(this.shotGeo.rock, this.shotMat.rock, 0, 0, 0);
+      add(this.shotGeo.spark, this.shotMat.rockHot, .22, .16, .1);
+      puff(this.shotMat.dust, .55, 2.2);
+      puff(this.shotMat.dust, .9, 1.4);
+    } else if (type === 'ice') add(this.shotGeo.ice, this.shotMat.ice, 0, 0, 0);
+    else if (type === 'hero') add(this.shotGeo.hero, this.shotMat.hero, 0, 0, 0);
+    else if (type === 'lightning') {
+      add(this.shotGeo.bolt, this.shotMat.bolt, 0, 0, 0);
+      add(this.shotGeo.boltTip, this.shotMat.boltTip, 0, 0, -.68);
+      add(this.shotGeo.vane, this.shotMat.boltTip, 0, 0, .5);
+      puff(this.shotMat.streak, .85, 1.8);
+      puff(this.shotMat.streak, 1.2, 1.1);
+    } else {
+      add(this.shotGeo.shaft, this.shotMat.shaft, 0, 0, 0);
+      add(this.shotGeo.head, this.shotMat.head, 0, 0, -.7);
+      add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, .64);
+      puff(this.shotMat.trail, .95, 1.7);
+      puff(this.shotMat.trail, 1.25, 1.15);
+    }
+    return group;
   }
 
   skyTexture() {
@@ -705,9 +749,7 @@ export class Battlefield {
     }
     for (const shot of shots) {
       if (!this.particles.has(shot)) {
-        const geo = shot.type==='fire' ? this.shotGeo.rock : shot.type==='ice' || shot.type==='hero' ? this.shotGeo.orb : this.shotGeo.bolt;
-        const mesh = new T.Mesh(geo,this.fxMaterials[shot.type]);
-        mesh.scale.set(...shotStyle[shot.type].scale);
+        const mesh = this.makeShot(shot.type);
         this.particles.set(shot,mesh);
         this.world.add(mesh);
       }
@@ -717,8 +759,10 @@ export class Battlefield {
       const at = q => this.tmp.p.set(T.MathUtils.lerp(shot.x,shot.tx,q),T.MathUtils.lerp(1.02,.65,q)+Math.sin(q*Math.PI)*arc,T.MathUtils.lerp(shot.z,shot.tz,q));
       const next = at(Math.min(1,p+.05)).clone();
       model.position.copy(at(p));
-      model.lookAt(next);
-      if (shot.type==='fire') model.rotation.x += this.clock*9;
+      if (shot.type==='fire') model.rotation.set(this.clock*6, this.clock*4, 0);
+      else if (shot.type==='ice') model.rotation.set(-Math.PI/2, this.clock*3, 0);
+      else if (shot.type==='hero') model.rotation.y = this.clock*4;
+      else model.lookAt(next);
       if (dt>0) {
         this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);
         if (shot.type!=='arrow') this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);
