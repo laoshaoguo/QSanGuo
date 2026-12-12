@@ -255,14 +255,14 @@ export class Battlefield {
 
   buildTerrain() {
     const rnd = seeded(7);
-    const geo = new T.PlaneGeometry(17,14,68,56).rotateX(-Math.PI/2);
+    const geo = new T.PlaneGeometry(32,36,68,56).rotateX(-Math.PI/2);
     const pos = geo.attributes.position, colours = new Float32Array(pos.count*3);
     const lush = new T.Color(0x86d45e), deep = new T.Color(0x5daa45), worn = new T.Color(0xb3c967), c = new T.Color();
     for (let i=0;i<pos.count;i++) {
       const x = pos.getX(i), z = pos.getZ(i);
       const d = segmentDistance(x,z), pd = padDistance(x,z), wd = Math.hypot(x-pond.x,z-pond.z);
       const n = Math.sin(x*.9+1.3)*Math.cos(z*.7)*.5+.5*Math.sin(x*.35-z*.5);
-      const edge = Math.min(8.5-Math.abs(x),7-Math.abs(z));
+      const edge = Math.min(16-Math.abs(x),18-Math.abs(z));
       const lift = Math.min(1,Math.max(0,(d-1.05)/1.1)) * Math.min(1,Math.max(0,(pd-.85)/.8)) * Math.min(1,Math.max(0,(wd-pond.r-.3)/.8)) * Math.min(1,edge/.6);
       pos.setY(i,Math.max(0,n)*.16*lift);
       c.copy(deep).lerp(lush,.5+.5*n).offsetHSL(0,0,(rnd()-.5)*.035);
@@ -273,7 +273,7 @@ export class Battlefield {
     geo.computeVertexNormals();
     const terrain = new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}));
     this.world.add(terrain);
-    const layers = [[17.1,.1,14.1,-.055,0x5aa043],[17,.42,14,-.31,0xb07a4a],[16.7,.16,13.7,-.6,0x8a5a36],[16.2,.22,13.2,-.78,0x6c4a34]];
+    const layers = [[32.1,.1,36.1,-.055,0x5aa043],[32,.42,36,-.31,0xb07a4a],[31.6,.16,35.6,-.6,0x8a5a36],[31,.22,35.2,-.78,0x6c4a34]];
     for (const [w,h,d,y,col] of layers) {
       const slab = new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:col}));
       slab.position.y = y;
@@ -658,8 +658,8 @@ export class Battlefield {
     this.punch = Math.max(0,(this.punch||0)-dt*2.2);
     const portrait = camera.aspect < 1;
     const distance = Math.max(portrait ? 12.6 : 12.4,(portrait ? 14.4 : 15.8)/camera.aspect)*this.zoom*(1-this.punch*this.punch*.06);
-    camera.position.set(Math.sin(this.angle)*distance,distance*(portrait ? .8 : .86),Math.cos(this.angle)*distance).add(this.fx.shakeOffset);
-    camera.lookAt(.1+this.fx.shakeOffset.x*.5,.21,this.fx.shakeOffset.z*.5);
+    camera.position.set(Math.sin(this.angle)*distance,distance*(portrait ? 1.12 : .86),Math.cos(this.angle)*distance).add(this.fx.shakeOffset);
+    camera.lookAt(.1+this.fx.shakeOffset.x*.5,.21,(portrait ? 1.35 : 0)+this.fx.shakeOffset.z*.5);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
