@@ -21263,8 +21263,11 @@ void main(){
       const stars = document.createElement("p");
       stars.className = "reward-stars";
       stars.textContent = detail;
+      const nextLevel = game.level + 1;
+      const opensChapter = !game.daily && !game.endless && nextLevel < levels.length && Math.floor(nextLevel / 3) !== Math.floor(game.level / 3);
+      const gift = chapterGiftAmount();
       title.textContent = "\u5B88\u57CE\u6210\u529F";
-      body.textContent = stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + bonus + " \u519B\u9977\u3002" + (game.daily ? "\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" : "\u7FFB\u500D\u7684\u519B\u9977\u4F1A\u5E26\u5230\u4E0B\u4E00\u5173\u3002");
+      body.textContent = stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + bonus + " \u519B\u9977\u3002" + (game.daily ? "\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" : "\u7FFB\u500D\u7684\u519B\u9977\u4F1A\u5E26\u5230\u4E0B\u4E00\u5173\u3002") + (opensChapter ? "\u4E0B\u4E00\u5173\u6362\u5230\u300C" + chapters[Math.floor(nextLevel / 3)] + "\u300D\u7684\u6218\u573A\u3002" : "") + (gift ? "\u672C\u7AE0\u7B2C\u4E00\u6B21\u5B88\u4E0B\uFF0C\u989D\u5916 " + gift + " \u519B\u9977\u4E00\u8D77\u5E26\u53BB\u3002" : "");
       ad2.textContent = bonus > 0 && !game.goldDoubled ? "\u770B\u5E7F\u544A\u7FFB\u500D" : "\u5DF2\u7FFB\u500D";
       ad2.disabled = !(bonus > 0) || game.goldDoubled;
       ad2.onclick = grantDouble;
@@ -21278,7 +21281,7 @@ void main(){
       next.id = "rewardNext";
       next.type = "button";
       const hasNext = !game.daily && !game.endless && game.level < levels.length - 1;
-      next.textContent = hasNext ? "\u4E0B\u4E00\u5173" : "\u8FD4\u56DE";
+      next.textContent = !hasNext ? "\u8FD4\u56DE" : opensChapter ? "\u4E0B\u4E00\u7AE0 \xB7 " + chapters[Math.floor(nextLevel / 3)] : "\u4E0B\u4E00\u5173 \xB7 " + levels[nextLevel];
       next.onclick = () => hasNext ? startNextStage() : rewardDialog.close();
       actions.append(next);
       actions.prepend(ad2);
@@ -21286,12 +21289,37 @@ void main(){
     }
     if (!rewardDialog.open) rewardDialog.showModal();
   }
+  var chapterGiftKey = "mengjiang_v25_chapter_gift";
+  function chapterGiftAmount() {
+    if (game.daily || game.endless || game.level % 3 !== 2) return 0;
+    let claimed = [];
+    try {
+      claimed = JSON.parse(localStorage.getItem(chapterGiftKey)) || [];
+    } catch {
+    }
+    return claimed.includes(Math.floor(game.level / 3)) ? 0 : 120;
+  }
+  function takeChapterGift() {
+    const amount = chapterGiftAmount();
+    if (!amount) return 0;
+    let claimed = [];
+    try {
+      claimed = JSON.parse(localStorage.getItem(chapterGiftKey)) || [];
+    } catch {
+    }
+    claimed.push(Math.floor(game.level / 3));
+    try {
+      localStorage.setItem(chapterGiftKey, JSON.stringify(claimed));
+    } catch {
+    }
+    return amount;
+  }
   function startNextStage() {
     if (game.daily || game.endless || game.level >= levels.length - 1) {
       rewardDialog.close();
       return;
     }
-    nextPurse = game.goldDoubled ? game.earned || 0 : 0;
+    nextPurse = (game.goldDoubled ? game.earned || 0 : 0) + takeChapterGift();
     game.daily = false;
     game.dailyRule = null;
     game.dailyDate = null;

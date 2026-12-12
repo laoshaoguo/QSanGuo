@@ -1038,8 +1038,11 @@ function openReward(mode, detail='') {
     const stars = document.createElement('p');
     stars.className = 'reward-stars';
     stars.textContent = detail;
+    const nextLevel = game.level+1;
+    const opensChapter = !game.daily && !game.endless && nextLevel<levels.length && Math.floor(nextLevel/3)!==Math.floor(game.level/3);
+    const gift = chapterGiftAmount();
     title.textContent = '守城成功';
-    body.textContent = stageLabel()+'。本关入账 '+bonus+' 军饷。'+(game.daily?'每日挑战的 180 铜钱仍照常入账。':'翻倍的军饷会带到下一关。');
+    body.textContent = stageLabel()+'。本关入账 '+bonus+' 军饷。'+(game.daily?'每日挑战的 180 铜钱仍照常入账。':'翻倍的军饷会带到下一关。')+(opensChapter?'下一关换到「'+chapters[Math.floor(nextLevel/3)]+'」的战场。':'')+(gift?'本章第一次守下，额外 '+gift+' 军饷一起带去。':'');
     ad.textContent = bonus>0 && !game.goldDoubled ? '看广告翻倍' : '已翻倍';
     ad.disabled = !(bonus>0) || game.goldDoubled;
     ad.onclick = grantDouble;
@@ -1053,7 +1056,7 @@ function openReward(mode, detail='') {
     next.id = 'rewardNext';
     next.type = 'button';
     const hasNext = !game.daily && !game.endless && game.level < levels.length-1;
-    next.textContent = hasNext ? '下一关' : '返回';
+    next.textContent = !hasNext ? '返回' : opensChapter ? '下一章 · '+chapters[Math.floor(nextLevel/3)] : '下一关 · '+levels[nextLevel];
     next.onclick = ()=> hasNext ? startNextStage() : rewardDialog.close();
     actions.append(next);
     actions.prepend(ad);
@@ -1061,12 +1064,28 @@ function openReward(mode, detail='') {
   }
   if (!rewardDialog.open) rewardDialog.showModal();
 }
+const chapterGiftKey = 'mengjiang_v25_chapter_gift';
+function chapterGiftAmount() {
+  if (game.daily || game.endless || (game.level%3)!==2) return 0;
+  let claimed = [];
+  try { claimed = JSON.parse(localStorage.getItem(chapterGiftKey))||[]; } catch {}
+  return claimed.includes(Math.floor(game.level/3)) ? 0 : 120;
+}
+function takeChapterGift() {
+  const amount = chapterGiftAmount();
+  if (!amount) return 0;
+  let claimed = [];
+  try { claimed = JSON.parse(localStorage.getItem(chapterGiftKey))||[]; } catch {}
+  claimed.push(Math.floor(game.level/3));
+  try { localStorage.setItem(chapterGiftKey, JSON.stringify(claimed)); } catch {}
+  return amount;
+}
 function startNextStage() {
   if (game.daily || game.endless || game.level >= levels.length-1) {
     rewardDialog.close();
     return;
   }
-  nextPurse = game.goldDoubled ? (game.earned||0) : 0;
+  nextPurse = (game.goldDoubled ? (game.earned||0) : 0) + takeChapterGift();
   game.daily = false;
   game.dailyRule = null;
   game.dailyDate = null;
