@@ -1186,7 +1186,7 @@ dialog p {
   max-width: 450px;
   margin: auto 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .home-topbar {
@@ -1434,7 +1434,7 @@ dialog p {
 
 .home-route-preview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1506,9 +1506,9 @@ dialog p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 9px 4px;
-  min-height: 68px;
+  gap: 2px;
+  padding: 8px 4px 7px;
+  min-height: 76px;
   text-align: center;
   border-radius: 18px;
   color: #47250b;
@@ -1520,6 +1520,16 @@ dialog p {
 .hm-icon {
   font-size: 22px;
   line-height: 1;
+}
+
+.hm-sub {
+  display: block;
+  max-width: 100%;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
 }
 
 .home-mode-card strong {
@@ -2327,6 +2337,20 @@ dialog p {
 .towers button.short { opacity: 0.62; }
 .skill-fab.hot { border-color: #fff6c2; }
 
+.order-fab {
+  bottom: 92px;
+  width: 64px;
+  height: 64px;
+  background: radial-gradient(circle at 35% 28%, #e7f1ff 0%, #3d7fd1 55%, #1a3f73 100%);
+  border-color: #ffe7a0;
+  box-shadow: 0 4px 0 #16325c, 0 10px 20px rgba(0, 0, 0, 0.35);
+}
+
+.order-fab .fab-icon {
+  margin-top: -8px;
+  font-size: 22px;
+}
+
 #actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2423,6 +2447,12 @@ dialog p {
   .skill-fab {
     width: 68px;
     height: 68px;
+  }
+
+  .order-fab {
+    width: 58px;
+    height: 58px;
+    bottom: 82px;
   }
 
   .fab-icon {
@@ -2845,14 +2875,14 @@ dialog p {
 
       <div class="home-cta-stack">
         <button id="enterBattleBtn" type="button" class="q-play-btn">⚔️ 开始守城！</button>
-        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（四章十二关）</button>
+        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（六章十八关）</button>
       </div>
     </div>
 
     <div class="home-route-card">
       <div class="home-section-head">
         <strong>🗺️ 闯关路线</strong>
-        <button id="homeRouteMore" type="button" class="link-btn">全部 12 关 ›</button>
+        <button id="homeRouteMore" type="button" class="link-btn">全部 18 关 ›</button>
       </div>
       <div class="home-route-preview" id="homeRoutePreview"></div>
     </div>
@@ -2861,6 +2891,7 @@ dialog p {
       <button id="homeDailyBtn" type="button" class="home-mode-card q-mode-coral">
         <span class="hm-icon">📅</span>
         <strong>每日挑战</strong>
+        <span class="hm-sub" id="homeDailyPay">通关领 180 铜钱</span>
       </button>
       <button id="homeRetreatBtn" type="button" class="home-mode-card q-mode-mint">
         <span class="hm-icon">⛺</span>
@@ -2886,7 +2917,7 @@ dialog p {
         <h1>萌将守三国</h1>
         <span class="version-badge">V9.0 · Q版重制</span>
       </div>
-      <small>三维沙盘策略塔防 · 四章十二关征战</small>
+      <small>三维沙盘策略塔防 · 六章十八关征战</small>
     </div>
     <div class="header-actions">
       <button id="homeBtn" type="button">🏠 首页</button>
@@ -2908,6 +2939,7 @@ dialog p {
         <span class="unit-label" id="unit-guan">关羽</span>
         <span class="unit-label" id="unit-zhang">张飞</span>
         <div id="message" role="status">选军械，再点地基布防</div>
+        <button id="order" type="button" class="skill-fab order-fab" aria-label="刘备集火令"><span class="fab-icon" aria-hidden="true">🚩</span><span class="fab-label">集火</span></button>
         <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
         <div id="load" role="status">
           <div class="loader-ring" aria-hidden="true"></div>
@@ -2958,7 +2990,7 @@ dialog p {
 
       <section class="panel">
         <h3>📜 战役故事</h3>
-        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
+        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。六章十八关，从黄巾打到五丈原，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
       </section>
     </div>
   </main>
@@ -3034,6 +3066,7 @@ dialog p {
     <p>今日词条：<strong id="dailyRuleName"></strong></p>
     <p id="dailyRuleDescription" class="muted"></p>
     <p id="dailyBest" class="growth-banner">今日最佳：尚未通关</p>
+    <p id="dailyPayout" class="growth-banner">通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。</p>
   </div>
   <label class="dailyNameLabel">排行榜昵称
     <input id="dailyName" maxlength="12" value="" placeholder="默认使用随机义军名" autocomplete="nickname">
@@ -18023,7 +18056,8 @@ void main(){
       const rangeMat = (color, opacity) => new rs({ color, transparent: true, opacity, depthWrite: false, side: p });
       this.towerRange = new Vs(new sd(0.94, 1, 48), rangeMat(16769162, 0.7));
       this.skillRange = new Vs(new sd(0.97, 1, 64), rangeMat(8257472, 0.55));
-      for (const ring of [this.towerRange, this.skillRange]) {
+      this.focusRing = new Vs(new sd(0.7, 0.9, 32), rangeMat(16765786, 0.9));
+      for (const ring of [this.towerRange, this.skillRange, this.focusRing]) {
         ring.rotation.x = -Math.PI / 2;
         ring.position.y = 0.08;
         ring.visible = false;
@@ -18597,6 +18631,12 @@ void main(){
         this.skillRange.position.z = heroSpots.guan[1];
         this.skillRange.scale.setScalar(4.5);
       }
+      const marked = game2.focusUntil > game2.time && game2.enemies?.find((e) => e.id === game2.focusId && e.hp > 0 && !e.leaked);
+      this.focusRing.visible = !!marked;
+      if (marked) {
+        this.focusRing.position.x = marked.pos[0];
+        this.focusRing.position.z = marked.pos[1];
+      }
       pads.forEach(([x, z], i) => {
         const [px, py] = this.project(x, 0.15, z);
         const button = this.buttons[i];
@@ -18746,6 +18786,21 @@ void main(){
           return true;
         });
       },
+      claimDaily(date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return false;
+        let hero = -1;
+        const ok = change((state) => {
+          if (state.dailyPaid === date) return false;
+          if (!Array.isArray(state.shards) || state.shards.length < 3) state.shards = [0, 0, 0];
+          const [year, month, day] = date.split("-").map(Number);
+          hero = Math.floor(Date.UTC(year, month - 1, day) / 864e5) % 3;
+          state.coins += 180;
+          state.shards[hero] += 1;
+          state.dailyPaid = date;
+          return true;
+        });
+        return ok ? hero : false;
+      },
       recordWave(wave) {
         change((state) => {
           if (wave <= state.bestWave) return false;
@@ -18820,9 +18875,9 @@ void main(){
 
   // game.js
   var get = (id2) => document.getElementById(id2);
-  var levels = ["\u6843\u56ED\u8D77\u5175", "\u6DBF\u90E1\u4FDD\u536B", "\u51B3\u6218\u5F20\u89D2", "\u6C5C\u6C34\u622A\u51FB", "\u864E\u7262\u7834\u9635", "\u6D1B\u9633\u62A4\u9001", "\u5B98\u6E21\u524D\u54E8", "\u4E4C\u5DE2\u591C\u88AD", "\u8D64\u58C1\u51B3\u6218", "\u846D\u840C\u5173", "\u5B9A\u519B\u5C71", "\u6C49\u4E2D\u51B3\u6218"];
-  var levelDescriptions = ["\u5218\u5173\u5F20\u8D77\u5175\uFF0C\u5B88\u4F4F\u7B2C\u4E00\u9053\u9632\u7EBF\u3002", "\u9EC4\u5DFE\u519B\u731B\u653B\u6DBF\u90E1\uFF0C\u654C\u519B\u6570\u91CF\u589E\u52A0\u3002", "\u5F20\u89D2\u4EB2\u7387\u7CBE\u9510\u6765\u88AD\u3002", "\u8F7B\u9A91\u62A2\u5173\uFF0C\u6218\u9F13\u51CF\u901F\u80FD\u622A\u4F4F\u9A91\u961F\u3002", "\u91CD\u7532\u5148\u950B\u5F00\u8DEF\uFF0C\u7528\u6295\u77F3\u8F66\u96C6\u706B\u3002", "\u9A91\u5175\u4E0E\u91CD\u7532\u9010\u6CE2\u4EA4\u66FF\uFF0C\u7559\u597D\u6280\u80FD\u3002", "\u7532\u58EB\u7ED3\u9635\u63A8\u8FDB\uFF0C\u6CE8\u610F\u5BC6\u96C6\u961F\u5217\u3002", "\u591C\u88AD\u65A5\u5019\u51FA\u5175\u6781\u5FEB\uFF0C\u5B88\u4F4F\u8F6C\u89D2\u3002", "\u7CBE\u9510\u4E0E\u5FEB\u9A91\u6DF7\u7F16\uFF0C\u672B\u6CE2\u53CC\u9996\u9886\u538B\u9635\u3002", "\u5947\u6570\u6CE2\u8F7B\u9A91\u5954\u88AD\uFF0C\u5076\u6570\u6CE2\u7532\u58EB\u63A8\u8FDB\u3002", "\u6BCF\u4E24\u6CE2\u51FA\u73B0\u4E00\u540D\u5148\u950B\u9996\u9886\uFF0C\u7559\u610F\u65A5\u5019\u56DE\u62A5\u3002", "\u524D\u950B\u5FEB\u9A91\u51B2\u9635\uFF0C\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\u3002"];
-  var chapters = ["\u9EC4\u5DFE\u4E4B\u4E71", "\u8BA8\u8463\u52E4\u738B", "\u7FA4\u96C4\u4E89\u950B", "\u6C49\u4E2D\u4E89\u593A"];
+  var levels = ["\u6843\u56ED\u8D77\u5175", "\u6DBF\u90E1\u4FDD\u536B", "\u51B3\u6218\u5F20\u89D2", "\u6C5C\u6C34\u622A\u51FB", "\u864E\u7262\u7834\u9635", "\u6D1B\u9633\u62A4\u9001", "\u5B98\u6E21\u524D\u54E8", "\u4E4C\u5DE2\u591C\u88AD", "\u8D64\u58C1\u51B3\u6218", "\u846D\u840C\u5173", "\u5B9A\u519B\u5C71", "\u6C49\u4E2D\u51B3\u6218", "\u7307\u4EAD\u5E03\u9632", "\u706B\u70E7\u8FDE\u8425", "\u767D\u5E1D\u9000\u5B88", "\u8857\u4EAD\u5E03\u9635", "\u7941\u5C71\u5BF9\u5CD9", "\u4E94\u4E08\u539F"];
+  var levelDescriptions = ["\u5218\u5173\u5F20\u8D77\u5175\uFF0C\u5B88\u4F4F\u7B2C\u4E00\u9053\u9632\u7EBF\u3002", "\u9EC4\u5DFE\u519B\u731B\u653B\u6DBF\u90E1\uFF0C\u654C\u519B\u6570\u91CF\u589E\u52A0\u3002", "\u5F20\u89D2\u4EB2\u7387\u7CBE\u9510\u6765\u88AD\u3002", "\u8F7B\u9A91\u62A2\u5173\uFF0C\u6218\u9F13\u51CF\u901F\u80FD\u622A\u4F4F\u9A91\u961F\u3002", "\u91CD\u7532\u5148\u950B\u5F00\u8DEF\uFF0C\u7528\u6295\u77F3\u8F66\u96C6\u706B\u3002", "\u9A91\u5175\u4E0E\u91CD\u7532\u9010\u6CE2\u4EA4\u66FF\uFF0C\u7559\u597D\u6280\u80FD\u3002", "\u7532\u58EB\u7ED3\u9635\u63A8\u8FDB\uFF0C\u6CE8\u610F\u5BC6\u96C6\u961F\u5217\u3002", "\u591C\u88AD\u65A5\u5019\u51FA\u5175\u6781\u5FEB\uFF0C\u5B88\u4F4F\u8F6C\u89D2\u3002", "\u7CBE\u9510\u4E0E\u5FEB\u9A91\u6DF7\u7F16\uFF0C\u672B\u6CE2\u53CC\u9996\u9886\u538B\u9635\u3002", "\u5947\u6570\u6CE2\u8F7B\u9A91\u5954\u88AD\uFF0C\u5076\u6570\u6CE2\u7532\u58EB\u63A8\u8FDB\u3002", "\u6BCF\u4E24\u6CE2\u51FA\u73B0\u4E00\u540D\u5148\u950B\u9996\u9886\uFF0C\u7559\u610F\u65A5\u5019\u56DE\u62A5\u3002", "\u524D\u950B\u5FEB\u9A91\u51B2\u9635\uFF0C\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\u3002", "\u8FDE\u8425\u521D\u6210\uFF0C\u6B65\u5352\u4E0E\u8F7B\u9A91\u6DF7\u51FA\uFF0C\u5148\u628A\u6C5F\u5CB8\u5B88\u4F4F\u3002", "\u91CD\u7532\u7ED3\u9635\u538B\u6765\uFF0C\u6295\u77F3\u6E85\u5C04\u6BD4\u5355\u5C04\u5212\u7B97\u3002", "\u672B\u6CE2\u4E24\u540D\u9996\u9886\uFF0C\u9752\u9F99\u65A9\u7559\u5230\u4ED6\u4EEC\u9760\u8FD1\u3002", "\u8F7B\u9A91\u7ED5\u5173\uFF0C\u6218\u9F13\u5361\u5728\u5F2F\u9053\u4E0A\u3002", "\u7532\u58EB\u4E00\u6CE2\u6BD4\u4E00\u6CE2\u539A\uFF0C\u5347\u7EA7\u519B\u68B0\u518D\u8FCE\u6218\u3002", "\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\uFF0C\u8FDE\u5F29\u4E0E\u9752\u9F99\u65A9\u4E00\u8D77\u7559\u7740\u3002"];
+  var chapters = ["\u9EC4\u5DFE\u4E4B\u4E71", "\u8BA8\u8463\u52E4\u738B", "\u7FA4\u96C4\u4E89\u950B", "\u6C49\u4E2D\u4E89\u593A", "\u5937\u9675\u93D6\u5175", "\u5317\u4F10\u7941\u5C71"];
   var difficulties = [
     { name: "\u666E\u901A", hp: 1, speed: 1, interval: 1 },
     { name: "\u56F0\u96BE", hp: 1.25, speed: 1.08, interval: 0.9 },
@@ -18889,7 +18944,22 @@ void main(){
   var track = (id2, amount) => {
     if (!qaMode) progression.track(id2, amount);
   };
-  var waveLimit = () => game.endless ? Infinity : game.daily ? 5 : 5 + Math.floor(game.level / 3);
+  function campaignWaves(level) {
+    const scaled = 5 + Math.floor(level / 3);
+    return level < 12 ? scaled : Math.min(9, scaled);
+  }
+  var waveLimit = () => game.endless ? Infinity : game.daily ? 5 : campaignWaves(game.level);
+  function cnCount(n) {
+    const digit = ["\u96F6", "\u4E00", "\u4E8C", "\u4E09", "\u56DB", "\u4E94", "\u516D", "\u4E03", "\u516B", "\u4E5D"];
+    if (n < 10) return digit[n];
+    if (n === 10) return "\u5341";
+    if (n < 20) return "\u5341" + digit[n - 10];
+    const tens = Math.floor(n / 10), ones = n % 10;
+    return digit[tens] + "\u5341" + (ones ? digit[ones] : "");
+  }
+  function campaignCountLabel() {
+    return cnCount(chapters.length) + "\u7AE0" + cnCount(levels.length) + "\u5173";
+  }
   var rankView = 0;
   try {
     const stored = JSON.parse(localStorage.getItem(storageKey));
@@ -19073,6 +19143,7 @@ void main(){
     } catch {
     }
     get("dailyBest").textContent = best ? `\u672C\u8BBE\u5907\u4ECA\u65E5\u6700\u4F73\uFF1A${best} \u5206` : "\u672C\u8BBE\u5907\u4ECA\u65E5\u6700\u4F73\uFF1A\u5C1A\u672A\u901A\u5173";
+    refreshDailyChip();
     get("dailyDialog").showModal();
   }
   function refreshLevels() {
@@ -19092,12 +19163,19 @@ void main(){
     get("levelDesc").textContent = game.endless ? "\u6BCF\u4E94\u6CE2\u8FCE\u6218\u9996\u9886\uFF0C\u6BCF\u4E09\u6CE2\u9009\u62E9\u4E00\u4E2A\u5F3A\u5316\u3002" : game.daily ? game.dailyRule.description : levelDescriptions[game.level];
     renderHome();
   }
-  var chapterTags = ["\u9EC4\u5DFE\u4E4B\u4E71 \xB7 \u6DBF\u90E1\u8D77\u5175", "\u8BA8\u8463\u52E4\u738B \xB7 \u5173\u9698\u93D6\u6218", "\u7FA4\u96C4\u4E89\u950B \xB7 \u51B3\u6218\u5343\u91CC", "\u6C49\u4E2D\u4E89\u593A \xB7 \u5317\u4F10\u524D\u54E8"];
+  var chapterTags = ["\u9EC4\u5DFE\u4E4B\u4E71 \xB7 \u6DBF\u90E1\u8D77\u5175", "\u8BA8\u8463\u52E4\u738B \xB7 \u5173\u9698\u93D6\u6218", "\u7FA4\u96C4\u4E89\u950B \xB7 \u51B3\u6218\u5343\u91CC", "\u6C49\u4E2D\u4E89\u593A \xB7 \u5317\u4F10\u524D\u54E8", "\u5937\u9675\u93D6\u5175 \xB7 \u8FDE\u8425\u706B\u8D77", "\u5317\u4F10\u7941\u5C71 \xB7 \u9647\u53F3\u5BF9\u5CD9"];
   function frontierLevel() {
     const firstOpen = game.stars.findIndex((s, i) => !s && (i === 0 || game.stars[i - 1] > 0));
     return firstOpen >= 0 ? firstOpen : levels.length - 1;
   }
-  var chapterShort = ["\u9EC4\u5DFE", "\u8BA8\u8463", "\u7FA4\u96C4", "\u6C49\u4E2D"];
+  var chapterShort = ["\u9EC4\u5DFE", "\u8BA8\u8463", "\u7FA4\u96C4", "\u6C49\u4E2D", "\u5937\u9675", "\u5317\u4F10"];
+  function refreshDailyChip() {
+    const chip = get("homeDailyPay");
+    const line = get("dailyPayout");
+    const paid = progression.read().dailyPaid === todayKey();
+    if (chip) chip.textContent = paid ? "\u4ECA\u65E5\u5DF2\u5165\u8D26" : "\u901A\u5173\u9886 180 \u94DC\u94B1";
+    if (line) line.textContent = paid ? "\u4ECA\u65E5\u5956\u52B1\u5DF2\u5165\u8D26\u519B\u8425\u3002\u660E\u5929\u901A\u5173\u8FD8\u80FD\u518D\u9886 180 \u94DC\u94B1\u548C\u4E00\u679A\u788E\u7247\u3002" : "\u901A\u5173\u4E00\u6B21\uFF0C\u519B\u8425\u5165\u8D26 180 \u94DC\u94B1\u548C\u4E00\u679A\u6B66\u5C06\u788E\u7247\u3002\u5956\u52B1\u8BB0\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u660E\u5929\u8FD8\u80FD\u518D\u9886\u3002";
+  }
   function renderHome() {
     const starsTotal = game.stars.reduce((sum, n) => sum + n, 0);
     const cleared = game.stars.filter(Boolean).length;
@@ -19108,6 +19186,12 @@ void main(){
     if (get("homeReputation")) get("homeReputation").textContent = `\u4F24\u5BB3 +${heroGrowthPoints() * 4}%`;
     if (get("enterBattleBtn")) get("enterBattleBtn").textContent = cleared > 0 ? `\u2694\uFE0F \u7EE7\u7EED\u7B2C ${focus + 1} \u5173 \xB7 ${levels[focus]}` : "\u2694\uFE0F \u5F00\u59CB\u5B88\u57CE\uFF01";
     if (get("homeSpeech")) get("homeSpeech").textContent = cleared > 0 ? `\u201C\u4E3B\u516C\u82F1\u660E\uFF01\u5DF2\u62FF\u4E0B ${cleared} \u5173\uFF0C\u524D\u5F80 ${levels[focus]}~\u201D` : "\u201C\u4E3B\u516C\uFF01\u6843\u56ED\u4E09\u5144\u5F1F\u5DF2\u6574\u88C5\u5F85\u53D1\uFF0C\u5FEB\u6765\u5E03\u9632~\u201D";
+    const countLabel = campaignCountLabel();
+    if (get("openRouteBtn")) get("openRouteBtn").textContent = "\u{1F5FA}\uFE0F \u5F81\u6218\u8DEF\u7EBF\u56FE\uFF08" + countLabel + "\uFF09";
+    if (get("homeRouteMore")) get("homeRouteMore").textContent = "\u5168\u90E8 " + levels.length + " \u5173 \u203A";
+    const tagline = document.querySelector("header small");
+    if (tagline) tagline.textContent = "\u4E09\u7EF4\u6C99\u76D8\u7B56\u7565\u5854\u9632 \xB7 " + countLabel + "\u5F81\u6218";
+    refreshDailyChip();
     const preview = get("homeRoutePreview");
     if (!preview) return;
     preview.replaceChildren();
@@ -19139,7 +19223,7 @@ void main(){
       const chapterUnlocked = start === 0 || game.stars[start - 1] > 0;
       const section = document.createElement("section");
       section.className = "route-chapter" + (!chapterUnlocked ? " is-locked" : "");
-      section.innerHTML = `<div class="route-chapter-head"><div><span class="route-chap-badge">\u7B2C ${c2 + 1} \u7AE0</span><strong>${chapterName}</strong><span class="muted">${chapterTags[c2]} \xB7 \u6BCF\u5173 ${5 + c2} \u6CE2</span></div><span class="retreat-tag">${chapterUnlocked ? `\u2605 ${chapterStars} / 9` : "\u{1F512} \u5F85\u89E3\u9501"}</span></div>`;
+      section.innerHTML = `<div class="route-chapter-head"><div><span class="route-chap-badge">\u7B2C ${c2 + 1} \u7AE0</span><strong>${chapterName}</strong><span class="muted">${chapterTags[c2]} \xB7 \u6BCF\u5173 ${campaignWaves(start)} \u6CE2</span></div><span class="retreat-tag">${chapterUnlocked ? `\u2605 ${chapterStars} / 9` : "\u{1F512} \u5F85\u89E3\u9501"}</span></div>`;
       const trackEl = document.createElement("div");
       trackEl.className = "route-track";
       for (let offset = 0; offset < 3; offset++) {
@@ -19260,6 +19344,18 @@ void main(){
     const [sx, sz] = heroSpots.guan;
     return game.enemies.filter((e) => e.hp > 0 && !e.leaked && Math.hypot(e.pos[0] - sx, e.pos[1] - sz) < 4.5);
   }
+  function pathEnemies() {
+    return game.enemies.filter((e) => e.hp > 0 && !e.leaked);
+  }
+  function orderedTarget() {
+    if (!(game.focusUntil > game.time)) return null;
+    const alive = game.enemies.find((e) => e.id === game.focusId && e.hp > 0 && !e.leaked);
+    if (alive) return alive;
+    let next = null;
+    for (const enemy of pathEnemies()) if (!next || enemy.d > next.d) next = enemy;
+    if (next) game.focusId = next.id;
+    return next;
+  }
   function selectTarget(enemies, x, z, range, order) {
     let best = null;
     for (const e of enemies) {
@@ -19303,6 +19399,13 @@ void main(){
     get("skill").disabled = game.skillCooldown > 0 || game.ended || game.paused;
     const skillLabel = game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + " \u79D2" : skillTargets().length ? "\u65A9 " + skillTargets().length : "\u5F85\u547D";
     get("skill").querySelector(".fab-label").textContent = skillLabel;
+    const orderButton = get("order");
+    if (orderButton) {
+      const focusing = game.focusUntil > game.time;
+      const waiting = pathEnemies().length;
+      orderButton.disabled = game.focusCooldown > 0 || game.ended || game.paused;
+      orderButton.querySelector(".fab-label").textContent = game.ended ? "\u7ED3\u675F" : focusing ? "\u96C6\u706B" : game.focusCooldown > 0 ? Math.ceil(game.focusCooldown) + " \u79D2" : waiting ? "\u4EE4 " + waiting : "\u5F85\u547D";
+    }
     get("heroGrowth").textContent = "\u4E49\u519B\u58F0\u671B " + heroGrowthPoints() + " / 9 \u661F \xB7 \u6B66\u5C06\u4F24\u5BB3 +" + heroGrowthPoints() * 4 + "%";
     get("reset").textContent = game.daily ? "\u91CD\u5F00\u6311\u6218" : "\u91CD\u5F00\u672C\u5173";
     for (const [i, button] of padButtons.entries()) {
@@ -19336,6 +19439,9 @@ void main(){
       paused: false,
       speed: 1,
       skillCooldown: 0,
+      focusCooldown: 0,
+      focusUntil: 0,
+      focusId: null,
       heroCooldown: 0,
       roarCooldown: 0,
       heroStrike: -100,
@@ -19388,6 +19494,13 @@ void main(){
   function enemyKind(wave, remaining) {
     const bossWave = game.endless ? wave % 5 === 0 : wave === waveLimit();
     const lateStage = campaignMode() ? game.level : 0;
+    if (lateStage >= 12) {
+      const finalBoss = bossWave && (remaining === 1 || lateStage === 14 && remaining === 8 || lateStage === 17 && (remaining === 10 || remaining === 20));
+      if (finalBoss) return "boss";
+      if (lateStage === 12 || lateStage === 15) return remaining % 2 === 0 ? "fast" : "normal";
+      if (lateStage === 13 || lateStage === 16) return remaining % 3 === 0 ? "fast" : "armor";
+      return remaining % 3 === 0 ? "fast" : remaining % 2 === 0 ? "armor" : "normal";
+    }
     if (lateStage >= 9) {
       const isLeader = bossWave && remaining === 1 || lateStage === 10 && wave % 2 === 0 && remaining === 4 || lateStage === 11 && bossWave && [9, 18].includes(remaining);
       if (isLeader) return "boss";
@@ -19463,6 +19576,11 @@ void main(){
     if (dt2 <= 0) return;
     game.time += dt2;
     game.skillCooldown = Math.max(0, game.skillCooldown - dt2);
+    game.focusCooldown = Math.max(0, game.focusCooldown - dt2);
+    if (game.focusUntil && game.time >= game.focusUntil) {
+      game.focusUntil = 0;
+      game.focusId = null;
+    }
     game.fallen = game.fallen.filter((e) => e.expires > game.time);
     game.shots = game.shots.filter((s) => game.time - s.time < s.duration);
     game.enemies = game.enemies.filter((e) => e.hp > 0 && move(e, dt2));
@@ -19477,7 +19595,8 @@ void main(){
       tower.cool -= dt2;
       if (tower.cool > 0) continue;
       const [x, z] = pads[tower.pad], def = towers[tower.type];
-      const enemy = selectTarget(game.enemies, x, z, def.range, tower.order);
+      const marked = orderedTarget();
+      const enemy = marked && Math.hypot(marked.pos[0] - x, marked.pos[1] - z) < def.range ? marked : selectTarget(game.enemies, x, z, def.range, tower.order);
       if (!enemy) continue;
       const amount = def.damage * (1 + 0.6 * (tower.level - 1)) * game.towerDamage * game.volley;
       damage(enemy, amount);
@@ -19544,11 +19663,16 @@ void main(){
               localStorage.setItem(playerNameKey, name);
             } catch {
             }
+            const hero = qaMode ? false : progression.claimDaily(game.dailyDate);
+            const payout = qaMode ? "" : hero === false ? "\u4ECA\u65E5\u94DC\u94B1\u5DF2\u5165\u8D26" : `\u519B\u8425\u5165\u8D26 180 \u94DC\u94B1\u3001${["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"][hero]}\u788E\u7247 \xD71`;
+            const base = `\u{1F3C6} \u6BCF\u65E5\u6311\u6218\u5B8C\u6210\uFF01${points} \u5206` + (payout ? " \xB7 " + payout : "");
+            say(base);
+            refreshDailyChip();
             submitDailyScore({ date: game.dailyDate, name, score: points, hp: game.hp, kills: game.kills, seconds }).then((result) => {
               const status = qaMode ? "\u6D4B\u8BD5\u6A21\u5F0F" : result.personalBest === false ? "\u672A\u8D85\u8FC7\u672C\u673A\u6700\u4F73" : "\u5DF2\u540C\u6B65\u8054\u7F51\u699C";
-              say(`\u{1F3C6} \u6BCF\u65E5\u6311\u6218\u5B8C\u6210\uFF01${points} \u5206 \xB7 ${status}`);
+              say(base + " \xB7 " + status);
               if (get("leaderboardDialog").open) drawLeaderboard("daily");
-            }).catch(() => say(`\u6BCF\u65E5\u6311\u6218\u5B8C\u6210 ${points} \u5206\uFF1B\u8054\u7F51\u63D0\u4EA4\u5931\u8D25\uFF0C\u53EF\u7A0D\u540E\u91CD\u8BD5`));
+            }).catch(() => say(base + "\uFF1B\u8054\u7F51\u63D0\u4EA4\u5931\u8D25\uFF0C\u94DC\u94B1\u5DF2\u5728\u672C\u673A\u5165\u8D26"));
           } else {
             track("clears");
             game.stars[game.level] = Math.max(game.stars[game.level], score);
@@ -19694,6 +19818,22 @@ void main(){
     for (const enemy of targets) heroAttack(enemy, 130, "skill");
     say("\u9752\u9F99\u65A9\u51FB\u4E2D " + targets.length + " \u540D\uFF0C\u51B7\u5374 " + Math.ceil(game.skillCooldown) + " \u79D2");
     track("skills");
+    ui2();
+  };
+  get("order").onclick = () => {
+    if (game.focusCooldown > 0 || game.paused || game.ended) return;
+    const waiting = pathEnemies();
+    if (!waiting.length) {
+      say("\u8DEF\u4E0A\u6CA1\u6709\u654C\u519B\u3002\u7B49\u4ED6\u4EEC\u51FA\u73B0\u518D\u4E0B\u96C6\u706B\u4EE4\uFF0C\u51B7\u5374\u8FD8\u5728\u3002");
+      ui2();
+      return;
+    }
+    let front = waiting[0];
+    for (const enemy of waiting) if (enemy.d > front.d) front = enemy;
+    game.focusId = front.id;
+    game.focusUntil = game.time + 4;
+    game.focusCooldown = 14;
+    say("\u5218\u5907\u4E0B\u4EE4\u96C6\u706B\u9760\u8FD1\u57CE\u95E8\u7684\u654C\u519B\uFF0C\u80FD\u6253\u5230\u7684\u519B\u68B0\u8F6C\u5411 4 \u79D2\u3002");
     ui2();
   };
   var boons = [
@@ -19861,6 +20001,18 @@ void main(){
         skillButton.classList.toggle("hot", inRange >= 2);
         skillButton.querySelector(".fab-label").textContent = label;
         skillButton.setAttribute("aria-label", inRange ? "\u9752\u9F99\u65A9\uFF0C\u5708\u5185 " + inRange + " \u540D\u654C\u519B" : "\u9752\u9F99\u65A9\uFF0C\u7B49\u654C\u519B\u8D70\u8FDB\u5708\u5185");
+      }
+      const orderButton = get("order");
+      const focusing = game.focusUntil > game.time;
+      const waiting = pathEnemies().length;
+      const orderLabel = game.ended ? "\u7ED3\u675F" : focusing ? "\u96C6\u706B" : game.focusCooldown > 0 ? Math.ceil(game.focusCooldown) + " \u79D2" : waiting ? "\u4EE4 " + waiting : "\u5F85\u547D";
+      if (orderButton.dataset.label !== orderLabel) {
+        orderButton.dataset.label = orderLabel;
+        orderButton.disabled = game.focusCooldown > 0 || game.ended || game.paused;
+        orderButton.classList.toggle("ready", !game.ended && !focusing && game.focusCooldown <= 0 && waiting > 0);
+        orderButton.classList.toggle("hot", focusing);
+        orderButton.querySelector(".fab-label").textContent = orderLabel;
+        orderButton.setAttribute("aria-label", focusing ? "\u96C6\u706B\u4EE4\u751F\u6548\u4E2D" : waiting ? "\u96C6\u706B\u4EE4\uFF0C\u8DEF\u4E0A " + waiting + " \u540D\u654C\u519B" : "\u96C6\u706B\u4EE4\uFF0C\u7B49\u654C\u519B\u51FA\u73B0");
       }
       for (const [i, button] of padButtons.entries()) {
         const tower = game.towers.find((t2) => t2.pad === i);

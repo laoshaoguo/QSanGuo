@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173a2f">
   <title>萌将守三国 V9.0 · Q版重制</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb4c4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./presentation.css?v=9.4">
+  <link rel="stylesheet" href="./presentation.css?v=9.5">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -162,14 +162,14 @@
 
       <div class="home-cta-stack">
         <button id="enterBattleBtn" type="button" class="q-play-btn">⚔️ 开始守城！</button>
-        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（四章十二关）</button>
+        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（六章十八关）</button>
       </div>
     </div>
 
     <div class="home-route-card">
       <div class="home-section-head">
         <strong>🗺️ 闯关路线</strong>
-        <button id="homeRouteMore" type="button" class="link-btn">全部 12 关 ›</button>
+        <button id="homeRouteMore" type="button" class="link-btn">全部 18 关 ›</button>
       </div>
       <div class="home-route-preview" id="homeRoutePreview"></div>
     </div>
@@ -178,6 +178,7 @@
       <button id="homeDailyBtn" type="button" class="home-mode-card q-mode-coral">
         <span class="hm-icon">📅</span>
         <strong>每日挑战</strong>
+        <span class="hm-sub" id="homeDailyPay">通关领 180 铜钱</span>
       </button>
       <button id="homeRetreatBtn" type="button" class="home-mode-card q-mode-mint">
         <span class="hm-icon">⛺</span>
@@ -203,7 +204,7 @@
         <h1>萌将守三国</h1>
         <span class="version-badge">V9.0 · Q版重制</span>
       </div>
-      <small>三维沙盘策略塔防 · 四章十二关征战</small>
+      <small>三维沙盘策略塔防 · 六章十八关征战</small>
     </div>
     <div class="header-actions">
       <button id="homeBtn" type="button">🏠 首页</button>
@@ -225,6 +226,7 @@
         <span class="unit-label" id="unit-guan">关羽</span>
         <span class="unit-label" id="unit-zhang">张飞</span>
         <div id="message" role="status">选军械，再点地基布防</div>
+        <button id="order" type="button" class="skill-fab order-fab" aria-label="刘备集火令"><span class="fab-icon" aria-hidden="true">🚩</span><span class="fab-label">集火</span></button>
         <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
         <div id="load" role="status">
           <div class="loader-ring" aria-hidden="true"></div>
@@ -275,7 +277,7 @@
 
       <section class="panel">
         <h3>📜 战役故事</h3>
-        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
+        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。六章十八关，从黄巾打到五丈原，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
       </section>
     </div>
   </main>
@@ -351,6 +353,7 @@
     <p>今日词条：<strong id="dailyRuleName"></strong></p>
     <p id="dailyRuleDescription" class="muted"></p>
     <p id="dailyBest" class="growth-banner">今日最佳：尚未通关</p>
+    <p id="dailyPayout" class="growth-banner">通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。</p>
   </div>
   <label class="dailyNameLabel">排行榜昵称
     <input id="dailyName" maxlength="12" value="" placeholder="默认使用随机义军名" autocomplete="nickname">
@@ -375,6 +378,6 @@
   <form method="dialog" class="dialog-footer"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="./game.js?v=9.4"></script>
+<script type="module" src="./game.js?v=9.5"></script>
 </body>
 </html>

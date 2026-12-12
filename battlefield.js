@@ -149,7 +149,8 @@ export class Battlefield {
     const rangeMat = (color, opacity) => new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
     this.towerRange = new T.Mesh(new T.RingGeometry(.94,1,48), rangeMat(0xffe08a,.7));
     this.skillRange = new T.Mesh(new T.RingGeometry(.97,1,64), rangeMat(0x7dffc0,.55));
-    for (const ring of [this.towerRange,this.skillRange]) {
+    this.focusRing = new T.Mesh(new T.RingGeometry(.7,.9,32), rangeMat(0xffd35a,.9));
+    for (const ring of [this.towerRange,this.skillRange,this.focusRing]) {
       ring.rotation.x = -Math.PI/2;
       ring.position.y = .08;
       ring.visible = false;
@@ -740,6 +741,12 @@ export class Battlefield {
       this.skillRange.position.x = heroSpots.guan[0];
       this.skillRange.position.z = heroSpots.guan[1];
       this.skillRange.scale.setScalar(4.5);
+    }
+    const marked = game.focusUntil>game.time && game.enemies?.find(e=>e.id===game.focusId && e.hp>0 && !e.leaked);
+    this.focusRing.visible = !!marked;
+    if (marked) {
+      this.focusRing.position.x = marked.pos[0];
+      this.focusRing.position.z = marked.pos[1];
     }
     pads.forEach(([x,z],i) => {
       const [px,py] = this.project(x,.15,z);

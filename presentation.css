@@ -1177,7 +1177,7 @@ dialog p {
   max-width: 450px;
   margin: auto 0;
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .home-topbar {
@@ -1425,7 +1425,7 @@ dialog p {
 
 .home-route-preview {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -1497,9 +1497,9 @@ dialog p {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  padding: 9px 4px;
-  min-height: 68px;
+  gap: 2px;
+  padding: 8px 4px 7px;
+  min-height: 76px;
   text-align: center;
   border-radius: 18px;
   color: #47250b;
@@ -1511,6 +1511,16 @@ dialog p {
 .hm-icon {
   font-size: 22px;
   line-height: 1;
+}
+
+.hm-sub {
+  display: block;
+  max-width: 100%;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
 }
 
 .home-mode-card strong {
@@ -2318,6 +2328,20 @@ dialog p {
 .towers button.short { opacity: 0.62; }
 .skill-fab.hot { border-color: #fff6c2; }
 
+.order-fab {
+  bottom: 92px;
+  width: 64px;
+  height: 64px;
+  background: radial-gradient(circle at 35% 28%, #e7f1ff 0%, #3d7fd1 55%, #1a3f73 100%);
+  border-color: #ffe7a0;
+  box-shadow: 0 4px 0 #16325c, 0 10px 20px rgba(0, 0, 0, 0.35);
+}
+
+.order-fab .fab-icon {
+  margin-top: -8px;
+  font-size: 22px;
+}
+
 #actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -2414,6 +2438,12 @@ dialog p {
   .skill-fab {
     width: 68px;
     height: 68px;
+  }
+
+  .order-fab {
+    width: 58px;
+    height: 58px;
+    bottom: 82px;
   }
 
   .fab-icon {

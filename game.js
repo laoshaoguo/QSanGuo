@@ -1,10 +1,10 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.3';
-import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.2';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.4';
+import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 
 const get = id => document.getElementById(id);
-const levels = ['桃园起兵','涿郡保卫','决战张角','汜水截击','虎牢破阵','洛阳护送','官渡前哨','乌巢夜袭','赤壁决战','葭萌关','定军山','汉中决战'];
-const levelDescriptions = ['刘关张起兵，守住第一道防线。','黄巾军猛攻涿郡，敌军数量增加。','张角亲率精锐来袭。','轻骑抢关，战鼓减速能截住骑队。','重甲先锋开路，用投石车集火。','骑兵与重甲逐波交替，留好技能。','甲士结阵推进，注意密集队列。','夜袭斥候出兵极快，守住转角。','精锐与快骑混编，末波双首领压阵。','奇数波轻骑奔袭，偶数波甲士推进。','每两波出现一名先锋首领，留意斥候回报。','前锋快骑冲阵，终波三名首领分批进军。'];
-const chapters = ['黄巾之乱','讨董勤王','群雄争锋','汉中争夺'];
+const levels = ['桃园起兵','涿郡保卫','决战张角','汜水截击','虎牢破阵','洛阳护送','官渡前哨','乌巢夜袭','赤壁决战','葭萌关','定军山','汉中决战','猇亭布防','火烧连营','白帝退守','街亭布阵','祁山对峙','五丈原'];
+const levelDescriptions = ['刘关张起兵，守住第一道防线。','黄巾军猛攻涿郡，敌军数量增加。','张角亲率精锐来袭。','轻骑抢关，战鼓减速能截住骑队。','重甲先锋开路，用投石车集火。','骑兵与重甲逐波交替，留好技能。','甲士结阵推进，注意密集队列。','夜袭斥候出兵极快，守住转角。','精锐与快骑混编，末波双首领压阵。','奇数波轻骑奔袭，偶数波甲士推进。','每两波出现一名先锋首领，留意斥候回报。','前锋快骑冲阵，终波三名首领分批进军。','连营初成，步卒与轻骑混出，先把江岸守住。','重甲结阵压来，投石溅射比单射划算。','末波两名首领，青龙斩留到他们靠近。','轻骑绕关，战鼓卡在弯道上。','甲士一波比一波厚，升级军械再迎战。','终波三名首领分批进军，连弩与青龙斩一起留着。'];
+const chapters = ['黄巾之乱','讨董勤王','群雄争锋','汉中争夺','夷陵鏖兵','北伐祁山'];
 const difficulties = [
   {name:'普通',hp:1,speed:1,interval:1},
   {name:'困难',hp:1.25,speed:1.08,interval:.9},
@@ -65,7 +65,22 @@ difficulty.onchange=()=>{
 const progression = createProgression(()=>localStorage,
   qaMode ? 'mengjiang_v25_test_camp' : 'mengjiang_v25_camp', todayKey);
 const track = (id, amount) => { if (!qaMode) progression.track(id,amount); };
-const waveLimit = () => game.endless ? Infinity : game.daily ? 5 : 5+Math.floor(game.level/3);
+function campaignWaves(level) {
+  const scaled = 5+Math.floor(level/3);
+  return level<12 ? scaled : Math.min(9, scaled);
+}
+const waveLimit = () => game.endless ? Infinity : game.daily ? 5 : campaignWaves(game.level);
+function cnCount(n) {
+  const digit = ['零','一','二','三','四','五','六','七','八','九'];
+  if (n < 10) return digit[n];
+  if (n === 10) return '十';
+  if (n < 20) return '十'+digit[n-10];
+  const tens = Math.floor(n/10), ones = n%10;
+  return digit[tens]+'十'+(ones ? digit[ones] : '');
+}
+function campaignCountLabel() {
+  return cnCount(chapters.length)+'章'+cnCount(levels.length)+'关';
+}
 let rankView = 0;
 
 try {
@@ -217,6 +232,7 @@ function openDailyDialog() {
   getPlayerName();
   let best=0; try { best=Number(localStorage.getItem(dailyPersonalBestKey+'_'+day)||0); } catch {}
   get('dailyBest').textContent=best?`本设备今日最佳：${best} 分`:'本设备今日最佳：尚未通关';
+  refreshDailyChip();
   get('dailyDialog').showModal();
 }
 
@@ -238,14 +254,22 @@ function refreshLevels() {
   renderHome();
 }
 
-const chapterTags = ['黄巾之乱 · 涿郡起兵', '讨董勤王 · 关隘鏖战', '群雄争锋 · 决战千里', '汉中争夺 · 北伐前哨'];
+const chapterTags = ['黄巾之乱 · 涿郡起兵', '讨董勤王 · 关隘鏖战', '群雄争锋 · 决战千里', '汉中争夺 · 北伐前哨', '夷陵鏖兵 · 连营火起', '北伐祁山 · 陇右对峙'];
 
 function frontierLevel() {
   const firstOpen = game.stars.findIndex((s, i) => !s && (i === 0 || game.stars[i - 1] > 0));
   return firstOpen >= 0 ? firstOpen : levels.length - 1;
 }
 
-const chapterShort = ['黄巾', '讨董', '群雄', '汉中'];
+const chapterShort = ['黄巾', '讨董', '群雄', '汉中', '夷陵', '北伐'];
+
+function refreshDailyChip() {
+  const chip = get('homeDailyPay');
+  const line = get('dailyPayout');
+  const paid = progression.read().dailyPaid===todayKey();
+  if (chip) chip.textContent = paid ? '今日已入账' : '通关领 180 铜钱';
+  if (line) line.textContent = paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。';
+}
 
 function renderHome() {
   const starsTotal = game.stars.reduce((sum, n) => sum + n, 0);
@@ -257,6 +281,12 @@ function renderHome() {
   if (get('homeReputation')) get('homeReputation').textContent = `伤害 +${heroGrowthPoints() * 4}%`;
   if (get('enterBattleBtn')) get('enterBattleBtn').textContent = cleared > 0 ? `⚔️ 继续第 ${focus + 1} 关 · ${levels[focus]}` : '⚔️ 开始守城！';
   if (get('homeSpeech')) get('homeSpeech').textContent = cleared > 0 ? `“主公英明！已拿下 ${cleared} 关，前往 ${levels[focus]}~”` : '“主公！桃园三兄弟已整装待发，快来布防~”';
+  const countLabel = campaignCountLabel();
+  if (get('openRouteBtn')) get('openRouteBtn').textContent = '🗺️ 征战路线图（'+countLabel+'）';
+  if (get('homeRouteMore')) get('homeRouteMore').textContent = '全部 '+levels.length+' 关 ›';
+  const tagline = document.querySelector('header small');
+  if (tagline) tagline.textContent = '三维沙盘策略塔防 · '+countLabel+'征战';
+  refreshDailyChip();
   const preview = get('homeRoutePreview');
   if (!preview) return;
   preview.replaceChildren();
@@ -289,7 +319,7 @@ function renderRouteMap() {
     const chapterUnlocked = start === 0 || game.stars[start - 1] > 0;
     const section = document.createElement('section');
     section.className = 'route-chapter' + (!chapterUnlocked ? ' is-locked' : '');
-    section.innerHTML = `<div class="route-chapter-head"><div><span class="route-chap-badge">第 ${c + 1} 章</span><strong>${chapterName}</strong><span class="muted">${chapterTags[c]} · 每关 ${5 + c} 波</span></div><span class="retreat-tag">${chapterUnlocked ? `★ ${chapterStars} / 9` : '🔒 待解锁'}</span></div>`;
+    section.innerHTML = `<div class="route-chapter-head"><div><span class="route-chap-badge">第 ${c + 1} 章</span><strong>${chapterName}</strong><span class="muted">${chapterTags[c]} · 每关 ${campaignWaves(start)} 波</span></div><span class="retreat-tag">${chapterUnlocked ? `★ ${chapterStars} / 9` : '🔒 待解锁'}</span></div>`;
     const trackEl = document.createElement('div');
     trackEl.className = 'route-track';
     for (let offset = 0; offset < 3; offset++) {
@@ -408,6 +438,18 @@ function skillTargets() {
   const [sx,sz] = heroSpots.guan;
   return game.enemies.filter(e=>e.hp>0 && !e.leaked && Math.hypot(e.pos[0]-sx,e.pos[1]-sz)<4.5);
 }
+function pathEnemies() {
+  return game.enemies.filter(e=>e.hp>0 && !e.leaked);
+}
+function orderedTarget() {
+  if (!(game.focusUntil>game.time)) return null;
+  const alive = game.enemies.find(e=>e.id===game.focusId && e.hp>0 && !e.leaked);
+  if (alive) return alive;
+  let next=null;
+  for (const enemy of pathEnemies()) if (!next || enemy.d>next.d) next=enemy;
+  if (next) game.focusId=next.id;
+  return next;
+}
 
 function selectTarget(enemies,x,z,range,order){
   let best=null;
@@ -453,6 +495,13 @@ function ui() {
   get('skill').disabled = game.skillCooldown>0 || game.ended || game.paused;
   const skillLabel = game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : (skillTargets().length ? '斩 '+skillTargets().length : '待命');
   get('skill').querySelector('.fab-label').textContent = skillLabel;
+  const orderButton = get('order');
+  if (orderButton) {
+    const focusing = game.focusUntil>game.time;
+    const waiting = pathEnemies().length;
+    orderButton.disabled = game.focusCooldown>0 || game.ended || game.paused;
+    orderButton.querySelector('.fab-label').textContent = game.ended ? '结束' : focusing ? '集火' : game.focusCooldown>0 ? Math.ceil(game.focusCooldown)+' 秒' : waiting ? '令 '+waiting : '待命';
+  }
   get('heroGrowth').textContent = '义军声望 '+heroGrowthPoints()+' / 9 星 · 武将伤害 +'+heroGrowthPoints()*4+'%';
   get('reset').textContent=game.daily?'重开挑战':'重开本关';
   for (const [i,button] of padButtons.entries()) {
@@ -470,7 +519,7 @@ function reset() {
   game.heroTraining = (game.daily || qaMode) ? training.map(()=>({level:1,gear:0,skill:0})) : training;
   const liu = game.heroTraining[0];
   Object.assign(game,{towers:[],enemies:[],fallen:[],shots:[],selectedPad:-1,gold:game.daily&&game.dailyRule?game.dailyRule.gold:400,hp:game.daily&&game.dailyRule?game.dailyRule.durability:20,wave:0,spawning:0,kills:0,dailyStartedAt:null,
-    spawnClock:0,active:false,ended:false,paused:false,speed:1,skillCooldown:0,heroCooldown:0,roarCooldown:0,heroStrike:-100,heroTarget:null,
+    spawnClock:0,active:false,ended:false,paused:false,speed:1,skillCooldown:0,focusCooldown:0,focusUntil:0,focusId:null,heroCooldown:0,roarCooldown:0,heroStrike:-100,heroTarget:null,
     volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0,fx:[]});
   if(campaignMode() && game.level>=9) game.gold+=100;
   game.gold += (liu.level-1)*5 + liu.gear*10 + liu.skill*15;
@@ -515,6 +564,13 @@ function waveSize(wave){
 function enemyKind(wave,remaining){
   const bossWave = game.endless ? wave%5===0 : wave===waveLimit();
   const lateStage=campaignMode()?game.level:0;
+  if(lateStage>=12){
+    const finalBoss = bossWave && (remaining===1 || (lateStage===14 && remaining===8) || (lateStage===17 && (remaining===10 || remaining===20)));
+    if(finalBoss) return 'boss';
+    if(lateStage===12 || lateStage===15) return remaining%2===0 ? 'fast' : 'normal';
+    if(lateStage===13 || lateStage===16) return remaining%3===0 ? 'fast' : 'armor';
+    return remaining%3===0 ? 'fast' : remaining%2===0 ? 'armor' : 'normal';
+  }
   if(lateStage>=9){
     const isLeader=(bossWave && remaining===1) || (lateStage===10 && wave%2===0 && remaining===4)
       || (lateStage===11 && bossWave && [9,18].includes(remaining));
@@ -597,6 +653,11 @@ function update(dt) {
   if (dt<=0) return;
   game.time += dt;
   game.skillCooldown = Math.max(0,game.skillCooldown-dt);
+  game.focusCooldown = Math.max(0,game.focusCooldown-dt);
+  if (game.focusUntil && game.time>=game.focusUntil) {
+    game.focusUntil = 0;
+    game.focusId = null;
+  }
   game.fallen = game.fallen.filter(e=>e.expires>game.time);
   game.shots = game.shots.filter(s=>game.time-s.time<s.duration);
   game.enemies = game.enemies.filter(e=>e.hp>0 && move(e,dt));
@@ -611,7 +672,8 @@ function update(dt) {
     tower.cool -= dt;
     if (tower.cool>0) continue;
     const [x,z] = pads[tower.pad], def = towers[tower.type];
-    const enemy = selectTarget(game.enemies,x,z,def.range,tower.order);
+    const marked = orderedTarget();
+    const enemy = marked && Math.hypot(marked.pos[0]-x,marked.pos[1]-z)<def.range ? marked : selectTarget(game.enemies,x,z,def.range,tower.order);
     if (!enemy) continue;
     const amount = def.damage*(1+.6*(tower.level-1))*game.towerDamage*game.volley;
     damage(enemy,amount);
@@ -675,11 +737,16 @@ function update(dt) {
           const points=Math.max(0,game.hp*100+game.kills*20+Math.max(0,1800-seconds)*3);
           let name=(get('dailyName').value||'义军').trim().slice(0,12)||'义军';
           try { localStorage.setItem(playerNameKey,name); } catch {}
+          const hero = qaMode ? false : progression.claimDaily(game.dailyDate);
+          const payout = qaMode ? '' : hero===false ? '今日铜钱已入账' : `军营入账 180 铜钱、${['刘备','关羽','张飞'][hero]}碎片 ×1`;
+          const base = `🏆 每日挑战完成！${points} 分`+(payout ? ' · '+payout : '');
+          say(base);
+          refreshDailyChip();
           submitDailyScore({date:game.dailyDate,name,score:points,hp:game.hp,kills:game.kills,seconds}).then(result=>{
             const status = qaMode ? '测试模式' : result.personalBest===false ? '未超过本机最佳' : '已同步联网榜';
-            say(`🏆 每日挑战完成！${points} 分 · ${status}`);
+            say(base+' · '+status);
             if (get('leaderboardDialog').open) drawLeaderboard('daily');
-          }).catch(()=>say(`每日挑战完成 ${points} 分；联网提交失败，可稍后重试`));
+          }).catch(()=>say(base+'；联网提交失败，铜钱已在本机入账'));
         } else {
           track('clears');
           game.stars[game.level] = Math.max(game.stars[game.level],score);
@@ -802,6 +869,22 @@ get('skill').onclick = ()=>{
   for (const enemy of targets) heroAttack(enemy,130,'skill');
   say('青龙斩击中 '+targets.length+' 名，冷却 '+Math.ceil(game.skillCooldown)+' 秒');
   track('skills');
+  ui();
+};
+get('order').onclick = ()=>{
+  if (game.focusCooldown>0 || game.paused || game.ended) return;
+  const waiting = pathEnemies();
+  if (!waiting.length) {
+    say('路上没有敌军。等他们出现再下集火令，冷却还在。');
+    ui();
+    return;
+  }
+  let front = waiting[0];
+  for (const enemy of waiting) if (enemy.d>front.d) front=enemy;
+  game.focusId = front.id;
+  game.focusUntil = game.time+4;
+  game.focusCooldown = 14;
+  say('刘备下令集火靠近城门的敌军，能打到的军械转向 4 秒。');
   ui();
 };
 
@@ -958,6 +1041,18 @@ async function main() {
       skillButton.classList.toggle('hot',inRange>=2);
       skillButton.querySelector('.fab-label').textContent = label;
       skillButton.setAttribute('aria-label', inRange ? '青龙斩，圈内 '+inRange+' 名敌军' : '青龙斩，等敌军走进圈内');
+    }
+    const orderButton = get('order');
+    const focusing = game.focusUntil>game.time;
+    const waiting = pathEnemies().length;
+    const orderLabel = game.ended ? '结束' : focusing ? '集火' : game.focusCooldown>0 ? Math.ceil(game.focusCooldown)+' 秒' : waiting ? '令 '+waiting : '待命';
+    if (orderButton.dataset.label!==orderLabel) {
+      orderButton.dataset.label = orderLabel;
+      orderButton.disabled = game.focusCooldown>0 || game.ended || game.paused;
+      orderButton.classList.toggle('ready', !game.ended && !focusing && game.focusCooldown<=0 && waiting>0);
+      orderButton.classList.toggle('hot', focusing);
+      orderButton.querySelector('.fab-label').textContent = orderLabel;
+      orderButton.setAttribute('aria-label', focusing ? '集火令生效中' : waiting ? '集火令，路上 '+waiting+' 名敌军' : '集火令，等敌军出现');
     }
     for (const [i,button] of padButtons.entries()) {
       const tower = game.towers.find(t=>t.pad===i);
