@@ -79,6 +79,9 @@ document.querySelector('#run').onclick = async ()=>{
     tap('#pause');const when=state().time;tick(2);
     ok(state().time===when,'暂停期间游戏时间变化');tap('#pause');tick(1);
     ok(state().time>when,'恢复失败');
+    click('#reset');click('#start');
+    let primed=0;
+    while(state().enemies.filter(e=>e.hp>0 && Math.hypot(e.pos[0]+.8,e.pos[1]-1)<4.5).length<1 && primed<160){ tick(.15); primed++; }
     tap('#skill');tick(.05);
     ok(state().skillCooldown>19 && diag().heroes.includes('skill') && diag().particles>20,'技能动作、特效或冷却未触发');
     record('触屏事件、三类建造、扣费、升级、×2、暂停/继续、行走和技能动画通过');

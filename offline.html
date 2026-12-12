@@ -344,7 +344,7 @@ header small {
 #difficultySelect,
 #targetOrder {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
   padding: 6px 10px;
   border-radius: 9px;
   border: 1px solid var(--border-gold);
@@ -2061,8 +2061,8 @@ dialog p {
 }
 
 #pads button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 
 #pads button:not(.built) {
@@ -2322,6 +2322,9 @@ dialog p {
 .towers button.selected .tower-name { color: var(--q-ink); }
 .towers button.selected .tower-meta { color: #7a4a12; }
 .towers button.selected .tower-meta b { color: #b3261e; }
+.towers button.advise { box-shadow: inset 0 0 0 2px #ffe08a; }
+.towers button.short { opacity: 0.62; }
+.skill-fab.hot { border-color: #fff6c2; }
 
 #actions {
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -2564,9 +2567,9 @@ dialog p {
 }
 
 #pads button.built {
-  width: 30px;
-  height: 30px;
-  font-size: 10.5px;
+  width: 44px;
+  height: 44px;
+  font-size: 11px;
   transform: translate(-50%, 20%);
 }
 
@@ -17927,6 +17930,15 @@ void main(){
       this.buildMap();
       this.buildOverlays();
       this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind, [x, z]]) => [kind, this.addFigure(kind, x, z, 0.07)]));
+      const rangeMat = (color, opacity) => new rs({ color, transparent: true, opacity, depthWrite: false, side: p });
+      this.towerRange = new Vs(new sd(0.94, 1, 48), rangeMat(16769162, 0.7));
+      this.skillRange = new Vs(new sd(0.97, 1, 64), rangeMat(8257472, 0.55));
+      for (const ring of [this.towerRange, this.skillRange]) {
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.08;
+        ring.visible = false;
+        this.world.add(ring);
+      }
       this.auras = Object.entries(this.heroes).map(([kind, hero]) => {
         const ring = new Vs(new sd(0.42, 0.56, 40), new rs({ color: heroAura[kind], transparent: true, opacity: 0.55, blending: g, depthWrite: false, side: p }));
         ring.rotation.x = -Math.PI / 2;
@@ -18477,6 +18489,23 @@ void main(){
           this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
           if (shot2.type !== "arrow") this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
         }
+      }
+      const chosen = game2.towers?.find((t2) => t2.pad === game2.selectedPad);
+      const showRange = game2.selectedPad >= 0 && !game2.ended;
+      this.towerRange.visible = showRange;
+      if (showRange) {
+        const type = chosen?.type || game2.selected || "arrow";
+        const [x, z] = pads[game2.selectedPad];
+        this.towerRange.position.x = x;
+        this.towerRange.position.z = z;
+        this.towerRange.scale.setScalar(towerRange[type] || 2.7);
+      }
+      const skillReady = game2.skillCooldown <= 0 && !game2.ended && !game2.paused;
+      this.skillRange.visible = skillReady;
+      if (skillReady) {
+        this.skillRange.position.x = heroSpots.guan[0];
+        this.skillRange.position.z = heroSpots.guan[1];
+        this.skillRange.scale.setScalar(4.5);
       }
       pads.forEach(([x, z], i) => {
         const [px, py] = this.project(x, 0.15, z);
@@ -19118,6 +19147,29 @@ void main(){
     const tower = game.towers.find((t2) => t2.pad === game.selectedPad);
     if (tower && !game.ended) tower.order = targetOrder.value;
   };
+  function waveRoster(wave) {
+    const counts = { normal: 0, fast: 0, armor: 0, boss: 0 };
+    for (let remaining = waveSize(wave); remaining > 0; remaining--) counts[enemyKind(wave, remaining)]++;
+    return counts;
+  }
+  var kindNames = { normal: "\u6B65\u5352", fast: "\u8F7B\u9A91", armor: "\u91CD\u7532", boss: "\u9996\u9886" };
+  function rosterText(counts) {
+    return Object.entries(counts).filter(([, n]) => n).map(([k, n]) => kindNames[k] + " \xD7" + n).join("\u3000");
+  }
+  function wavePlan(counts) {
+    if (counts.boss) return { type: "lightning", cost: 140, tip: "\u7559\u9752\u9F99\u65A9\u6253\u9996\u9886\uFF0C\u8FDE\u5F29\u53F0\u80FD\u538B\u8840" };
+    if (counts.fast >= counts.armor && counts.fast >= 2) return { type: "ice", cost: 110, tip: "\u8F7B\u9A91\u4F1A\u5148\u5230\uFF0C\u6218\u9F13\u80FD\u622A\u4F4F" };
+    if (counts.armor >= 2) return { type: "fire", cost: 110, tip: "\u91CD\u7532\u539A\uFF0C\u6295\u77F3\u6E85\u5C04\u6BD4\u5F13\u5F29\u5212\u7B97" };
+    return { type: "arrow", cost: 80, tip: "\u6B65\u5352\u4E3A\u4E3B\uFF0C\u5F13\u5F29\u901F\u5C04\uFF0C\u519B\u9977\u53EF\u7559\u7ED9\u4E0B\u4E00\u6CE2" };
+  }
+  function planLine(plan) {
+    const short = game.gold < plan.cost ? "\u8FD8\u5DEE " + (plan.cost - game.gold) : "\u519B\u9977\u591F";
+    return plan.tip + "\uFF08" + plan.cost + "\uFF0C" + short + "\uFF09";
+  }
+  function skillTargets() {
+    const [sx, sz] = heroSpots.guan;
+    return game.enemies.filter((e) => e.hp > 0 && !e.leaked && Math.hypot(e.pos[0] - sx, e.pos[1] - sz) < 4.5);
+  }
   function selectTarget(enemies, x, z, range, order) {
     let best = null;
     for (const e of enemies) {
@@ -19134,10 +19186,15 @@ void main(){
     const next = game.wave + 1;
     scouting.hidden = game.active || game.ended;
     if (!scouting.hidden) {
-      const counts = { normal: 0, fast: 0, armor: 0, boss: 0 };
-      for (let remaining = waveSize(next); remaining > 0; remaining--) counts[enemyKind(next, remaining)]++;
-      const names = { normal: "\u6B65\u5352", fast: "\u8F7B\u9A91", armor: "\u91CD\u7532", boss: "\u9996\u9886" };
-      scouting.textContent = "\u65A5\u5019\u62A5\u4FE1 \xB7 \u7B2C" + next + "\u6CE2\uFF5C" + Object.entries(counts).filter(([, n]) => n).map(([k, n]) => names[k] + " \xD7" + n).join("\u3000");
+      const counts = waveRoster(next);
+      const plan = wavePlan(counts);
+      scouting.textContent = "\u65A5\u5019\u62A5\u4FE1 \xB7 \u7B2C" + next + "\u6CE2\uFF5C" + rosterText(counts) + "\u3002" + planLine(plan);
+    }
+    for (const button of selectedTowers) {
+      const type = button.dataset.type;
+      const nextPlan = wavePlan(waveRoster(next));
+      button.classList.toggle("short", game.gold < towers[type].cost && !game.ended);
+      button.classList.toggle("advise", !game.active && !game.ended && game.wave < waveLimit() && type === nextPlan.type);
     }
     supplies.hidden = !supplyAvailable();
     supplyButtons[2].disabled = game.hp >= 20;
@@ -19154,7 +19211,8 @@ void main(){
     get("pause").textContent = game.paused ? "\u7EE7\u7EED" : "\u6682\u505C";
     get("speed").textContent = "\u901F\u5EA6 \xD7" + game.speed;
     get("skill").disabled = game.skillCooldown > 0 || game.ended || game.paused;
-    get("skill").querySelector(".fab-label").textContent = game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + " \u79D2" : "\u9752\u9F99\u65A9";
+    const skillLabel = game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + " \u79D2" : skillTargets().length ? "\u65A9 " + skillTargets().length : "\u5F85\u547D";
+    get("skill").querySelector(".fab-label").textContent = skillLabel;
     get("heroGrowth").textContent = "\u4E49\u519B\u58F0\u671B " + heroGrowthPoints() + " / 9 \u661F \xB7 \u6B66\u5C06\u4F24\u5BB3 +" + heroGrowthPoints() * 4 + "%";
     get("reset").textContent = game.daily ? "\u91CD\u5F00\u6311\u6218" : "\u91CD\u5F00\u672C\u5173";
     for (const [i, button] of padButtons.entries()) {
@@ -19229,7 +19287,8 @@ void main(){
     game.spawnClock = 0;
     game.active = true;
     emit({ t: "wave", wave: game.wave, boss: game.endless ? game.wave % 5 === 0 : game.wave === waveLimit() });
-    say("\u7B2C " + game.wave + " \u6CE2\u9EC4\u5DFE\u519B\u6765\u88AD\uFF01");
+    const arrived = waveRoster(game.wave);
+    say("\u7B2C " + game.wave + " \u6CE2\uFF1A" + rosterText(arrived) + "\u3002" + wavePlan(arrived).tip);
     ui2();
   }
   function waveSize(wave) {
@@ -19254,8 +19313,9 @@ void main(){
   function spawn() {
     const kind = enemyKind(game.wave, game.spawning);
     const growth = game.endless ? 1 + (game.wave - 1) * 0.12 : 1 + game.level * 0.22;
-    const leaderScale = campaignMode() && game.level >= 10 && kind === "boss" ? 0.58 : 1;
-    const max = { boss: 900, armor: 115, fast: 42, normal: 65 }[kind] * leaderScale * growth * rules().hp * (game.daily ? game.dailyRule.hp : 1);
+    const leaderScale = campaignMode() && game.level >= 10 && kind === "boss" ? 0.85 : 1;
+    const bossBase = game.endless ? 720 : 440;
+    const max = (kind === "boss" ? bossBase : { armor: 115, fast: 42, normal: 65 }[kind]) * leaderScale * growth * rules().hp * (game.daily ? game.dailyRule.hp : 1);
     game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100 });
   }
   function move(enemy, dt2) {
@@ -19370,7 +19430,8 @@ void main(){
       if (game.spawning > 0 && game.spawnClock <= 0) {
         spawn();
         game.spawning--;
-        game.spawnClock = 0.82 * rules().interval * (campaignMode() && game.level === 7 ? 0.78 : 1);
+        const packed = game.wave <= 2 && game.spawning >= waveSize(game.wave) - 3;
+        game.spawnClock = (packed ? 0.4 : 0.82) * rules().interval * (campaignMode() && game.level === 7 ? 0.78 : 1);
       }
       if (!game.spawning && !game.enemies.length) {
         game.active = false;
@@ -19529,19 +19590,19 @@ void main(){
   };
   get("skill").onclick = () => {
     if (game.skillCooldown > 0 || game.paused || game.ended) return;
+    const targets = skillTargets();
+    if (!targets.length) {
+      say("\u9752\u9F99\u65A9\u5708\u91CC\u6CA1\u6709\u654C\u519B\u3002\u7B49\u4ED6\u4EEC\u8D70\u8FDB\u5173\u7FBD\u8EAB\u8FB9\uFF0C\u51B7\u5374\u8FD8\u5728\u3002");
+      ui2();
+      return;
+    }
     game.skillCooldown = 20 - game.quickSkill;
     game.heroStrike = game.time;
     const [sx, sz] = heroSpots.guan;
     emit({ t: "skill", x: sx, z: sz, radius: 4.5 });
-    let hits = 0;
-    for (const enemy of game.enemies) {
-      if (enemy.hp > 0 && Math.hypot(enemy.pos[0] - sx, enemy.pos[1] - sz) < 4.5) {
-        heroAttack(enemy, 130, "skill");
-        hits++;
-      }
-    }
-    say(hits ? "\u5173\u7FBD\u53D1\u52A8\u9752\u9F99\u65A9\uFF0C\u51FB\u4E2D " + hits + " \u540D\u654C\u519B\uFF01" : "\u5173\u7FBD\u53D1\u52A8\u9752\u9F99\u65A9\uFF01");
-    if (hits) track("skills");
+    for (const enemy of targets) heroAttack(enemy, 130, "skill");
+    say("\u9752\u9F99\u65A9\u51FB\u4E2D " + targets.length + " \u540D\uFF0C\u51B7\u5374 " + Math.ceil(game.skillCooldown) + " \u79D2");
+    track("skills");
     ui2();
   };
   var boons = [
@@ -19694,10 +19755,21 @@ void main(){
       if (!manual && !game.paused && !game.ended) update(dt2);
       field.render(game, manual || game.paused ? 0 : dt2);
       const charge = Math.round((1 - game.skillCooldown / (20 - game.quickSkill)) * 100);
-      if (charge !== skillCharge) {
+      const inRange = game.skillCooldown <= 0 && !game.ended ? skillTargets().length : 0;
+      const label = game.ended ? "\u7ED3\u675F" : game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + " \u79D2" : inRange ? "\u65A9 " + inRange : "\u5F85\u547D";
+      if (charge !== skillCharge || skillButton.dataset.label !== label) {
         skillCharge = charge;
+        skillButton.dataset.label = label;
         skillButton.style.setProperty("--charge", charge + "%");
         skillButton.classList.toggle("ready", charge >= 100 && !game.ended);
+        skillButton.classList.toggle("hot", inRange >= 2);
+        skillButton.querySelector(".fab-label").textContent = label;
+        skillButton.setAttribute("aria-label", inRange ? "\u9752\u9F99\u65A9\uFF0C\u5708\u5185 " + inRange + " \u540D\u654C\u519B" : "\u9752\u9F99\u65A9\uFF0C\u7B49\u654C\u519B\u8D70\u8FDB\u5708\u5185");
+      }
+      for (const [i, button] of padButtons.entries()) {
+        const tower = game.towers.find((t2) => t2.pad === i);
+        if (!tower) continue;
+        button.textContent = i === game.selectedPad && tower.cool > 0.05 ? tower.cool.toFixed(1) : "Lv." + tower.level;
       }
       requestAnimationFrame(frame);
     }

@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.2';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.3';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.2';
 
 const get = id => document.getElementById(id);
@@ -385,6 +385,30 @@ targetOrder.onchange=()=>{
   if(tower && !game.ended) tower.order=targetOrder.value;
 };
 
+function waveRoster(wave) {
+  const counts = {normal:0,fast:0,armor:0,boss:0};
+  for (let remaining=waveSize(wave); remaining>0; remaining--) counts[enemyKind(wave,remaining)]++;
+  return counts;
+}
+const kindNames = {normal:'步卒',fast:'轻骑',armor:'重甲',boss:'首领'};
+function rosterText(counts) {
+  return Object.entries(counts).filter(([,n])=>n).map(([k,n])=>kindNames[k]+' ×'+n).join('　');
+}
+function wavePlan(counts) {
+  if (counts.boss) return {type:'lightning', cost:140, tip:'留青龙斩打首领，连弩台能压血'};
+  if (counts.fast>=counts.armor && counts.fast>=2) return {type:'ice', cost:110, tip:'轻骑会先到，战鼓能截住'};
+  if (counts.armor>=2) return {type:'fire', cost:110, tip:'重甲厚，投石溅射比弓弩划算'};
+  return {type:'arrow', cost:80, tip:'步卒为主，弓弩速射，军饷可留给下一波'};
+}
+function planLine(plan) {
+  const short = game.gold<plan.cost ? '还差 '+(plan.cost-game.gold) : '军饷够';
+  return plan.tip+'（'+plan.cost+'，'+short+'）';
+}
+function skillTargets() {
+  const [sx,sz] = heroSpots.guan;
+  return game.enemies.filter(e=>e.hp>0 && !e.leaked && Math.hypot(e.pos[0]-sx,e.pos[1]-sz)<4.5);
+}
+
 function selectTarget(enemies,x,z,range,order){
   let best=null;
   for(const e of enemies){
@@ -402,10 +426,15 @@ function ui() {
   const next=game.wave+1;
   scouting.hidden=game.active || game.ended;
   if(!scouting.hidden){
-    const counts={normal:0,fast:0,armor:0,boss:0};
-    for(let remaining=waveSize(next);remaining>0;remaining--) counts[enemyKind(next,remaining)]++;
-    const names={normal:'步卒',fast:'轻骑',armor:'重甲',boss:'首领'};
-    scouting.textContent='斥候报信 · 第'+next+'波｜'+Object.entries(counts).filter(([,n])=>n).map(([k,n])=>names[k]+' ×'+n).join('　');
+    const counts=waveRoster(next);
+    const plan=wavePlan(counts);
+    scouting.textContent='斥候报信 · 第'+next+'波｜'+rosterText(counts)+'。'+planLine(plan);
+  }
+  for (const button of selectedTowers) {
+    const type=button.dataset.type;
+    const nextPlan=wavePlan(waveRoster(next));
+    button.classList.toggle('short', game.gold<towers[type].cost && !game.ended);
+    button.classList.toggle('advise', !game.active && !game.ended && game.wave<waveLimit() && type===nextPlan.type);
   }
   supplies.hidden=!supplyAvailable();
   supplyButtons[2].disabled=game.hp>=20;
@@ -422,7 +451,8 @@ function ui() {
   get('pause').textContent = game.paused ? '继续':'暂停';
   get('speed').textContent = '速度 ×'+game.speed;
   get('skill').disabled = game.skillCooldown>0 || game.ended || game.paused;
-  get('skill').querySelector('.fab-label').textContent = game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒':'青龙斩';
+  const skillLabel = game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : (skillTargets().length ? '斩 '+skillTargets().length : '待命');
+  get('skill').querySelector('.fab-label').textContent = skillLabel;
   get('heroGrowth').textContent = '义军声望 '+heroGrowthPoints()+' / 9 星 · 武将伤害 +'+heroGrowthPoints()*4+'%';
   get('reset').textContent=game.daily?'重开挑战':'重开本关';
   for (const [i,button] of padButtons.entries()) {
@@ -473,7 +503,8 @@ function begin() {
   game.spawnClock = 0;
   game.active = true;
   emit({t:'wave',wave:game.wave,boss:game.endless ? game.wave%5===0 : game.wave===waveLimit()});
-  say('第 '+game.wave+' 波黄巾军来袭！');
+  const arrived = waveRoster(game.wave);
+  say('第 '+game.wave+' 波：'+rosterText(arrived)+'。'+wavePlan(arrived).tip);
   ui();
 }
 
@@ -500,8 +531,9 @@ function enemyKind(wave,remaining){
 function spawn() {
   const kind=enemyKind(game.wave,game.spawning);
   const growth = game.endless ? 1+(game.wave-1)*.12 : 1+game.level*.22;
-  const leaderScale=campaignMode() && game.level>=10 && kind==='boss' ? .58 : 1;
-  const max = {boss:900,armor:115,fast:42,normal:65}[kind]*leaderScale*growth*rules().hp*(game.daily?game.dailyRule.hp:1);
+  const leaderScale=campaignMode() && game.level>=10 && kind==='boss' ? .85 : 1;
+  const bossBase = game.endless ? 720 : 440;
+  const max = (kind==='boss' ? bossBase : {armor:115,fast:42,normal:65}[kind])*leaderScale*growth*rules().hp*(game.daily?game.dailyRule.hp:1);
   game.enemies.push({id:game.nextId++,kind,hp:max,max,d:0,pos:[...path[0]],heading:segments[0].heading,slow:0,hitAt:-100});
 }
 
@@ -622,7 +654,8 @@ function update(dt) {
     if (game.spawning>0 && game.spawnClock<=0) {
       spawn();
       game.spawning--;
-      game.spawnClock = .82*rules().interval*(campaignMode()&&game.level===7?.78:1);
+      const packed = game.wave<=2 && game.spawning>=waveSize(game.wave)-3;
+      game.spawnClock = (packed?.4:.82)*rules().interval*(campaignMode()&&game.level===7?.78:1);
     }
     if (!game.spawning && !game.enemies.length) {
       game.active = false;
@@ -755,19 +788,19 @@ get('speed').onclick = ()=>{
 };
 get('skill').onclick = ()=>{
   if (game.skillCooldown>0 || game.paused || game.ended) return;
+  const targets = skillTargets();
+  if (!targets.length) {
+    say('青龙斩圈里没有敌军。等他们走进关羽身边，冷却还在。');
+    ui();
+    return;
+  }
   game.skillCooldown = 20-game.quickSkill;
   game.heroStrike = game.time;
   const [sx,sz] = heroSpots.guan;
   emit({t:'skill',x:sx,z:sz,radius:4.5});
-  let hits = 0;
-  for (const enemy of game.enemies) {
-    if (enemy.hp>0 && Math.hypot(enemy.pos[0]-sx,enemy.pos[1]-sz)<4.5) {
-      heroAttack(enemy,130,'skill');
-      hits++;
-    }
-  }
-  say(hits?'关羽发动青龙斩，击中 '+hits+' 名敌军！':'关羽发动青龙斩！');
-  if (hits) track('skills');
+  for (const enemy of targets) heroAttack(enemy,130,'skill');
+  say('青龙斩击中 '+targets.length+' 名，冷却 '+Math.ceil(game.skillCooldown)+' 秒');
+  track('skills');
   ui();
 };
 
@@ -909,10 +942,21 @@ async function main() {
     if (!manual && !game.paused && !game.ended) update(dt);
     field.render(game,manual || game.paused ? 0:dt);
     const charge = Math.round((1-game.skillCooldown/(20-game.quickSkill))*100);
-    if (charge!==skillCharge) {
+    const inRange = game.skillCooldown<=0 && !game.ended ? skillTargets().length : 0;
+    const label = game.ended ? '结束' : game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : inRange ? '斩 '+inRange : '待命';
+    if (charge!==skillCharge || skillButton.dataset.label!==label) {
       skillCharge = charge;
+      skillButton.dataset.label = label;
       skillButton.style.setProperty('--charge',charge+'%');
       skillButton.classList.toggle('ready',charge>=100 && !game.ended);
+      skillButton.classList.toggle('hot',inRange>=2);
+      skillButton.querySelector('.fab-label').textContent = label;
+      skillButton.setAttribute('aria-label', inRange ? '青龙斩，圈内 '+inRange+' 名敌军' : '青龙斩，等敌军走进圈内');
+    }
+    for (const [i,button] of padButtons.entries()) {
+      const tower = game.towers.find(t=>t.pad===i);
+      if (!tower) continue;
+      button.textContent = i===game.selectedPad && tower.cool>0.05 ? tower.cool.toFixed(1) : 'Lv.'+tower.level;
     }
     requestAnimationFrame(frame);
   }

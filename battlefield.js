@@ -146,6 +146,15 @@ export class Battlefield {
     this.buildMap();
     this.buildOverlays();
     this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind,[x,z]])=>[kind,this.addFigure(kind,x,z,.07)]));
+    const rangeMat = (color, opacity) => new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
+    this.towerRange = new T.Mesh(new T.RingGeometry(.94,1,48), rangeMat(0xffe08a,.7));
+    this.skillRange = new T.Mesh(new T.RingGeometry(.97,1,64), rangeMat(0x7dffc0,.55));
+    for (const ring of [this.towerRange,this.skillRange]) {
+      ring.rotation.x = -Math.PI/2;
+      ring.position.y = .08;
+      ring.visible = false;
+      this.world.add(ring);
+    }
     this.auras = Object.entries(this.heroes).map(([kind,hero])=>{
       const ring = new T.Mesh(new T.RingGeometry(.42,.56,40),new T.MeshBasicMaterial({color:heroAura[kind],transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
       ring.rotation.x = -Math.PI/2;
@@ -715,6 +724,23 @@ export class Battlefield {
       }
     }
 
+    const chosen = game.towers?.find(t=>t.pad===game.selectedPad);
+    const showRange = game.selectedPad>=0 && !game.ended;
+    this.towerRange.visible = showRange;
+    if (showRange) {
+      const type = chosen?.type || game.selected || 'arrow';
+      const [x,z] = pads[game.selectedPad];
+      this.towerRange.position.x = x;
+      this.towerRange.position.z = z;
+      this.towerRange.scale.setScalar(towerRange[type] || 2.7);
+    }
+    const skillReady = game.skillCooldown<=0 && !game.ended && !game.paused;
+    this.skillRange.visible = skillReady;
+    if (skillReady) {
+      this.skillRange.position.x = heroSpots.guan[0];
+      this.skillRange.position.z = heroSpots.guan[1];
+      this.skillRange.scale.setScalar(4.5);
+    }
     pads.forEach(([x,z],i) => {
       const [px,py] = this.project(x,.15,z);
       const button = this.buttons[i];
