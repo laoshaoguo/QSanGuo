@@ -918,6 +918,25 @@ dialog p {
   min-height: 44px;
 }
 
+#rewardDialog {
+  width: min(92vw, 420px);
+}
+#rewardDialog .reward-actions {
+  grid-template-columns: 1fr;
+}
+#rewardDialog .reward-actions > :first-child {
+  grid-column: auto;
+}
+#rewardAd {
+  min-height: 52px;
+  font-size: 18px;
+  font-weight: 900;
+}
+#rewardShare,
+#rewardDialog .reward-actions button {
+  min-height: 44px;
+}
+
 /* Leaderboard */
 .rankTabs {
   display: grid;
@@ -20124,7 +20143,7 @@ void main(){
   supplies.append(supplyTitle);
   var supplyOptions = [
     ["\u7CAE\u8F66\u5230\u8D26", "\u519B\u9977 +80", () => {
-      game.gold += 80;
+      gainGold(80);
     }],
     ["\u64C2\u9F13\u52A9\u6218", "\u4E0B\u4E00\u6CE2\u519B\u68B0\u4F24\u5BB3 +30%", () => {
       game.volley = 1.3;
@@ -20301,8 +20320,12 @@ void main(){
       pendingBoon: false,
       towerDamage: 1,
       quickSkill: 0,
-      fx: []
+      fx: [],
+      earned: 0,
+      revived: false,
+      goldDoubled: false
     });
+    document.getElementById("rewardDialog")?.close();
     if (campaignMode() && game.level >= 9) game.gold += 100;
     game.gold += (liu.level - 1) * 5 + liu.gear * 10 + liu.skill * 15;
     say(game.daily ? "\u5E03\u7F6E\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218" : "\u9009\u519B\u68B0\uFF0C\u518D\u70B9\u5730\u57FA\u5E03\u9632");
@@ -20411,7 +20434,7 @@ void main(){
     if (enemy.hp === 0) {
       game.kills = (game.kills || 0) + 1;
       track("kills");
-      game.gold += enemy.kind === "boss" ? 180 : 12;
+      gainGold(enemy.kind === "boss" ? 180 : 12);
       game.fallen.push({ ...enemy, expires: game.time + 1.05 });
     }
   }
@@ -20443,6 +20466,7 @@ void main(){
       audio.defeat();
       say("\u{1F494} \u57CE\u5BE8\u5931\u5B88\uFF0C\u70B9\u51FB\u91CD\u5F00\u672C\u5173\u518D\u6311\u6218");
       ui2();
+      if (!game.revived) openReward("revive");
       return;
     }
     for (const tower of game.towers) {
@@ -20528,6 +20552,7 @@ void main(){
               say(base + " \xB7 " + status);
               if (get("leaderboardDialog").open) drawLeaderboard("daily");
             }).catch(() => say(base + "\uFF1B\u8054\u7F51\u63D0\u4EA4\u5931\u8D25\uFF0C\u94DC\u94B1\u5DF2\u5728\u672C\u673A\u5165\u8D26"));
+            openReward("win", points + " \u5206");
           } else {
             track("clears");
             game.stars[game.level] = Math.max(game.stars[game.level], score);
@@ -20546,6 +20571,7 @@ void main(){
               submitCampaignProgress(game.level, game.stars, game.hp, game.kills, seconds).then(() => status("\u5DF2\u66F4\u65B0\u8054\u7F51\u603B\u699C")).catch(() => status("\u8054\u7F51\u6392\u540D\u63D0\u4EA4\u5931\u8D25"));
             }
             refreshLevels();
+            openReward("win", "\u2605".repeat(score) + "\u2606".repeat(3 - score));
           }
         } else {
           emit({ t: "clear" });
@@ -20722,7 +20748,7 @@ void main(){
       game.quickSkill = Math.min(10, game.quickSkill + 2);
     }],
     ["\u83B7\u5F97 180 \u519B\u9977", () => {
-      game.gold += 180;
+      gainGold(180);
     }]
   ];
   var boonDialog = document.createElement("dialog");
@@ -20731,6 +20757,104 @@ void main(){
   boonDialog.setAttribute("aria-label", "\u9009\u62E9\u5B88\u57CE\u5F3A\u5316");
   boonDialog.addEventListener("cancel", (event) => event.preventDefault());
   document.body.append(boonDialog);
+  function gainGold(amount) {
+    game.gold += amount;
+    game.earned = (game.earned || 0) + amount;
+  }
+  function stageLabel() {
+    if (game.daily) return "\u6BCF\u65E5\u6311\u6218 \xB7 " + (game.dailyRule?.name || "\u4ECA\u65E5");
+    return "\u7B2C" + (game.level + 1) + "\u5173 \xB7 " + levels[game.level];
+  }
+  var rewardDialog = document.createElement("dialog");
+  rewardDialog.id = "rewardDialog";
+  rewardDialog.setAttribute("aria-labelledby", "rewardTitle");
+  document.body.append(rewardDialog);
+  function grantRevive() {
+    if (game.revived || !game.ended) return;
+    game.revived = true;
+    game.ended = false;
+    game.active = false;
+    game.paused = false;
+    game.hp = 8;
+    game.spawning = 0;
+    game.enemies = [];
+    game.wave = Math.max(0, game.wave - 1);
+    rewardDialog.close();
+    say("\u770B\u5B8C\u5E7F\u544A\uFF0C\u8010\u4E45\u56DE\u5230 8\u3002\u518D\u5B88\u8FD9\u4E00\u6CE2\u3002");
+    ui2();
+  }
+  function grantDouble() {
+    if (game.goldDoubled || !(game.earned > 0)) return;
+    const bonus = game.earned;
+    game.gold += bonus;
+    game.goldDoubled = true;
+    const ad2 = rewardDialog.querySelector("#rewardAd");
+    if (ad2) {
+      ad2.disabled = true;
+      ad2.textContent = "\u5DF2\u9886\u53D6\u7FFB\u500D\u519B\u9977";
+    }
+    say("\u770B\u5B8C\u5E7F\u544A\uFF0C\u672C\u5173\u519B\u9977\u7FFB\u500D\uFF0C\u989D\u5916\u5165\u8D26 " + bonus + "\u3002");
+    ui2();
+  }
+  async function shareResult(detail) {
+    const text = `\u840C\u5C06\u5B88\u4E09\u56FD \xB7 ${stageLabel()} ${detail}`.replace(/\s+/g, " ").trim();
+    const shareBtn = rewardDialog.querySelector("#rewardShare");
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "\u840C\u5C06\u5B88\u4E09\u56FD", text });
+        if (shareBtn) shareBtn.textContent = "\u5DF2\u5206\u4EAB";
+        return;
+      }
+    } catch (error) {
+      if (error && error.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      if (shareBtn) shareBtn.textContent = "\u5DF2\u590D\u5236\u6218\u679C";
+      say("\u6218\u679C\u5DF2\u590D\u5236\uFF0C\u53EF\u4EE5\u7C98\u8D34\u5206\u4EAB\u3002");
+    } catch {
+      say(text);
+    }
+  }
+  function openReward(mode, detail = "") {
+    rewardDialog.replaceChildren();
+    const title = document.createElement("h2");
+    title.id = "rewardTitle";
+    const body = document.createElement("p");
+    const actions = document.createElement("div");
+    actions.className = "dialog-actions reward-actions";
+    const ad2 = document.createElement("button");
+    ad2.id = "rewardAd";
+    ad2.type = "button";
+    ad2.className = "btn-primary";
+    if (mode === "revive") {
+      title.textContent = "\u57CE\u5BE8\u5931\u5B88";
+      body.textContent = "\u770B\u4E00\u6B21\u5E7F\u544A\uFF0C\u53EF\u4EE5\u590D\u6D3B\u4E00\u6B21\uFF1A\u8010\u4E45\u56DE\u5230 8\uFF0C\u8FD9\u4E00\u6CE2\u91CD\u65B0\u518D\u5B88\u3002\u6BCF\u5173\u53EA\u80FD\u590D\u6D3B\u4E00\u6B21\u3002";
+      ad2.textContent = "\u770B\u5E7F\u544A \xB7 \u590D\u6D3B\u4E00\u6B21";
+      ad2.onclick = grantRevive;
+    } else {
+      const bonus = game.earned || 0;
+      title.textContent = "\u5B88\u57CE\u6210\u529F";
+      body.textContent = stageLabel() + " " + detail + "\u3002\u672C\u5173\u51FB\u6740\u4E0E\u8865\u7ED9\u5165\u8D26 " + bonus + " \u519B\u9977\uFF0C\u770B\u4E00\u6B21\u5E7F\u544A\u518D\u9886\u4E00\u4EFD\u3002" + (game.daily ? "\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" : "");
+      ad2.textContent = bonus > 0 && !game.goldDoubled ? "\u770B\u5E7F\u544A \xB7 \u519B\u9977\u7FFB\u500D +" + bonus : "\u770B\u5E7F\u544A \xB7 \u5DF2\u9886\u53D6";
+      ad2.disabled = !(bonus > 0) || game.goldDoubled;
+      ad2.onclick = grantDouble;
+      const share = document.createElement("button");
+      share.id = "rewardShare";
+      share.type = "button";
+      share.textContent = "\u5206\u4EAB\u6218\u679C";
+      share.onclick = () => shareResult(detail);
+      actions.append(share);
+    }
+    const dismiss = document.createElement("button");
+    dismiss.type = "button";
+    dismiss.textContent = mode === "revive" ? "\u5148\u4E0D\u590D\u6D3B" : "\u5148\u4E0D\u4E86";
+    dismiss.onclick = () => rewardDialog.close();
+    actions.prepend(ad2);
+    actions.append(dismiss);
+    rewardDialog.append(title, body, actions);
+    if (!rewardDialog.open) rewardDialog.showModal();
+  }
   function offerBoon() {
     game.pendingBoon = true;
     const first = Math.floor(Math.random() * boons.length);

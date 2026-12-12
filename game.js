@@ -374,7 +374,7 @@ const supplyTitle = document.createElement('strong');
 supplyTitle.textContent = '🎁 战地补给 · 备战三选一';
 supplies.append(supplyTitle);
 const supplyOptions = [
-  ['粮车到账', '军饷 +80', ()=>{game.gold+=80;}],
+  ['粮车到账', '军饷 +80', ()=>{gainGold(80);}],
   ['擂鼓助战', '下一波军械伤害 +30%', ()=>{game.volley=1.3;}],
   ['抢修城门', '恢复 4 耐久', ()=>{game.hp=Math.min(20,game.hp+4);}]
 ];
@@ -522,7 +522,8 @@ function reset() {
   const liu = game.heroTraining[0];
   Object.assign(game,{towers:[],enemies:[],fallen:[],shots:[],selectedPad:-1,gold:game.daily&&game.dailyRule?game.dailyRule.gold:400,hp:game.daily&&game.dailyRule?game.dailyRule.durability:20,wave:0,spawning:0,kills:0,dailyStartedAt:null,
     spawnClock:0,active:false,ended:false,paused:false,speed:1,skillCooldown:0,focusCooldown:0,focusUntil:0,focusId:null,heroCooldown:0,roarCooldown:0,heroStrike:-100,heroTarget:null,
-    volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0,fx:[]});
+    volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0,fx:[],earned:0,revived:false,goldDoubled:false});
+  document.getElementById('rewardDialog')?.close();
   if(campaignMode() && game.level>=9) game.gold+=100;
   game.gold += (liu.level-1)*5 + liu.gear*10 + liu.skill*15;
   say(game.daily?'布置军械，迎战今日挑战':'选军械，再点地基布防');
@@ -638,7 +639,7 @@ function damage(enemy,amount,src='tower') {
   if (enemy.hp===0) {
     game.kills=(game.kills||0)+1;
     track('kills');
-    game.gold += enemy.kind==='boss' ? 180:12;
+    gainGold(enemy.kind==='boss' ? 180:12);
     game.fallen.push({...enemy,expires:game.time+1.05});
   }
 }
@@ -673,6 +674,7 @@ function update(dt) {
     audio.defeat();
     say('💔 城寨失守，点击重开本关再挑战');
     ui();
+    if (!game.revived) openReward('revive');
     return;
   }
   for (const tower of game.towers) {
@@ -755,6 +757,7 @@ function update(dt) {
             say(base+' · '+status);
             if (get('leaderboardDialog').open) drawLeaderboard('daily');
           }).catch(()=>say(base+'；联网提交失败，铜钱已在本机入账'));
+          openReward('win', points+' 分');
         } else {
           track('clears');
           game.stars[game.level] = Math.max(game.stars[game.level],score);
@@ -769,6 +772,7 @@ function update(dt) {
               .then(()=>status('已更新联网总榜')).catch(()=>status('联网排名提交失败'));
           }
           refreshLevels();
+          openReward('win', '★'.repeat(score)+'☆'.repeat(3-score));
         }
       } else { emit({t:'clear'}); say('第 '+game.wave+' 波守住了！可升级军械，再迎战'); }
     }
@@ -920,7 +924,7 @@ const boons = [
   ['军械伤害 +15%', ()=>{game.towerDamage*=1.15;}],
   ['城寨恢复 5 耐久', ()=>{game.hp=Math.min(20,game.hp+5);}],
   ['青龙斩冷却缩短 2 秒', ()=>{game.quickSkill=Math.min(10,game.quickSkill+2);}],
-  ['获得 180 军饷', ()=>{game.gold+=180;}]
+  ['获得 180 军饷', ()=>{gainGold(180);}]
 ];
 const boonDialog = document.createElement('dialog');
 boonDialog.id = 'boonDialog';
@@ -928,6 +932,105 @@ boonDialog.className = 'panel';
 boonDialog.setAttribute('aria-label','选择守城强化');
 boonDialog.addEventListener('cancel',event=>event.preventDefault());
 document.body.append(boonDialog);
+
+function gainGold(amount) {
+  game.gold += amount;
+  game.earned = (game.earned||0) + amount;
+}
+function stageLabel() {
+  if (game.daily) return '每日挑战 · '+(game.dailyRule?.name||'今日');
+  return '第'+(game.level+1)+'关 · '+levels[game.level];
+}
+const rewardDialog = document.createElement('dialog');
+rewardDialog.id = 'rewardDialog';
+rewardDialog.setAttribute('aria-labelledby','rewardTitle');
+document.body.append(rewardDialog);
+function grantRevive() {
+  if (game.revived || !game.ended) return;
+  game.revived = true;
+  game.ended = false;
+  game.active = false;
+  game.paused = false;
+  game.hp = 8;
+  game.spawning = 0;
+  game.enemies = [];
+  game.wave = Math.max(0, game.wave-1);
+  rewardDialog.close();
+  say('看完广告，耐久回到 8。再守这一波。');
+  ui();
+}
+function grantDouble() {
+  if (game.goldDoubled || !(game.earned>0)) return;
+  const bonus = game.earned;
+  game.gold += bonus;
+  game.goldDoubled = true;
+  const ad = rewardDialog.querySelector('#rewardAd');
+  if (ad) {
+    ad.disabled = true;
+    ad.textContent = '已领取翻倍军饷';
+  }
+  say('看完广告，本关军饷翻倍，额外入账 '+bonus+'。');
+  ui();
+}
+async function shareResult(detail) {
+  const text = `萌将守三国 · ${stageLabel()} ${detail}`.replace(/\s+/g,' ').trim();
+  const shareBtn = rewardDialog.querySelector('#rewardShare');
+  try {
+    if (navigator.share) {
+      await navigator.share({title:'萌将守三国', text});
+      if (shareBtn) shareBtn.textContent = '已分享';
+      return;
+    }
+  } catch (error) {
+    if (error && error.name === 'AbortError') return;
+  }
+  try {
+    await navigator.clipboard.writeText(text);
+    if (shareBtn) shareBtn.textContent = '已复制战果';
+    say('战果已复制，可以粘贴分享。');
+  } catch {
+    say(text);
+  }
+}
+function openReward(mode, detail='') {
+  rewardDialog.replaceChildren();
+  const title = document.createElement('h2');
+  title.id = 'rewardTitle';
+  const body = document.createElement('p');
+  const actions = document.createElement('div');
+  actions.className = 'dialog-actions reward-actions';
+  const ad = document.createElement('button');
+  ad.id = 'rewardAd';
+  ad.type = 'button';
+  ad.className = 'btn-primary';
+  if (mode === 'revive') {
+    title.textContent = '城寨失守';
+    body.textContent = '看一次广告，可以复活一次：耐久回到 8，这一波重新再守。每关只能复活一次。';
+    ad.textContent = '看广告 · 复活一次';
+    ad.onclick = grantRevive;
+  } else {
+    const bonus = game.earned||0;
+    title.textContent = '守城成功';
+    body.textContent = stageLabel()+' '+detail+'。本关击杀与补给入账 '+bonus+' 军饷，看一次广告再领一份。'+(game.daily?'每日挑战的 180 铜钱仍照常入账。':'');
+    ad.textContent = bonus>0 && !game.goldDoubled ? '看广告 · 军饷翻倍 +'+bonus : '看广告 · 已领取';
+    ad.disabled = !(bonus>0) || game.goldDoubled;
+    ad.onclick = grantDouble;
+    const share = document.createElement('button');
+    share.id = 'rewardShare';
+    share.type = 'button';
+    share.textContent = '分享战果';
+    share.onclick = ()=>shareResult(detail);
+    actions.append(share);
+  }
+  const dismiss = document.createElement('button');
+  dismiss.type = 'button';
+  dismiss.textContent = mode==='revive' ? '先不复活' : '先不了';
+  dismiss.onclick = ()=>rewardDialog.close();
+  actions.prepend(ad);
+  actions.append(dismiss);
+  rewardDialog.append(title, body, actions);
+  if (!rewardDialog.open) rewardDialog.showModal();
+}
 function offerBoon() {
   game.pendingBoon = true;
   const first = Math.floor(Math.random()*boons.length);

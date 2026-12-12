@@ -909,6 +909,25 @@ dialog p {
   min-height: 44px;
 }
 
+#rewardDialog {
+  width: min(92vw, 420px);
+}
+#rewardDialog .reward-actions {
+  grid-template-columns: 1fr;
+}
+#rewardDialog .reward-actions > :first-child {
+  grid-column: auto;
+}
+#rewardAd {
+  min-height: 52px;
+  font-size: 18px;
+  font-weight: 900;
+}
+#rewardShare,
+#rewardDialog .reward-actions button {
+  min-height: 44px;
+}
+
 /* Leaderboard */
 .rankTabs {
   display: grid;
