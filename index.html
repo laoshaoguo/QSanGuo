@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173a2f">
   <title>萌将守三国 V9.0 · Q版重制</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb4c4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./presentation.css?v=9.6">
+  <link rel="stylesheet" href="./presentation.css?v=9.8">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -208,8 +208,8 @@
     </div>
     <div class="header-actions">
       <button id="muteBtn" type="button" aria-pressed="false" aria-label="关闭声音">声</button>
-      <button id="homeBtn" type="button">🏠 首页</button>
-      <button id="reset" type="button">↺ 重开本关</button>
+      <button id="homeBtn" type="button" aria-label="首页">首页</button>
+      <button id="reset" type="button" aria-label="重开本关">重开</button>
     </div>
   </header>
 
@@ -226,13 +226,17 @@
         <span class="unit-label" id="unit-liu">刘备</span>
         <span class="unit-label" id="unit-guan">关羽</span>
         <span class="unit-label" id="unit-zhang">张飞</span>
-        <div id="message" role="status">选军械，再点地基布防</div>
-        <button id="order" type="button" class="skill-fab order-fab" aria-label="刘备集火令"><span class="fab-icon" aria-hidden="true">🚩</span><span class="fab-label">集火</span></button>
-        <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
         <div id="load" role="status">
           <div class="loader-ring" aria-hidden="true"></div>
           <span>正在载入城寨、军械与角色动作…</span>
           <button id="retry" type="button" hidden>重新载入</button>
+        </div>
+      </div>
+      <div id="combatBar">
+        <div id="message" role="status">选军械，再点地基布防</div>
+        <div class="fab-stack">
+          <button id="order" type="button" class="skill-fab order-fab" aria-label="刘备集火令"><span class="fab-icon" aria-hidden="true">🚩</span><span class="fab-label">集火</span></button>
+          <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
         </div>
       </div>
     </div>
