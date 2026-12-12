@@ -1259,28 +1259,44 @@ dialog p {
   margin-bottom: 4px;
 }
 
+/* Five glyphs of 站酷快乐体, SIL OFL. See licenses/ZCOOL-KuaiLe-OFL.txt and assets/fonts/. */
+@font-face {
+  font-family: "QTitle";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+4E09, U+56FD, U+5B88, U+5C06, U+840C;
+  src: url("data:font/woff2;base64,d09GMgABAAAAAASMAAwAAAAAB7gAAAQ9AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHB4GYABcEQgKhiCFGgsQAAE2AiQDHAQgBYQgByAbUQbIxODrrK/ufoGH6IGx8kOgETNLZAXd9oO8WccFM3FN/gf6B0x6sVeKqCWNkiKCdLPhrIL+nmY2YB7oVGAbO1Wt3QEJgBFJwhGpc/JMCj0IODcU8h+AKAek/dAA8k7ZzviYIe4jeVEuVYCyil6CGiEkdDomdeANqJvNykRoO6AcwHGQlYqQIb+ia2pOlUcxyEZBEZEoEExNYoUeMrRQZxv4Y9d2t3azeT+TuBj649a9G5rLqy89WX1/3nEiS5BCIdg0nQ9YlTiqfg5Ia3tohLIaKHaGQHtgWcFPI4ToSZzVRiLMNhIVrtcT0mNWLFSYc2XBFEot3CfG6GgP89PVbAVr9nYE5rkbl3kCvl4quGBT2CgXgnIhKA8wSgXzdfRwwXrmUS5GGR2zz+SCiW7RJRhldFQwOsAFF0xU+CkXrNDCaO6gUaFcSFwwyTTECikX3M97xkCslxdG0invHkewQsEo5RU0mWWJlp5Zjlb8t9I55a7s3mZnh5hnb3QxylXGqZ8JYReUPQ7u37///RvBIPmeBIOvBkkweO4cCQaxy0E8i9KJp+HIPVXjvZ+y87Oy80XEXXa+CMGqBxkffvFdFCI////4K+rQNKNtImpy+CmfkjriiM8OzpPdEZGK+zVt2InDOuK5rNcv+MNEPPpE4n3LoF+wWafxonH6CzW2rLk0p2pRhlUTe9ltsY7OUcOYK2LmEX39zd8aYp03C7VP3rHI7ndMygavoqxfLUvesWpHcucnjmQ815pLT063V5fO2c061P4sVPC5JZu+nVfSV53f1rRN/FPllXv3zqp+6tHhc5sapvbMP+G9nRT19Ln9k3MXLKoNP7YshngmYkxjbpN58Uqd1nPMMOcyzZlzCdaMiXd1iucVnXGG22Jmj4xJ8+zJtpNa2fOaLtnuSM76VM9rnm/TuT5KM5nj3y59OjfauSct47bJ9qZHl8TVhKr/Yo9c+CMiPePSx39sO2HUuE8Zpv1pNH/7oX5dGnEsITpvQrtxSz/RbQTwdrLv/vF2Nb/3hs/WeFuvKH+hhK83JzjCt79f+PHp0IehQRKjHACg/U64Efz31Eemhj4MPUtiMG516mQ7xpXjaJKN4hC0Bniw4mE6HEI4sqH5YvjvL6NHf+wQA+VfkqATEuLwFyHDim9o5BtxFgRBLpYRGiTATWiRjWrFKsQBBrEESzCBxahHCUoQQLEP4+hH7ziWYBRD6Cl9thh9KEYAizAAJzowB3MwEzOwFF0YQmcfijAffRiAMirCi8DLi7AYQ/N8q6IcxShFKcrGbqoilTrWW2kQyw5MQke88MpTcnOtpnWctnYlFmEIAzfB7pFla2uhgmJwR3Pu9dxcLEIAw+hDzziljc0uweAdbV8MFbm3qwywbOu5pehGMXoQwFjNaAABDGAUffdeXowSrKLGAEZRhJFVWV3L+1Mz8q7QaZTDAgAA") format("woff2");
+}
+
 .home-title {
-  margin: 0;
-  font-family: "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif;
-  font-size: clamp(34px, 9vw, 46px);
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1.15;
-  color: #b34a05;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: clamp(6px, 2vw, 10px);
+  margin: 8px 0 2px;
+  font-family: "QTitle", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Heiti SC", sans-serif;
+  font-size: clamp(34px, 10.4vw, 48px);
+  font-weight: 400;
+  font-synthesis: none;
+  line-height: 1;
+  letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
   text-rendering: geometricPrecision;
-  /* Hard 1px outline + solid drop for crisp edges (avoids soft multi-blur shadows). */
-  text-shadow:
-    -1px 0 0 #fff8e4,
-     1px 0 0 #fff8e4,
-     0 -1px 0 #fff8e4,
-     0 1px 0 #fff8e4,
-    -1px -1px 0 #fff8e4,
-     1px -1px 0 #fff8e4,
-    -1px 1px 0 #fff8e4,
-     1px 1px 0 #fff8e4,
-     0 3px 0 #5c2408;
+}
+
+.home-title span {
+  display: grid;
+  place-items: center;
+  min-width: 1.15em;
+  padding: 0.08em 0.06em 0.12em;
+  border-radius: 12px;
+  color: #c2410c;
+  background: linear-gradient(180deg, #fffef8 0%, #ffe3b0 100%);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 0 #e09a3a;
+  text-shadow: none;
 }
 
 .home-progress-line {
@@ -2597,7 +2613,7 @@ dialog p {
     <div class="home-stage-card">
       <div class="home-title-wrap">
         <span class="q-ribbon">🌸 Q萌三国 · 三维沙盘塔防 🌸</span>
-        <h1 class="home-title">萌将守三国</h1>
+        <h1 class="home-title"><span>萌</span><span>将</span><span>守</span><span>三</span><span>国</span></h1>
         <p class="home-progress-line">当前关卡：<strong id="homeProgress">第 1 关 · 桃园起兵</strong></p>
       </div>
 
