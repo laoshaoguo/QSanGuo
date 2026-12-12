@@ -656,8 +656,9 @@ export class Battlefield {
 
     camera.aspect = width/height;
     this.punch = Math.max(0,(this.punch||0)-dt*2.2);
-    const distance = Math.max(12.4,15.8/camera.aspect)*this.zoom*(1-this.punch*this.punch*.06);
-    camera.position.set(Math.sin(this.angle)*distance,distance*.86,Math.cos(this.angle)*distance).add(this.fx.shakeOffset);
+    const portrait = camera.aspect < 1;
+    const distance = Math.max(portrait ? 12.6 : 12.4,(portrait ? 14.4 : 15.8)/camera.aspect)*this.zoom*(1-this.punch*this.punch*.06);
+    camera.position.set(Math.sin(this.angle)*distance,distance*(portrait ? .8 : .86),Math.cos(this.angle)*distance).add(this.fx.shakeOffset);
     camera.lookAt(.1+this.fx.shakeOffset.x*.5,.21,this.fx.shakeOffset.z*.5);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();

@@ -3033,3 +3033,115 @@ dialog p {
   }
   #gl { height: 100%; min-height: 0; }
 }
+
+/* Portrait dock: one cream board under the field, not a stack of dark panels. */
+@media (max-width: 780px) {
+  #app {
+    gap: 4px;
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    background:
+      radial-gradient(ellipse 80% 40% at 50% 0%, rgba(255, 214, 140, 0.16), transparent 60%),
+      linear-gradient(180deg, #16352c 0%, #10241e 100%);
+  }
+  #layout {
+    gap: 4px 0;
+  }
+  #scene {
+    border-width: 3px;
+    box-shadow: 0 3px 0 #a86a28, 0 10px 22px rgba(0, 0, 0, 0.28);
+  }
+  #sidebar,
+  #combatBar {
+    background: linear-gradient(180deg, #fff8ea 0%, #f6e7c4 100%);
+    border: 2px solid #f0d7a0;
+    box-shadow: none;
+  }
+  #sidebar {
+    gap: 4px;
+    padding: 6px 6px 4px;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+    margin-bottom: -4px;
+  }
+  #combatBar {
+    gap: 6px;
+    padding: 2px 6px 6px;
+    margin: 0;
+    border-radius: 0 0 16px 16px;
+    border-top: none;
+    align-items: center;
+  }
+  .towers { gap: 4px; }
+  .towers button {
+    min-height: 46px;
+    padding: 3px 2px 2px;
+    border-radius: 12px;
+    border: 2px solid #ead7a6;
+    background: #fffdf6;
+    color: #4a3014;
+    box-shadow: 0 2px 0 #e4c98a;
+  }
+  .towers button .tower-name { color: #4a3014; }
+  .towers button .tower-meta { color: #8a5a22; }
+  .towers button .tower-meta b { color: #b3261e; }
+  .towers button.selected {
+    color: #3d2513;
+    background: linear-gradient(180deg, #fff3c4 0%, #ffd56a 100%);
+    border-color: #fff;
+    box-shadow: 0 2px 0 #c8892a, 0 0 0 2px #f0b429;
+  }
+  #targetOrder {
+    min-height: 44px;
+    margin: 0;
+    border-radius: 12px;
+    border: 2px solid #ead7a6;
+    background: #fffdf6;
+    color: #4a3014;
+    box-shadow: 0 2px 0 #e4c98a;
+  }
+  #scouting:not([hidden]) {
+    margin: 0;
+    max-height: 34px;
+    -webkit-line-clamp: 1;
+    padding: 5px 8px;
+    border-radius: 10px;
+    background: #fff4d2;
+    border: none;
+    color: #6a4214;
+  }
+  #actions { gap: 4px; }
+  #actions button,
+  #actions button:first-child,
+  #actions #start {
+    min-height: 44px;
+  }
+  #upgrade,
+  #speed,
+  #pause {
+    color: #3d2513;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 2px;
+    border-radius: 12px;
+    border: 2px solid #ead7a6;
+    background: #fffdf6;
+    box-shadow: 0 2px 0 #e4c98a;
+  }
+  #start {
+    font-size: 13px;
+    border-radius: 12px;
+  }
+  #message {
+    min-height: 0;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    box-shadow: none;
+    color: #5c3a16;
+    font-size: 12px;
+  }
+  .skill-fab { width: 58px; height: 58px; }
+  .order-fab { width: 52px; height: 52px; }
+  .fab-stack { gap: 6px; }
+}
