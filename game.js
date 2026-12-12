@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=18';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=19';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 import { createAudio } from './audio.js?v=1';
 
