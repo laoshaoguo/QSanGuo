@@ -86,16 +86,15 @@ const headgear = {
     bake(sphere(.275,14,8,0,Math.PI*2,0,1.4), 0x258a52, [0,.22,0], [-.55,0,0]),
     bake(sphere(.05,8,6), 0xffe07a, [0,.43,.17]),
     bake(sphere(.045,8,6), 0x258a52, [0,.25,-.27]),
-    bake(cone(.11,.36,8), p.hair, [0,-.07,.17], [Math.PI+.25,0,0]),
-    ...[-1,1].map(s=>bake(cone(.025,.12,5), p.hair, [s*.06,.09,.235], [0,0,s*1.9])),
+    bake(cone(.09,.3,8), p.hair, [0,-.02,.18], [2.85,0,0]),
+    ...[-1,1].map(s=>bake(cone(.02,.08,5), p.hair, [s*.045,.1,.22], [2.4,0,s*.35])),
   ],
   zhang: p => [
     hairCap(p,-.45,.268,1.45),
     bake(sphere(.07,8,6), p.hair, [0,.48,-.05]),
     bake(torus(.255,.022,5,16), p.trim, [0,.31,-.01], [Math.PI/2+.25,0,0]),
-    bake(sphere(.15,10,8), p.hair, [0,.06,.13], [0,0,0], [1.2,.8,.7]),
-    ...[-2,-1,0,1,2].map(i=>bake(cone(.045,.17,5), p.hair, [i*.055,.03-Math.abs(i)*.012,.2-Math.abs(i)*.02], [Math.PI+.5,0,i*.32])),
-    ...[-1,1].map(s=>bake(cone(.04,.13,5), p.hair, [s*.17,.09,.12], [0,0,s*2.4])),
+    bake(sphere(.12,10,8), p.hair, [0,.03,.16], [0,0,0], [1.1,.72,.6]),
+    ...[-1,0,1].map(i=>bake(cone(.035,.1,5), p.hair, [i*.04,-.01,.2], [2.65,0,i*.18])),
   ],
   normal: p => [
     hairCap(p),
@@ -121,8 +120,8 @@ const headgear = {
     bake(cyl(.12,.16,.24,10), 0xffd84a, [0,.5,-.02]),
     bake(box(.3,.05,.16), 0xffd84a, [0,.62,-.02]),
     bake(sphere(.04,8,6), 0xe24b3b, [0,.5,.13]),
-    bake(cone(.12,.42,8), p.hair, [0,-.1,.16], [Math.PI+.25,0,0]),
-    ...[-1,1].map(s=>bake(cone(.025,.14,5), p.hair, [s*.07,.09,.235], [0,0,s*1.9])),
+    bake(cone(.1,.32,8), p.hair, [0,-.04,.18], [2.85,0,0]),
+    ...[-1,1].map(s=>bake(cone(.02,.08,5), p.hair, [s*.05,.1,.22], [2.4,0,s*.35])),
   ]
 };
 
@@ -132,49 +131,51 @@ const faces = {
   armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'slit', brows:'angry', mouth:'flat'}
 };
 
-// Weapons live in hand space: the arm hangs along -y, the hand sits at (0,-.19,0).
+// Weapons are gripped at the origin. Polearms and the axe run along +Y so a rest
+// pose can stand them upright in the fist; swords and the sabre point along +Z.
 const weapons = {
   twinSword: () => [
-    bake(box(.03,.03,.09), GOLD, [0,-.19,.05]),
-    bake(box(.075,.02,.025), GOLD, [0,-.19,.1]),
-    bake(box(.032,.012,.3), STEEL, [0,-.19,.26]),
+    bake(cyl(.016,.016,.06,6), WOOD, [0,.03,0]),
+    bake(box(.12,.022,.032), GOLD, [0,.07,0]),
+    bake(box(.05,.24,.022), STEEL, [0,.2,0]),
   ],
   guanBlade: () => [
-    bake(cyl(.022,.022,1.25,6), 0x7a3b22, [0,-.12,.03]),
-    bake(torus(.04,.014,4,10), GOLD, [0,.42,.03], [Math.PI/2,0,0]),
-    bake(crescent(.15,.27,2.3,.03), STEEL, [.15,.58,.03], [0,Math.PI,0]),
-    bake(sphere(.045,6,5), 0xe0453a, [0,.38,.08]),
-    bake(cone(.03,.1,5), GOLD, [0,-.8,.03], [Math.PI,0,0]),
+    bake(cyl(.02,.02,.62,6), 0x7a3b22, [0,.2,0]),
+    bake(torus(.038,.012,4,10), GOLD, [0,.48,0], [Math.PI/2,0,0]),
+    bake(crescent(.09,.16,2.1,.024), STEEL, [.08,.5,0], [0,Math.PI,0]),
+    bake(sphere(.03,6,5), 0xe0453a, [0,.32,.04]),
+    bake(cone(.02,.06,5), GOLD, [0,-.14,0], [Math.PI,0,0]),
   ],
   snakeSpear: () => [
-    bake(cyl(.02,.02,1.2,6), 0x4a3426, [0,-.12,.03]),
-    ...[0,1,2,3].map(i=>bake(box(.07,.09,.02), STEEL, [(i%2?.025:-.025),.52+i*.075,.03], [0,0,(i%2?-.55:.55)])),
-    bake(cone(.045,.18,5), STEEL, [0,.88,.03]),
-    bake(sphere(.04,6,5), 0xe24b3b, [0,.44,.03]),
+    bake(cyl(.016,.016,.55,6), 0x4a3426, [0,.16,0]),
+    ...[0,1,2].map(i=>bake(box(.05,.06,.016), STEEL, [(i%2?.018:-.018),.38+i*.05,0], [0,0,(i%2?-.5:.5)])),
+    bake(cone(.032,.12,5), STEEL, [0,.56,0]),
+    bake(sphere(.028,6,5), 0xe24b3b, [0,.3,0]),
   ],
   spear: () => [
-    bake(cyl(.016,.016,.95,6), WOOD, [0,-.1,.03]),
-    bake(cone(.035,.12,5), STEEL, [0,.43,.03]),
-    bake(sphere(.03,6,5), 0xffd84a, [0,.35,.03]),
+    bake(cyl(.015,.015,.5,6), WOOD, [0,.16,0]),
+    bake(cone(.03,.11,5), STEEL, [0,.44,0]),
+    bake(sphere(.024,6,5), 0xffd84a, [0,.36,0]),
   ],
   sabre: () => [
-    bake(box(.03,.08,.03), WOOD, [0,-.19,.04]),
-    bake(box(.03,.02,.24), STEEL, [0,-.17,.2], [-.15,0,0]),
+    bake(box(.026,.06,.026), WOOD, [0,.03,0]),
+    bake(box(.09,.016,.022), GOLD, [0,.07,0]),
+    bake(box(.036,.24,.012), STEEL, [0,.2,0], [0,0,-.25]),
   ],
   axe: () => [
-    bake(cyl(.02,.02,.55,6), WOOD, [0,-.15,.05], [Math.PI/2-.2,0,0]),
-    bake(crescent(.06,.13,2,.02), STEEL, [0,-.12,.27], [0,-Math.PI/2,0]),
+    bake(cyl(.018,.018,.28,6), WOOD, [0,.1,0]),
+    bake(crescent(.05,.11,2,.02), STEEL, [.06,.26,0], [0,Math.PI,0]),
   ],
   staff: () => [
-    bake(cyl(.02,.02,1.15,6), 0x6b3f22, [0,-.05,.03]),
-    bake(torus(.075,.016,5,12), GOLD, [0,.6,.03]),
-    bake(sphere(.055,10,8), 0xfff2a0, [0,.6,.03]),
-    ...[-1,1].map(s=>bake(box(.05,.12,.008), 0xfff0b0, [s*.085,.5,.03], [0,0,s*.25])),
+    bake(cyl(.018,.018,.58,6), 0x6b3f22, [0,.18,0]),
+    bake(torus(.055,.012,5,12), GOLD, [0,.48,0]),
+    bake(sphere(.042,10,8), 0xfff2a0, [0,.48,0]),
+    ...[-1,1].map(s=>bake(box(.035,.08,.008), 0xfff0b0, [s*.06,.38,0], [0,0,s*.2])),
   ],
   shield: () => [
-    bake(cyl(.17,.17,.035,14), 0xb33a2a, [.05,-.15,.08], [Math.PI/2,0,0]),
-    bake(torus(.165,.018,4,16), GOLD, [.05,-.15,.1]),
-    bake(sphere(.05,8,6), GOLD, [.05,-.15,.1], [0,0,0], [1,1,.5]),
+    bake(cyl(.13,.13,.03,14), 0xb33a2a, [0,0,0], [Math.PI/2,0,0]),
+    bake(torus(.125,.016,4,16), GOLD, [0,0,.02]),
+    bake(sphere(.04,8,6), GOLD, [0,0,.02], [0,0,0], [1,1,.5]),
   ]
 };
 
@@ -197,21 +198,22 @@ function torso(p, kit) {
   ];
   if (kit.robe === 'long') out.push(bake(cyl(.17,.24,.2,12,true), p.robe2, [0,-.03,0]));
   else out.push(bake(cyl(.165,.2,.1,12,true), p.robe2, [0,.0,0]));
-  if (kit.armor) {
-    out.push(bake(cyl(.14,.17,.15,10), 0x9aa6b5, [0,.17,.012]));
-    for (const s of [-1,1]) out.push(bake(sphere(.085,8,6,0,Math.PI*2,0,1.6), 0x7c8797, [s*.15,.26,0]));
-  }
+  if (kit.armor) out.push(bake(cyl(.14,.17,.12,10), 0x9aa6b5, [0,.16,.02]));
   if (kit.robe === 'long' && p === palettes.liu) out.push(bake(box(.05,.05,.02), 0xffe9a0, [0,.08,.17]));
   return merge(out);
 }
 
-function arm(p, weapon, side) {
-  const parts = [
-    bake(cyl(.06,.045,.17,8), p.robe, [0,-.08,0]),
-    bake(sphere(.052,8,6), p.skin, [0,-.19,0]),
-  ];
-  if (weapon) parts.push(...weapons[weapon]());
-  return merge(parts);
+// Pivot is the shoulder. The sleeve runs down to one skin hand; weapons are separate.
+function arm(p, metal) {
+  const cloth = metal ? 0x8d98a8 : p.robe;
+  const cap = metal ? 0x6d7886 : p.robe2;
+  return merge([
+    bake(sphere(.11,10,8), cap, [0,.02,0]),
+    bake(cyl(.072,.062,.16,8), cloth, [0,-.08,0]),
+    bake(sphere(.062,8,6), cloth, [0,-.16,0]),
+    bake(cyl(.06,.052,.14,8), cloth, [0,-.25,0]),
+    bake(sphere(.068,8,6), p.skin, [0,-.35,.02]),
+  ]);
 }
 
 function leg(p) {
@@ -263,9 +265,12 @@ function geometryFor(kind) {
   ]);
   const set = {
     head, body:torso(p,kit),
-    armR:arm(p,kit.right,1), armL:arm(p,kit.left,-1),
+    armR:arm(p,kind==='armor'), armL:arm(p,kind==='armor'),
     legs: kit.mounted ? riderLegs(p) : leg(p),
   };
+  if (kit.right) set.weaponR = merge(weapons[kit.right]());
+  if (kit.left === 'shield') set.shield = merge(weapons.shield());
+  else if (kit.left) set.weaponL = merge(weapons[kit.left]());
   if (kit.mounted) {
     const h = horse();
     set.horse = h.body; set.legsF = h.legs(0); set.legsB = h.legs(0);
@@ -306,9 +311,20 @@ export function createChibi(kind, height) {
   (f.mount || rig).add(f.body);
   f.meshes.push(mesh(g.body,f.body));
   f.head = mesh(g.head,f.body,0,.29,0);
-  f.armR = mesh(g.armR,f.body,-.165,.245,0);
-  f.armL = mesh(g.armL,f.body,.165,.245,0);
+  f.armR = mesh(g.armR,f.body,-.12,.2,0);
+  f.armL = mesh(g.armL,f.body,.12,.2,0);
   f.meshes.push(f.head,f.armR,f.armL);
+  const hand = armMesh => {
+    const node = new T.Group();
+    node.position.set(0,-.35,.02);
+    armMesh.add(node);
+    return node;
+  };
+  f.handR = hand(f.armR);
+  f.handL = hand(f.armL);
+  if (g.weaponR) { f.weaponR = mesh(g.weaponR,f.handR); f.meshes.push(f.weaponR); }
+  if (g.weaponL) { f.weaponL = mesh(g.weaponL,f.handL); f.meshes.push(f.weaponL); }
+  if (g.shield) { f.shield = mesh(g.shield,f.armL,0,-.2,.1); f.meshes.push(f.shield); }
   if (kit.mounted) f.meshes.push(mesh(g.legs,f.body,0,0,0));
   else {
     f.legR = mesh(g.legs,rig,-.075,.17,0);
@@ -329,19 +345,33 @@ export function setFlash(f, on) {
 
 const clamp01 = v => v<0?0:v>1?1:v;
 const ease = t => 1-(1-t)*(1-t);
+const _q = new T.Quaternion();
+const _flip = new T.Quaternion().setFromEuler(new T.Euler(Math.PI,0,0));
+
+// 'up' plants a polearm vertically in the fist. 'out' sends it past the hand
+// along the swing. 'forward' keeps a sword pointing out of the grip.
+function gripWeapon(arm, weapon, mode, yaw=0) {
+  if (!weapon) return;
+  if (mode === 'up') {
+    arm.updateWorldMatrix(true,false);
+    weapon.quaternion.copy(arm.getWorldQuaternion(_q).invert());
+  } else if (mode === 'out') weapon.quaternion.copy(_flip);
+  else weapon.quaternion.setFromEuler(euler.set(0,yaw,0));
+}
 
 // state: idle | walk | attack | skill | roar | cheer | hurt | die ; st = seconds in state
 export function poseChibi(f, state, st, time) {
   const {body, head, armL, armR, legL, legR, rig} = f;
   const t = time + f.phase;
   body.rotation.set(0,0,0); head.rotation.set(0,0,0);
-  armL.rotation.set(0,0,.12); armR.rotation.set(0,0,-.12);
+  let armRestL = f.mounted ? [-.95,.15,.72] : [-.35,.08,.78];
+  let armRestR = f.mounted ? [-1.15,-.15,-.78] : [-.5,-.08,-.85];
+  armL.rotation.set(...armRestL); armR.rotation.set(...armRestR);
   body.position.y = f.baseY; body.scale.set(1,1,1);
   rig.rotation.set(0,Math.PI,0); rig.position.set(0,0,0);
   if (legL) { legL.rotation.set(0,0,0); legR.rotation.set(0,0,0); }
   if (f.mount) { f.mount.rotation.set(0,0,0); f.mount.position.y = 0; f.legsF.rotation.x = 0; f.legsB.rotation.x = 0; }
   rig.scale.setScalar(f.scale);
-  const holdPole = f.polearm ? -.25 : 0;
   if (state === 'walk') {
     const speed = f.mounted ? 13 : 9.5;
     const s = Math.sin(t*speed);
@@ -349,10 +379,12 @@ export function poseChibi(f, state, st, time) {
       f.legsF.rotation.x = s*.7; f.legsB.rotation.x = -s*.7;
       f.mount.rotation.x = Math.cos(t*speed)*.07;
       f.mount.position.y = Math.abs(s)*.05;
-      armR.rotation.x = -.6 + s*.2; armL.rotation.x = -.5;
+      armL.rotation.x = armRestL[0] + s*.15;
+      armR.rotation.x = armRestR[0] - s*.15;
     } else {
       legL.rotation.x = s*.75; legR.rotation.x = -s*.75;
-      armL.rotation.x = -s*.6; armR.rotation.x = holdPole + s*(f.polearm?.25:.6);
+      armL.rotation.x = armRestL[0] - s*.35;
+      armR.rotation.x = armRestR[0] + s*.35;
       body.position.y = f.baseY + Math.abs(s)*.035;
       body.rotation.z = s*.07; head.rotation.z = -s*.05;
     }
@@ -362,10 +394,11 @@ export function poseChibi(f, state, st, time) {
     body.scale.set(1-b*.015,1+b*.02,1-b*.015);
     head.rotation.z = Math.sin(t*1.1)*.06;
     head.rotation.y = Math.sin(t*.6)*.25;
-    armL.rotation.x = b*.08; armR.rotation.x = holdPole - b*.08;
+    armL.rotation.x = armRestL[0] + b*.06;
+    armR.rotation.x = armRestR[0] - b*.06;
     if (state === 'cheer') {
       const w = Math.sin(st*14);
-      armL.rotation.set(-2.7+w*.25,0,.4); armR.rotation.set(-2.7-w*.25,0,-.4);
+      armL.rotation.set(-2.5+w*.2,0,.55); armR.rotation.set(-2.5-w*.2,0,-.55);
       body.position.y = f.baseY + Math.abs(Math.sin(st*7))*.08;
     }
   } else if (state === 'attack') {
@@ -404,4 +437,6 @@ export function poseChibi(f, state, st, time) {
     rig.scale.setScalar(f.scale*(1-fade*.95));
     rig.position.y -= fade*.2;
   }
+  gripWeapon(armR, f.weaponR, 'out');
+  gripWeapon(armL, f.weaponL, 'out');
 }

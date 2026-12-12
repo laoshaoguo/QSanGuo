@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.1';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.2';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.2';
 
 const get = id => document.getElementById(id);

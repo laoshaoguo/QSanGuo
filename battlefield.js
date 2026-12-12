@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js';
+import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js?v=9.2';
 import { Effects, ScreenFx } from './effects.js';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
