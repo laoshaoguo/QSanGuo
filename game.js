@@ -594,6 +594,7 @@ function heroAttack(enemy,amount,src='hero') {
 }
 
 function update(dt) {
+  if (dt<=0) return;
   game.time += dt;
   game.skillCooldown = Math.max(0,game.skillCooldown-dt);
   game.fallen = game.fallen.filter(e=>e.expires>game.time);
@@ -936,11 +937,16 @@ async function main() {
     };
   }
   let last = performance.now();
+  const battleCovered = () => {
+    const home = get('homeView');
+    return !!home && !home.hidden || !!document.querySelector('dialog[open]');
+  };
   function frame(now) {
-    const dt = Math.min((now-last)/1000,.1)*game.speed;
+    const dt = Math.min(.1, Math.max(0,(now-last)/1000))*game.speed;
     last = now;
-    if (!manual && !game.paused && !game.ended) update(dt);
-    field.render(game,manual || game.paused ? 0:dt);
+    const covered = battleCovered();
+    if (!manual && !game.paused && !game.ended && !covered) update(dt);
+    field.render(game,manual || game.paused || covered ? 0:dt);
     const charge = Math.round((1-game.skillCooldown/(20-game.quickSkill))*100);
     const inRange = game.skillCooldown<=0 && !game.ended ? skillTargets().length : 0;
     const label = game.ended ? '结束' : game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : inRange ? '斩 '+inRange : '待命';
