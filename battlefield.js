@@ -26,9 +26,13 @@ const factions = {
 };
 const orientations = {liu:-1.85, guan:-2.35, zhang:2.9};
 const tint = {arrow:0xffd686, fire:0xff783d, ice:0x9ddbb8, lightning:0xd0c7ff, hero:0xf2fcb2};
-const figureHeights = {liu:1.92, guan:2.04, zhang:1.94, normal:1.38, fast:1.24, armor:1.58, boss:2.32};
-const enemyModelKeys = {fast:'enemyRogue', armor:'enemyWarrior', boss:'enemyWarrior'};
+const figureHeights = {liu:1.92, guan:2.04, zhang:1.94, normal:1.52, fast:1.24, armor:1.58, boss:2.32};
+// normal 步卒 previously fell back to character.glb (OGA hero) + loose sword/shield,
+// which read as floating props / brown blobs at battlefield scale. Use Quaternius CC0
+// enemy rigs for every attacking soldier kind so bodies and weapons stay intact.
+const enemyModelKeys = {normal:'enemyWarrior', fast:'enemyRogue', armor:'enemyWarrior', boss:'enemyWarrior'};
 const enemyMaterialTints = {
+  normal:{Warrior_Texture:0xe6c86a, Warrior_Sword_Texture:0xd7c49a},
   fast:{Rogue_Texture:0xd3bf78},
   armor:{Warrior_Texture:0xd4bb79},
   boss:{Warrior_Texture:0xc98269}
@@ -214,11 +218,13 @@ export class Battlefield {
       skin = node;
       node.frustumCulled = false;
       const palette = customEnemy ? enemyMaterialTints[kind] : factions[kind];
-      node.material = (Array.isArray(node.material) ? node.material : [node.material]).map(material => {
+      const paint = material => {
         const painted = material.clone();
-        if (palette[material.name]) painted.color.setHex(palette[material.name]);
+        if (palette?.[material.name]) painted.color.setHex(palette[material.name]);
         return painted;
-      });
+      };
+      // Keep a single Material for single-material meshes; array only when already multi-material.
+      node.material = Array.isArray(node.material) ? node.material.map(paint) : paint(node.material);
     });
     if (orientations[kind] !== undefined) {
       if (this.weapons[kind]) {
@@ -326,12 +332,27 @@ export class Battlefield {
     figure.mixer.stopAllAction();
     figure.mixer.uncacheRoot(figure.object);
     this.world.remove(figure.placement,figure.bar);
-    figure.skin.material.forEach(material=>material.dispose());
-    figure.skin.skeleton.dispose();
-    figure.bar.geometry.dispose();
-    figure.bar.material.dispose();
-    figure.fill.geometry.dispose();
-    figure.fill.material.dispose();
+    const seen = new Set();
+    figure.object.traverse(node => {
+      if (!node.isSkinnedMesh) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        if (material && !seen.has(material)) {
+          seen.add(material);
+          material.dispose();
+        }
+      }
+      if (node.skeleton && !seen.has(node.skeleton)) {
+        seen.add(node.skeleton);
+        node.skeleton.dispose();
+      }
+    });
+    if (figure.bar) {
+      figure.bar.geometry.dispose();
+      figure.bar.material.dispose();
+      figure.fill.geometry.dispose();
+      figure.fill.material.dispose();
+    }
   }
 
   render(game, dt) {
