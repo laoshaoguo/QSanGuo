@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.8';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=10';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
 import { createAudio } from './audio.js?v=1';
 
@@ -716,7 +716,6 @@ function update(dt) {
       game.roarUntil=game.time+1;
       emit({t:'roar',x:roarX,z:roarZ,radius:4});
       audio.roar();
-      say('张飞发动燕人怒吼，减缓 '+inRange.length+' 名敌军！');
     }
   }
   game.enemies = game.enemies.filter(e=>e.hp>0);

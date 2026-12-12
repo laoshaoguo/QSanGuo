@@ -18,7 +18,12 @@ const assetFiles = {
 // Zhang Fei stands off the build pads so his nameplate does not cover a tower marker.
 // Roar radius in game.js is measured from this spot and still covers the north bend.
 export const heroSpots = {liu:[4.55,-.75], guan:[-.8,1], zhang:[-2.85,3.35]};
-const orientations = {liu:-1.85, guan:-2.35, zhang:2.9};
+// Face direction matches 关羽's attack turn: world (dx,dz) becomes atan2(-dx,-dz).
+const faceToward = (from, to) => {
+  const dx = to[0]-from[0], dz = to[1]-from[1], len = Math.hypot(dx, dz)||1;
+  return Math.atan2(-dx/len, -dz/len);
+};
+const orientations = {liu:faceToward(heroSpots.liu,[3.5,3]), guan:-2.35, zhang:2.9};
 const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:1.2, fast:1.42, armor:1.3, boss:1.95};
 const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.48, fast:.62, armor:.54, boss:.8};
 const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
