@@ -1980,3 +1980,595 @@ dialog p {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   V9 · Q版重制：战场画框、HUD、技能按钮、特效层与移动端布局
+   ========================================================================== */
+:root {
+  --q-cream: #fff6e2;
+  --q-ink: #3d2513;
+  --q-shadow: rgba(92, 52, 18, 0.38);
+}
+
+#app {
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+}
+
+.frame {
+  padding: 5px;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #ffd98a 0%, #e09a3e 38%, #a8602a 100%);
+  border: 2px solid #ffeab8;
+  box-shadow: 0 5px 0 #6e3a14, 0 16px 34px rgba(0, 0, 0, 0.45);
+}
+
+#scene {
+  border-radius: 16px;
+  background: #bfe6f2;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+#overlay {
+  inset: max(8px, env(safe-area-inset-top)) auto auto 8px;
+  gap: 6px;
+}
+
+.pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--q-ink);
+  background: rgba(255, 249, 232, 0.94);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 0 var(--q-shadow), 0 6px 14px rgba(0, 0, 0, 0.16);
+  backdrop-filter: none;
+}
+
+.pill-hp { color: #b3261e; border-color: #ffd9d2; }
+.pill-wave { color: #17643f; border-color: #cdf3de; }
+.pill-gold {
+  color: #5b2f06;
+  background: linear-gradient(180deg, #ffeaa0 0%, #f9bd3c 100%);
+  border-color: #fff4c8;
+  text-shadow: none;
+}
+
+#pads button {
+  width: 40px;
+  height: 40px;
+}
+
+#pads button:not(.built) {
+  color: #7a430e;
+  font-size: 21px;
+  background: radial-gradient(circle at 35% 30%, #fffbe6 0%, #ffd56e 58%, #e39a32 100%);
+  border: 2px solid #fff;
+  box-shadow: 0 3px 0 #a35d1a, 0 6px 12px rgba(0, 0, 0, 0.28);
+  animation: padPulse 2.4s ease-in-out infinite;
+}
+
+#pads button.built {
+  color: #fff;
+  font-size: 11.5px;
+  background: linear-gradient(180deg, #ef6a4f 0%, #b8352a 100%);
+  border: 2px solid #ffe6ad;
+  box-shadow: 0 3px 0 #6c1c14, 0 6px 12px rgba(0, 0, 0, 0.3);
+  text-shadow: 0 1px 0 rgba(80, 10, 0, 0.6);
+}
+
+#pads button.chosen {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+  box-shadow: 0 0 0 6px rgba(255, 216, 102, 0.55), 0 0 22px rgba(255, 216, 102, 0.9);
+}
+
+@keyframes padPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.08); }
+}
+
+.unit-label,
+#scene .unit-label {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--q-ink);
+  background: var(--q-cream);
+  border: 2px solid #fff;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+}
+#unit-liu { color: #174c8c; background: #e1eeff; border-color: #fff; }
+#unit-guan { color: #11643b; background: #dbf8e8; border-color: #fff; }
+#unit-zhang { color: #8a3a0e; background: #ffe9d1; border-color: #fff; }
+
+#message {
+  left: 10px;
+  right: 92px;
+  bottom: 10px;
+  color: var(--q-ink);
+  background: rgba(255, 249, 232, 0.95);
+  border: 2px solid #fff;
+  border-radius: 999px;
+  box-shadow: 0 3px 0 var(--q-shadow);
+  backdrop-filter: none;
+}
+
+/* 青龙斩悬浮技能键 */
+.skill-fab {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 4;
+  width: 74px;
+  height: 74px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, #9dffd0 0%, #26a96c 55%, #0f5c3a 100%);
+  border: 3px solid #fff1c2;
+  box-shadow: 0 4px 0 #0a3d26, 0 10px 20px rgba(0, 0, 0, 0.35);
+  touch-action: manipulation;
+}
+
+.skill-fab:hover:not(:disabled) { transform: scale(1.04); }
+.skill-fab:active:not(:disabled) { transform: scale(0.94); }
+
+.fab-ring {
+  position: absolute;
+  inset: -7px;
+  border-radius: 50%;
+  background: conic-gradient(#ffd84a var(--charge, 100%), rgba(20, 30, 25, 0.55) 0);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%);
+  mask: radial-gradient(circle, transparent 60%, #000 61%);
+  pointer-events: none;
+}
+
+.fab-icon {
+  font-size: 28px;
+  line-height: 1;
+  margin-top: -10px;
+  filter: drop-shadow(0 2px 0 rgba(0, 60, 30, 0.6));
+}
+
+.fab-label {
+  position: absolute;
+  bottom: 9px;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 #083220, 0 0 6px rgba(0, 0, 0, 0.4);
+}
+
+.skill-fab:disabled {
+  opacity: 1;
+  filter: grayscale(0.55) brightness(0.82);
+}
+
+.skill-fab.ready {
+  animation: fabReady 1.3s ease-in-out infinite;
+}
+
+@keyframes fabReady {
+  0%, 100% { box-shadow: 0 4px 0 #0a3d26, 0 10px 20px rgba(0, 0, 0, 0.35), 0 0 0 0 rgba(141, 255, 196, 0.75); }
+  50% { box-shadow: 0 4px 0 #0a3d26, 0 10px 20px rgba(0, 0, 0, 0.35), 0 0 0 12px rgba(141, 255, 196, 0); }
+}
+
+/* 特效层：闪屏、技能字幕、伤害数字 */
+.fx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.fx-flash[data-theme="jade"] { background: radial-gradient(circle at 40% 55%, rgba(190, 255, 220, 0.85), rgba(60, 220, 140, 0.35) 45%, rgba(0, 60, 30, 0.25) 100%); }
+.fx-flash[data-theme="ember"] { background: radial-gradient(circle at 35% 70%, rgba(255, 220, 150, 0.7), rgba(255, 140, 40, 0.25) 50%, transparent 80%); }
+.fx-flash[data-theme="crimson"] { box-shadow: inset 0 0 60px 18px rgba(230, 40, 30, 0.75); }
+.fx-flash.on { animation: fxFlash 0.5s ease-out; }
+
+@keyframes fxFlash {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.fx-banner {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 24%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 10px 0 12px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(20, 12, 4, 0.72) 18%, rgba(20, 12, 4, 0.78) 50%, rgba(20, 12, 4, 0.72) 82%, transparent 100%);
+}
+
+.fx-banner strong {
+  font-family: "STKaiti", "KaiTi", "Kaiti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  font-size: clamp(34px, 11vw, 64px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: #fff3c4;
+  -webkit-text-stroke: 1.5px #5a2a06;
+  text-shadow: 0 3px 0 #5a2a06, 0 0 22px rgba(255, 210, 90, 0.85);
+}
+
+.fx-banner-sub {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: #ffe08a;
+}
+
+.fx-banner[data-theme="jade"] strong { color: #e4fff0; text-shadow: 0 3px 0 #0b4a2c, 0 0 26px rgba(80, 255, 170, 0.95); -webkit-text-stroke-color: #0b4a2c; }
+.fx-banner[data-theme="ember"] strong { color: #fff0d8; text-shadow: 0 3px 0 #6a2208, 0 0 24px rgba(255, 150, 60, 0.95); -webkit-text-stroke-color: #6a2208; }
+.fx-banner[data-theme="crimson"] strong { color: #ffe1dc; text-shadow: 0 3px 0 #5a0d08, 0 0 24px rgba(255, 70, 50, 0.9); -webkit-text-stroke-color: #5a0d08; }
+.fx-banner.on { animation: fxBanner 1.35s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+
+@keyframes fxBanner {
+  0% { opacity: 0; transform: translateX(-40%) skewX(-18deg) scaleY(0.6); }
+  14% { opacity: 1; transform: translateX(3%) skewX(-6deg) scaleY(1.05); }
+  22% { transform: translateX(0) skewX(0) scaleY(1); }
+  78% { opacity: 1; transform: translateX(0) scale(1); }
+  100% { opacity: 0; transform: translateX(18%) scale(1.04); }
+}
+
+.fx-num {
+  position: absolute;
+  z-index: 2;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fff;
+  -webkit-text-stroke: 1px rgba(60, 30, 10, 0.85);
+  text-shadow: 0 2px 0 rgba(60, 30, 10, 0.85);
+}
+.fx-num[data-kind="small"] { font-size: 12px; }
+.fx-num[data-kind="hero"] { font-size: 16px; color: #b6ffd9; }
+.fx-num[data-kind="crit"] { font-size: 26px; color: #fff26b; -webkit-text-stroke: 1.5px #7a2a00; text-shadow: 0 2px 0 #7a2a00, 0 0 12px rgba(255, 220, 80, 0.9); }
+.fx-num[data-kind="gold"] { font-size: 14px; color: #ffd84a; }
+.fx-num.on { animation: fxNum 0.85s ease-out both; }
+.fx-num[data-kind="crit"].on { animation: fxCrit 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+
+@keyframes fxNum {
+  0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+  15% { opacity: 1; transform: translate(-50%, -60%) scale(1.15); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -190%) scale(0.95); }
+}
+
+@keyframes fxCrit {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) rotate(-8deg); }
+  18% { opacity: 1; transform: translate(-50%, -60%) scale(1) rotate(-4deg); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx, 0px)), -170%) scale(1.05) rotate(0); }
+}
+
+/* 军械卡与指令按钮 */
+.towers button {
+  position: relative;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  min-height: 70px;
+  padding: 7px 4px 6px;
+  border-radius: 14px;
+  border-top: 3px solid var(--accent, #dfb05c);
+}
+.towers button[data-type="arrow"] { --accent: #f2c14e; }
+.towers button[data-type="fire"] { --accent: #ff7a3d; }
+.towers button[data-type="ice"] { --accent: #6fd8ff; }
+.towers button[data-type="lightning"] { --accent: #b78cff; }
+
+.tower-icon {
+  font-size: 24px;
+  line-height: 1.05;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.35));
+}
+
+.tower-meta b {
+  color: #ffe08a;
+  font-size: 12.5px;
+}
+
+.towers button.selected {
+  color: var(--q-ink);
+  background: linear-gradient(180deg, #fff6d6 0%, #ffd56e 100%);
+  border-color: #fff;
+  border-top-color: var(--accent);
+  box-shadow: 0 3px 0 #a8701f, 0 0 0 2px var(--accent), 0 8px 18px rgba(255, 200, 80, 0.3);
+}
+.towers button.selected .tower-name { color: var(--q-ink); }
+.towers button.selected .tower-meta { color: #7a4a12; }
+.towers button.selected .tower-meta b { color: #b3261e; }
+
+#actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#actions button:first-child {
+  grid-column: 1 / -1;
+}
+
+#start {
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  background: linear-gradient(180deg, #ffbd4a 0%, #ff7a1a 100%);
+  border: 2px solid #ffe6ad;
+  box-shadow: 0 4px 0 #a9480f, 0 8px 18px rgba(255, 120, 30, 0.3);
+  text-shadow: 0 1px 0 #8a3a0c;
+}
+
+#start:disabled {
+  color: #f6e7cc;
+  background: linear-gradient(180deg, #8d7a5c 0%, #6a5a42 100%);
+  box-shadow: 0 3px 0 #3f3424;
+  text-shadow: none;
+}
+
+/* 手机竖屏 */
+@media (max-width: 780px) {
+  #app {
+    gap: 8px;
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+
+  header {
+    margin: 0;
+  }
+
+  header h1 {
+    font-size: 21px;
+  }
+
+  #reset,
+  #homeBtn {
+    min-height: 40px;
+  }
+
+  .frame {
+    padding: 4px;
+    border-radius: 18px;
+  }
+
+  #gl {
+    aspect-ratio: 0.94;
+  }
+
+  .pill {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+
+  #message {
+    font-size: 12px;
+    right: 88px;
+    padding: 6px 10px;
+  }
+
+  #sidebar {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .towers {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .towers button {
+    min-height: 68px;
+  }
+
+  .panel h3 {
+    display: none;
+  }
+
+  #actions button {
+    min-height: 46px;
+  }
+}
+
+@media (max-width: 540px) {
+  .tower-name {
+    font-size: 10.5px;
+  }
+
+  .skill-fab {
+    width: 68px;
+    height: 68px;
+  }
+
+  .fab-icon {
+    font-size: 25px;
+  }
+}
+
+/* 手机横屏：战场占满视口高度，指令栏贴右侧 */
+@media (orientation: landscape) and (max-height: 520px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-top: 4px;
+  }
+
+  header {
+    order: 0;
+    margin: 0;
+  }
+
+  header h1 {
+    font-size: 18px;
+  }
+
+  .brand-crest,
+  .version-badge,
+  header small {
+    display: none;
+  }
+
+  #reset,
+  #homeBtn {
+    min-height: 34px;
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+
+  #layout {
+    order: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(220px, 32vw, 270px);
+    gap: 8px;
+    align-items: stretch;
+  }
+
+  #story { order: 2; }
+  .campaign { order: 3; flex-direction: row; }
+  footer { order: 4; }
+
+  .frame {
+    padding: 3px;
+    border-radius: 16px;
+  }
+
+  #gl {
+    height: calc(100dvh - 54px);
+    min-height: 240px;
+    aspect-ratio: auto;
+  }
+
+  #sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  #sidebar .panel {
+    padding: 7px;
+  }
+
+  #sidebar .panel:last-child,
+  .panel h3,
+  .compact {
+    display: none;
+  }
+
+  .towers {
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+
+  .towers button {
+    min-height: 54px;
+    padding: 4px;
+  }
+
+  .tower-icon {
+    font-size: 19px;
+  }
+
+  .tower-name {
+    font-size: 10.5px;
+    white-space: nowrap;
+  }
+
+  #stats {
+    gap: 4px;
+  }
+
+  .stat-row {
+    padding: 3px 6px;
+  }
+
+  #actions {
+    gap: 5px;
+  }
+
+  #actions button {
+    min-height: 44px;
+    font-size: 12px;
+    padding: 4px;
+  }
+
+  .pill {
+    font-size: 11.5px;
+    padding: 3px 8px;
+  }
+
+  #message {
+    font-size: 11.5px;
+    padding: 5px 9px;
+  }
+
+  .fx-banner {
+    top: 18%;
+  }
+
+  .fx-banner strong {
+    font-size: clamp(30px, 8vh, 52px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pads button:not(.built),
+  .skill-fab.ready {
+    animation: none;
+  }
+}
+
+#pads button.built {
+  width: 30px;
+  height: 30px;
+  font-size: 10.5px;
+  transform: translate(-50%, 20%);
+}
+
+#pads button.built:hover:not(:disabled) {
+  transform: translate(-50%, 20%) scale(1.08);
+}
+
+.fx-banner {
+  top: 9%;
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .towers button {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 6px;
+    row-gap: 0;
+    align-items: center;
+    justify-items: start;
+    text-align: left;
+    min-height: 46px;
+    padding: 4px 6px;
+  }
+
+  .tower-icon {
+    grid-row: 1 / span 2;
+  }
+}

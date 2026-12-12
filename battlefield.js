@@ -1,7 +1,9 @@
 import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
+import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { clone as cloneSkeleton } from './vendor/utils/SkeletonUtils.js';
+import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js';
+import { Effects, ScreenFx } from './effects.js';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
 export const pads = [[-5,-.5],[-5,2.3],[-2,-1.3],[-1.5,2],[1.2,-2],[1.7,1.5],[4.8,.8],[5,-4]];
@@ -10,48 +12,80 @@ const assetFiles = {
   catapult:'siege-catapult', ballista:'siege-ballista', banner:'flag-banner-long',
   base:'tower-square-base', loft:'tower-square-mid-open', roof:'tower-square-roof',
   tree:'nature/td-detail-tree', rocks:'nature/td-detail-rocks',
-  human:'character', sword:'hero-sword', shield:'hero-shield',
-  enemyWarrior:'enemies/enemy-warrior', enemyRogue:'enemies/enemy-rogue',
-  hall:'ceremonial-hall', pavilion:'water-pavilion', crossbowman:"crossbowman"
+  hall:'ceremonial-hall', pavilion:'water-pavilion', crossbowman:'crossbowman'
 };
 
-const factions = {
-  liu:{shirtmaterial:0x2b507a, pantsmaterial:0x22364d, HairMateriall:0x171513, skinmaterial:0xc78868},
-  guan:{shirtmaterial:0x2f754e, pantsmaterial:0x394f33, HairMateriall:0x171814, skinmaterial:0xbd795d},
-  zhang:{shirtmaterial:0x57405c, pantsmaterial:0x34303b, HairMateriall:0x171419, skinmaterial:0xb47458},
-  normal:{shirtmaterial:0xb29141, pantsmaterial:0x644b32, HairMateriall:0x3c2520},
-  fast:{shirtmaterial:0xd9b95d, pantsmaterial:0x795f3b, HairMateriall:0x563a2d},
-  armor:{shirtmaterial:0x7c6949, pantsmaterial:0x393d42, HairMateriall:0x241d1d},
-  boss:{shirtmaterial:0xa04938, pantsmaterial:0x58363b, HairMateriall:0x34261e}
-};
+// Zhang Fei stands off the build pads so his nameplate does not cover a tower marker.
+// Roar radius in game.js is measured from this spot and still covers the north bend.
+export const heroSpots = {liu:[4.55,-.75], guan:[-.8,1], zhang:[-2.85,3.35]};
 const orientations = {liu:-1.85, guan:-2.35, zhang:2.9};
-const tint = {arrow:0xffd686, fire:0xff783d, ice:0x9ddbb8, lightning:0xd0c7ff, hero:0xf2fcb2};
-const figureHeights = {liu:1.92, guan:2.04, zhang:1.94, normal:1.52, fast:1.24, armor:1.58, boss:2.32};
-// normal 步卒 previously fell back to character.glb (OGA hero) + loose sword/shield,
-// which read as floating props / brown blobs at battlefield scale. Use Quaternius CC0
-// enemy rigs for every attacking soldier kind so bodies and weapons stay intact.
-const enemyModelKeys = {normal:'enemyWarrior', fast:'enemyRogue', armor:'enemyWarrior', boss:'enemyWarrior'};
-const enemyMaterialTints = {
-  normal:{Warrior_Texture:0xe6c86a, Warrior_Sword_Texture:0xd7c49a},
-  fast:{Rogue_Texture:0xd3bf78},
-  armor:{Warrior_Texture:0xd4bb79},
-  boss:{Warrior_Texture:0xc98269}
+const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:1.2, fast:1.42, armor:1.3, boss:1.95};
+const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.48, fast:.62, armor:.54, boss:.8};
+const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
+const towerRange = {arrow:2.7, fire:2.4, ice:2.6, lightning:2.8};
+const shotStyle = {
+  arrow:{color:0xfff1b8, scale:[.035,.035,.42]},
+  lightning:{color:0xd7b8ff, scale:[.05,.05,.5]},
+  fire:{color:0x5a4234, scale:[.17,.17,.17]},
+  ice:{color:0xaaf2ff, scale:[.13,.13,.13]},
+  hero:{color:0x8dffc4, scale:[.16,.08,.3]}
 };
 const lerpAngle = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+
+function segmentDistance(x,z) {
+  let best = Infinity;
+  for (let i=0;i<path.length-1;i++) {
+    const [ax,az] = path[i], [bx,bz] = path[i+1];
+    const dx = bx-ax, dz = bz-az, len = dx*dx+dz*dz;
+    const t = Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len));
+    best = Math.min(best,Math.hypot(x-ax-dx*t,z-az-dz*t));
+  }
+  return best;
+}
+const padDistance = (x,z) => Math.min(...pads.map(([px,pz])=>Math.hypot(x-px,z-pz)));
+const pond = {x:-5.5, z:4.95, r:1.45};
+
+function seeded(seed) {
+  let s = seed;
+  return () => (s = (s*16807) % 2147483647) / 2147483647;
+}
+
+function coloured(geometry, hex) {
+  const g = geometry.index ? geometry.toNonIndexed() : geometry;
+  g.deleteAttribute('uv');
+  const c = new T.Color(hex), n = g.attributes.position.count, data = new Float32Array(n*3);
+  for (let i=0;i<n;i++) data.set([c.r,c.g,c.b],i*3);
+  g.setAttribute('color',new T.BufferAttribute(data,3));
+  return g;
+}
+
+function deviceTier() {
+  const q = new URLSearchParams(location.search);
+  if (q.has('low')) return 'low';
+  if (q.has('high')) return 'high';
+  const cores = navigator.hardwareConcurrency || 4, memory = navigator.deviceMemory || 4;
+  return cores <= 4 || memory <= 3 ? 'low' : 'high';
+}
 
 export class Battlefield {
   constructor(canvas, buttons) {
     this.canvas = canvas;
     this.buttons = buttons;
-    const context = canvas.getContext('webgl2',{antialias:true,alpha:false,powerPreference:'default'});
+    this.tier = deviceTier();
+    this.coarse = matchMedia('(pointer: coarse)').matches;
+    const context = canvas.getContext('webgl2',{antialias:(window.devicePixelRatio||1) < 2 || this.tier === 'high' && !this.coarse,alpha:false,powerPreference:'high-performance'});
     this.renderer = context ? new T.WebGLRenderer({canvas,context}) : new SoftwareRenderer(canvas);
     this.mode = context ? 'WebGL 2':this.renderer.mode;
-    this.renderer.setClearColor(0x95b6a8);
+    this.renderer.setClearColor(0xbfe6f2);
     this.renderer.outputColorSpace = T.SRGBColorSpace;
-    this.camera = new T.PerspectiveCamera(43,1,.1,100);
+    this.camera = new T.PerspectiveCamera(40,1,.1,120);
     this.scene = new T.Scene();
-    this.scene.add(new T.HemisphereLight(0xfff0d0,0x7a8e77,2.1));
-    const sun = new T.DirectionalLight(0xffe1b8,2.05);
+    if (context) {
+      this.scene.background = this.skyTexture();
+      this.scene.fog = new T.Fog(0xd6eef2,26,58);
+    }
+    this.scene.add(new T.HemisphereLight(0xfff6e0,0x5f8f4c,1.55));
+    const sun = new T.DirectionalLight(0xffe4b5,2.5);
     sun.position.set(-6,12,7);
     this.scene.add(sun);
     this.world = new T.Group();
@@ -62,9 +96,38 @@ export class Battlefield {
     this.towers = new Map();
     this.particles = new Map();
     this.angle = .24;
+    this.zoom = 1;
+    this.clock = 0;
     this.anchor = new T.Vector3();
-    this.shotGeo = new T.IcosahedronGeometry(1,1);
-    this.fxMaterials = Object.fromEntries(Object.entries(tint).map(([key,color]) => [key,new T.MeshBasicMaterial({color})]));
+    this.fx = new Effects(this.scene,{quality:this.tier});
+    this.fx.group.visible = !!context;
+    this.screen = new ScreenFx(canvas.parentElement);
+    this.frameTimes = [];
+    this.lastFrame = 0;
+    this.shotGeo = {
+      bolt:new T.CylinderGeometry(.5,.5,1,6).rotateX(Math.PI/2),
+      rock:new T.IcosahedronGeometry(1,0),
+      orb:new T.IcosahedronGeometry(1,1)
+    };
+    this.fxMaterials = Object.fromEntries(Object.entries(shotStyle).map(([key,{color}]) => [key,key==='fire'
+      ? new T.MeshLambertMaterial({color}) : new T.MeshBasicMaterial({color})]));
+    this.tmp = {m:new T.Matrix4(), q:new T.Quaternion(), p:new T.Vector3(), s:new T.Vector3(), c:new T.Color(), right:new T.Vector3()};
+  }
+
+  skyTexture() {
+    const c = document.createElement('canvas');
+    c.width = 4; c.height = 256;
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0,0,0,256);
+    grad.addColorStop(0,'#5fb8ec');
+    grad.addColorStop(.45,'#aee0f4');
+    grad.addColorStop(.75,'#e9f6ef');
+    grad.addColorStop(1,'#fff0d2');
+    g.fillStyle = grad;
+    g.fillRect(0,0,4,256);
+    const tex = new T.CanvasTexture(c);
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
   }
 
   async load(onProgress) {
@@ -81,50 +144,19 @@ export class Battlefield {
     }));
     this.models = Object.fromEntries(entries);
     this.buildMap();
-    this.weapons = {guan:this.extractPolearm(-.374),zhang:this.extractPolearm(.131)};
-    this.heroes = {
-      liu:this.addFigure('liu',4.55,-.75,.07),
-      guan:this.addFigure('guan',-.8,1,.17),
-      zhang:this.addFigure('zhang',-1.65,2.12,.14)
-    };
-    this.roarRing = new T.Mesh(new T.RingGeometry(2.25,2.43,48),new T.MeshBasicMaterial({color:0xffd879,transparent:true,opacity:.72,side:T.DoubleSide,depthWrite:false}));
-    this.roarRing.rotation.x=-Math.PI/2;
-    this.roarRing.position.set(-1.65,.08,2.12);
-    this.roarRing.visible=false;
-    this.world.add(this.roarRing);
+    this.buildOverlays();
+    this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind,[x,z]])=>[kind,this.addFigure(kind,x,z,.07)]));
+    this.auras = Object.entries(this.heroes).map(([kind,hero])=>{
+      const ring = new T.Mesh(new T.RingGeometry(.42,.56,40),new T.MeshBasicMaterial({color:heroAura[kind],transparent:true,opacity:.55,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
+      ring.rotation.x = -Math.PI/2;
+      ring.position.set(hero.placement.position.x,.075,hero.placement.position.z);
+      this.world.add(ring);
+      return ring;
+    });
   }
 
-  extractPolearm(center) {
-    const rack = this.models.rack.scene;
-    rack.updateMatrixWorld(true);
-    const weapon = new T.Group();
-    const point = new T.Vector3();
-    for (const name of ['timber','bronze','lacquer']) {
-      let source;
-      rack.traverse(node=>{if (node.isMesh && node.material.name===name) source=node;});
-      const {position} = source.geometry.attributes;
-      const {index} = source.geometry;
-      const vertices = [];
-      for (let i=0;i<(index?.count||position.count);i+=3) {
-        const face = [0,1,2].map(j=>point.fromBufferAttribute(position,index?index.getX(i+j):i+j).applyMatrix4(source.matrixWorld).clone());
-        const x = (face[0].x+face[1].x+face[2].x)/3;
-        if (Math.abs(x-center)>.123) continue;
-        for (const v of face) vertices.push(v.x-center,v.y-1.36,v.z);
-      }
-      const geometry = new T.BufferGeometry();
-      geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-      geometry.computeVertexNormals();
-      const material = source.material.clone();
-      if (name==='bronze') material.color.setHex(0xc7b693);
-      weapon.add(new T.Mesh(geometry,material));
-    }
-    weapon.scale.setScalar(center<0 ? 2.25:2);
-    return weapon;
-  }
-
-  model(key, height, x=0, z=0, y=0, yaw=0, skinned=false) {
-    const src = this.models[key].scene;
-    const object = skinned ? cloneSkeleton(src) : src.clone();
+  model(key, height, x=0, z=0, y=0, yaw=0) {
+    const object = this.models[key].scene.clone();
     const bounds = new T.Box3().setFromObject(object, true);
     const size = bounds.getSize(new T.Vector3());
     const center = bounds.getCenter(new T.Vector3());
@@ -143,17 +175,38 @@ export class Battlefield {
     return instance;
   }
 
-  buildMap() {
-    const groundMaterial = new T.MeshStandardMaterial({color:0x657a42,roughness:1});
-    const foundation = new T.Mesh(new T.BoxGeometry(17,.48,14),groundMaterial);
-    foundation.position.y = -.27;
-    this.world.add(foundation);
-    const underside = new T.Mesh(new T.BoxGeometry(17.05,.30,14.05),new T.MeshStandardMaterial({color:0x78614b,roughness:1}));
-    underside.position.y = -.56;
-    this.world.add(underside);
-    for (const [width,y,color] of [[1.45,.012,0x886440],[1.25,.023,0xcaa36a]]) {
-      const road = new T.MeshStandardMaterial({color,roughness:1});
-      const join = new T.CircleGeometry(width/2,16);
+  buildTerrain() {
+    const rnd = seeded(7);
+    const geo = new T.PlaneGeometry(17,14,68,56).rotateX(-Math.PI/2);
+    const pos = geo.attributes.position, colours = new Float32Array(pos.count*3);
+    const lush = new T.Color(0x86d45e), deep = new T.Color(0x5daa45), worn = new T.Color(0xb3c967), c = new T.Color();
+    for (let i=0;i<pos.count;i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const d = segmentDistance(x,z), pd = padDistance(x,z), wd = Math.hypot(x-pond.x,z-pond.z);
+      const n = Math.sin(x*.9+1.3)*Math.cos(z*.7)*.5+.5*Math.sin(x*.35-z*.5);
+      const edge = Math.min(8.5-Math.abs(x),7-Math.abs(z));
+      const lift = Math.min(1,Math.max(0,(d-1.05)/1.1)) * Math.min(1,Math.max(0,(pd-.85)/.8)) * Math.min(1,Math.max(0,(wd-pond.r-.3)/.8)) * Math.min(1,edge/.6);
+      pos.setY(i,Math.max(0,n)*.16*lift);
+      c.copy(deep).lerp(lush,.5+.5*n).offsetHSL(0,0,(rnd()-.5)*.035);
+      if (d < 1.15) c.lerp(worn,(1.15-d)/1.15*.7);
+      colours.set([c.r,c.g,c.b],i*3);
+    }
+    geo.setAttribute('color',new T.BufferAttribute(colours,3));
+    geo.computeVertexNormals();
+    const terrain = new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}));
+    this.world.add(terrain);
+    const layers = [[17.1,.1,14.1,-.055,0x5aa043],[17,.42,14,-.31,0xb07a4a],[16.7,.16,13.7,-.6,0x8a5a36],[16.2,.22,13.2,-.78,0x6c4a34]];
+    for (const [w,h,d,y,col] of layers) {
+      const slab = new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color:col}));
+      slab.position.y = y;
+      this.world.add(slab);
+    }
+  }
+
+  buildRoad() {
+    for (const [width,y,color] of [[1.5,.012,0xb5834f],[1.26,.024,0xecd39b]]) {
+      const road = new T.MeshLambertMaterial({color});
+      const join = new T.CircleGeometry(width/2,20);
       const side = new T.BoxGeometry(width,.018,1);
       for (let i=0;i<path.length;i++) {
         const [x,z] = path[i];
@@ -170,12 +223,161 @@ export class Battlefield {
         this.world.add(tile);
       }
     }
+    const stones = [];
+    const rnd = seeded(11);
+    for (let i=0;i<path.length-1;i++) {
+      const [ax,az] = path[i], [bx,bz] = path[i+1];
+      const len = Math.hypot(bx-ax,bz-az), nx = -(bz-az)/len, nz = (bx-ax)/len;
+      for (let t=.3;t<len-.3;t+=.42) for (const s of [-1,1]) {
+        const x = ax+(bx-ax)*t/len+nx*s*.8, z = az+(bz-az)*t/len+nz*s*.8;
+        if (segmentDistance(x,z) < .74) continue;
+        stones.push([x,z,.06+rnd()*.05,rnd()]);
+      }
+    }
+    const stoneMesh = new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0xffffff}),stones.length);
+    stones.forEach(([x,z,s,r],i)=>{
+      this.tmp.m.compose(this.tmp.p.set(x,.02,z),this.tmp.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,r*6),this.tmp.s.set(s*1.3,s*.6,s));
+      stoneMesh.setMatrixAt(i,this.tmp.m);
+      stoneMesh.setColorAt(i,this.tmp.c.set(r<.5?0xd8d2c4:0xbdb5a6));
+    });
+    this.world.add(stoneMesh);
+  }
+
+  buildWater() {
+    if (this.mode !== 'WebGL 2') {
+      const water = new T.Mesh(new T.CircleGeometry(pond.r,24),new T.MeshLambertMaterial({color:0x5ec4dc}));
+      water.rotation.x = -Math.PI/2;
+      water.position.set(pond.x,.03,pond.z);
+      this.world.add(water);
+    } else {
+      this.waterMaterial = new T.ShaderMaterial({
+        uniforms:{uTime:{value:0}},
+        vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
+        fragmentShader:`uniform float uTime; varying vec2 vUv;
+        void main(){ vec2 c=vUv*2.0-1.0; float r=length(c);
+          float w=sin(r*22.0-uTime*2.2)*0.5+0.5; float w2=sin((c.x+c.y)*14.0+uTime*1.3)*0.5+0.5;
+          vec3 col=mix(vec3(0.33,0.74,0.86),vec3(0.62,0.9,0.96),w*0.35+w2*0.25);
+          col=mix(col,vec3(1.0),smoothstep(0.86,0.97,r)*0.7);
+          gl_FragColor=vec4(col,1.0); }`
+      });
+      const water = new T.Mesh(new T.CircleGeometry(pond.r,40),this.waterMaterial);
+      water.rotation.x = -Math.PI/2;
+      water.position.set(pond.x,.03,pond.z);
+      this.world.add(water);
+    }
+    const rim = new T.Mesh(new T.TorusGeometry(pond.r+.04,.09,5,40),new T.MeshLambertMaterial({color:0xcfc6b3}));
+    rim.rotation.x = -Math.PI/2;
+    rim.scale.z = .5;
+    rim.position.set(pond.x,.04,pond.z);
+    this.world.add(rim);
+    const lily = new T.InstancedMesh(new T.CircleGeometry(.14,10).rotateX(-Math.PI/2),new T.MeshLambertMaterial({color:0x4fa34a}),5);
+    [[-.6,.3],[.5,-.5],[.2,.7],[-.3,-.7],[.8,.2]].forEach(([dx,dz],i)=>{
+      this.tmp.m.makeTranslation(pond.x+dx,.045,pond.z+dz);
+      lily.setMatrixAt(i,this.tmp.m);
+    });
+    this.world.add(lily);
+  }
+
+  buildFoliage() {
+    const rnd = seeded(23);
+    const free = (x,z,clear=.95) => segmentDistance(x,z)>clear && padDistance(x,z)>.9 && Math.hypot(x-pond.x,z-pond.z)>pond.r+.25 && !(x>5.6) && Math.abs(x)<8.2 && Math.abs(z)<6.7;
+    const blade = mergeGeometries([0,1,2].map(i=>new T.ConeGeometry(.03,.22,3).translate(0,.11,0).rotateZ((i-1)*.35).rotateY(i*2.1)));
+    const tufts = [];
+    for (let k=0;tufts.length<(this.tier==='low'?110:190) && k<4000;k++) {
+      const x = (rnd()-.5)*16.4, z = (rnd()-.5)*13.4;
+      if (free(x,z)) tufts.push([x,z,.7+rnd()*.7,rnd()]);
+    }
+    const grass = new T.InstancedMesh(blade,new T.MeshLambertMaterial({color:0xffffff}),tufts.length);
+    tufts.forEach(([x,z,s,r],i)=>{
+      this.tmp.m.compose(this.tmp.p.set(x,0,z),this.tmp.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,r*6.3),this.tmp.s.setScalar(s));
+      grass.setMatrixAt(i,this.tmp.m);
+      grass.setColorAt(i,this.tmp.c.setHSL(.27+r*.05,.5,.42+r*.1));
+    });
+    this.world.add(grass);
+    const bloom = mergeGeometries([
+      coloured(new T.CylinderGeometry(.008,.008,.12,3).translate(0,.06,0),0x4f8f3a),
+      coloured(new T.IcosahedronGeometry(.045,0).translate(0,.13,0),0xffffff)
+    ]);
+    const flowerSpots = [];
+    for (let k=0;flowerSpots.length<(this.tier==='low'?45:80) && k<4000;k++) {
+      const x = (rnd()-.5)*16.4, z = (rnd()-.5)*13.4;
+      if (free(x,z,1.05)) flowerSpots.push([x,z,rnd()]);
+    }
+    const palette = [0xff8fb1,0xffffff,0xffe066,0xff6b6b,0xc59bff];
+    const flowers = new T.InstancedMesh(bloom,new T.MeshLambertMaterial({vertexColors:true}),flowerSpots.length);
+    flowerSpots.forEach(([x,z,r],i)=>{
+      this.tmp.m.compose(this.tmp.p.set(x,0,z),this.tmp.q.identity(),this.tmp.s.setScalar(1.2+r*.6));
+      flowers.setMatrixAt(i,this.tmp.m);
+      flowers.setColorAt(i,this.tmp.c.set(palette[Math.floor(r*palette.length)]));
+    });
+    this.world.add(flowers);
+
+    const peach = mergeGeometries([
+      coloured(new T.CylinderGeometry(.07,.11,.7,6).translate(0,.35,0),0x7a4a2c),
+      coloured(new T.CylinderGeometry(.04,.05,.35,5).rotateZ(.8).translate(.15,.6,0),0x7a4a2c),
+      coloured(new T.IcosahedronGeometry(.42,1).translate(0,.95,0),0xffa6c4),
+      coloured(new T.IcosahedronGeometry(.32,1).translate(.3,.85,.12),0xffc4d6),
+      coloured(new T.IcosahedronGeometry(.3,1).translate(-.28,.88,-.1),0xff93b6),
+      coloured(new T.IcosahedronGeometry(.26,1).translate(.05,1.22,.05),0xffd6e3)
+    ]);
+    const peachSpots = [[-5.6,5.9,1.15],[-7.2,-4.6,1],[1.2,5.65,1.1],[3.6,-5.8,1.05],[-3.4,-5.95,.95],[7.3,4.85,1.1],[-7.4,.6,.9]];
+    const peaches = new T.InstancedMesh(peach,new T.MeshLambertMaterial({vertexColors:true}),peachSpots.length);
+    peachSpots.forEach(([x,z,s],i)=>{
+      this.tmp.m.compose(this.tmp.p.set(x,0,z),this.tmp.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,i*1.7),this.tmp.s.setScalar(s));
+      peaches.setMatrixAt(i,this.tmp.m);
+    });
+    this.world.add(peaches);
+    this.peachSpots = peachSpots;
+
+    const lantern = mergeGeometries([
+      coloured(new T.CylinderGeometry(.03,.035,1.1,6).translate(0,.55,0),0x5a3a24),
+      coloured(new T.BoxGeometry(.3,.03,.04).translate(.12,1.08,0),0x5a3a24),
+      coloured(new T.SphereGeometry(.12,10,8).scale(1,1.2,1).translate(.24,.9,0),0xe5392f),
+      coloured(new T.CylinderGeometry(.06,.06,.04,8).translate(.24,1.05,0),0xffc94a),
+      coloured(new T.CylinderGeometry(.06,.06,.04,8).translate(.24,.75,0),0xffc94a)
+    ]);
+    const lanternSpots = [[5.3,-3.05,0],[5.3,-.95,0],[-6.4,-2.1,Math.PI],[-.9,3.95,Math.PI/2],[2.6,3.95,Math.PI/2]];
+    const lanterns = new T.InstancedMesh(lantern,new T.MeshLambertMaterial({vertexColors:true,emissive:0x3a0d08}),lanternSpots.length);
+    lanternSpots.forEach(([x,z,yaw],i)=>{
+      this.tmp.m.compose(this.tmp.p.set(x,0,z),this.tmp.q.setFromAxisAngle(T.Object3D.DEFAULT_UP,yaw),this.tmp.s.setScalar(1));
+      lanterns.setMatrixAt(i,this.tmp.m);
+    });
+    this.world.add(lanterns);
+  }
+
+  buildBackdrop() {
+    const rnd = seeded(5);
+    const peaks = [];
+    for (let i=0;i<22;i++) {
+      const a = i/22*Math.PI*2+rnd()*.2, r = 24+rnd()*8, h = 5+rnd()*6, w = 3.5+rnd()*3;
+      const x = Math.cos(a)*r, z = Math.sin(a)*r;
+      peaks.push(coloured(new T.ConeGeometry(w,h,6).translate(x,h/2-3.2,z),rnd()<.5?0x7fb09a:0x96c2ad));
+      peaks.push(coloured(new T.ConeGeometry(w*.32,h*.3,6).translate(x,h-3.2-h*.15+.01,z),0xf4f8f0));
+    }
+    const mountains = new T.Mesh(mergeGeometries(peaks),new T.MeshLambertMaterial({vertexColors:true,flatShading:true}));
+    this.world.add(mountains);
+    const puffs = [];
+    for (let i=0;i<26;i++) {
+      const a = i/26*Math.PI*2, r = 11+rnd()*3;
+      const x = Math.cos(a)*r*1.1, z = Math.sin(a)*r*.95;
+      for (let k=0;k<3;k++) puffs.push(new T.IcosahedronGeometry(.7+rnd()*.7,1).scale(1.4,.7,1).translate(x+(rnd()-.5)*1.8,-2.4+rnd()*.5,z+(rnd()-.5)*1.8));
+    }
+    this.clouds = new T.Mesh(mergeGeometries(puffs),new T.MeshLambertMaterial({color:0xffffff,emissive:0x8a9aa8}));
+    this.world.add(this.clouds);
+  }
+
+  buildMap() {
+    this.buildTerrain();
+    this.buildRoad();
+    this.buildWater();
+    this.buildFoliage();
+    this.buildBackdrop();
     for (const [x,z] of pads) {
-      const tile = new T.Mesh(new T.CylinderGeometry(.65,.72,.13,32),new T.MeshStandardMaterial({color:0x8f8267,roughness:1}));
+      const tile = new T.Mesh(new T.CylinderGeometry(.66,.74,.14,28),new T.MeshLambertMaterial({color:0xb7a07a}));
       tile.position.set(x,.045,z);
       this.world.add(tile);
-      const rim = new T.Mesh(new T.RingGeometry(.55,.61,32),new T.MeshBasicMaterial({color:0xd5b169}));
-      rim.position.set(x,.115,z);
+      const rim = new T.Mesh(new T.RingGeometry(.56,.63,28),new T.MeshBasicMaterial({color:0xffd36b}));
+      rim.position.set(x,.118,z);
       rim.rotation.x = -Math.PI/2;
       this.world.add(rim);
     }
@@ -199,82 +401,42 @@ export class Battlefield {
       openAction.play();
       this.staticMixers.push(hallMixer);
     }
-
-    const trees = [[-7,-5],[-6.8,4.6],[-5.6,5.6],[1.2,5.65],[2.8,5.25],[5.8,5.3],[7.3,4.85],[-5.3,-5.8],[-3.4,-5.95],[-.7,-5.8],[1.9,-5.4],[3.6,-5.8],[-7.4,.4]];
-    trees.forEach(([x,z],i) => this.place('tree',.72+(i%5)*.18,x,z,0,i*1.9));
-    this.place('pavilion',2.55,-5.4,5.55);
-    this.place("crossbowman",1.2,5.65,-2.9,0,-1.57);
-    this.place("crossbowman",1.2,5.65,-1.1,0,-1.57);
+    const pines = [[-7,-5],[-6.8,4.6],[2.8,5.25],[5.8,5.3],[-5.3,-5.8],[-.7,-5.8],[1.9,-5.4]];
+    pines.forEach(([x,z],i) => this.place('tree',.8+(i%4)*.16,x,z,0,i*1.9));
+    this.place('pavilion',2.55,pond.x+.1,pond.z+.6);
+    this.place('crossbowman',1.2,5.65,-2.9,0,-1.57);
+    this.place('crossbowman',1.2,5.65,-1.1,0,-1.57);
     for (const [x,z] of [[-5.9,-5.4],[-7,2.6],[-3.7,4.65],[-.6,-3.75],[2.4,-5.8],[5.65,4.45],[7,3.5],[7.55,-5.6]]) this.place('rocks',.31,x,z,0,x);
   }
 
+  buildOverlays() {
+    const blob = document.createElement('canvas');
+    blob.width = blob.height = 64;
+    const g = blob.getContext('2d'), grad = g.createRadialGradient(32,32,2,32,32,32);
+    grad.addColorStop(0,'rgba(0,0,0,.55)'); grad.addColorStop(.6,'rgba(0,0,0,.3)'); grad.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0,0,64,64);
+    const shadowTex = new T.CanvasTexture(blob);
+    this.shadows = new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,color:0x1f3a1a}),96);
+    this.shadows.renderOrder = 2;
+    this.shadows.frustumCulled = false;
+    this.world.add(this.shadows);
+    const barBack = new T.MeshBasicMaterial({color:0x2a1a12,depthTest:false,transparent:true,opacity:.85});
+    const barFill = new T.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true});
+    this.barsBack = new T.InstancedMesh(new T.PlaneGeometry(1,1),barBack,80);
+    this.barsFill = new T.InstancedMesh(new T.PlaneGeometry(1,1).translate(.5,0,0),barFill,80);
+    this.barsFill.setColorAt(0,new T.Color());
+    for (const bars of [this.barsBack,this.barsFill]) { bars.frustumCulled = false; this.world.add(bars); }
+    this.barsBack.renderOrder = 20; this.barsFill.renderOrder = 21;
+  }
+
   addFigure(kind,x,z,y=.05) {
-    const modelKey = enemyModelKeys[kind] || 'human';
-    const customEnemy = modelKey !== 'human';
-    const {placement,object} = this.model(modelKey,figureHeights[kind],x,z,y,orientations[kind]||0,true);
-    let skin;
-    object.traverse(node => {
-      if (!node.isSkinnedMesh) return;
-      skin = node;
-      node.frustumCulled = false;
-      const palette = customEnemy ? enemyMaterialTints[kind] : factions[kind];
-      const paint = material => {
-        const painted = material.clone();
-        if (palette?.[material.name]) painted.color.setHex(palette[material.name]);
-        return painted;
-      };
-      // Keep a single Material for single-material meshes; array only when already multi-material.
-      node.material = Array.isArray(node.material) ? node.material.map(paint) : paint(node.material);
-    });
-    if (orientations[kind] !== undefined) {
-      if (this.weapons[kind]) {
-        const weapon = this.weapons[kind].clone();
-        weapon.position.set(0,.17,-.03);
-        weapon.rotation.set(Math.PI*.44,0,kind==='guan' ? -.21:.14);
-        object.getObjectByName('handr').add(weapon);
-      } else {
-        object.updateMatrixWorld(true);
-        const sword = this.models.sword.scene.clone(true);
-        object.add(sword);
-        object.updateMatrixWorld(true);
-        object.getObjectByName('handl').attach(sword);
-      }
-    } else if (!customEnemy) {
-      // Original OGA sword and shield were authored in the same scene space as this rig.
-      // Preserve that pose when attaching them so the props follow walk/hurt/die clips.
-      object.updateMatrixWorld(true);
-      for (const [key,boneName] of [['sword','handl'],['shield','handr']]) {
-        const prop = this.models[key].scene.clone(true);
-        object.add(prop);
-        object.updateMatrixWorld(true);
-        object.getObjectByName(boneName).attach(prop);
-      }
-    }
+    const chibi = createChibi(kind,figureHeights[kind]);
+    const placement = new T.Group();
+    placement.position.set(x,y,z);
+    placement.rotation.y = orientations[kind] ?? 0;
+    placement.add(chibi.root);
     this.world.add(placement);
-    const mixer = new T.AnimationMixer(object);
-    let clips;
-    if (customEnemy) {
-      const animations = this.models[modelKey].animations;
-      const find = name => animations.find(clip=>clip.name.toLowerCase().endsWith(name.toLowerCase()));
-      clips = {
-        idle:find('Idle_Weapon')||find('Attacking_Idle')||find('Idle'),
-        walk:kind==='fast' ? find('Run')||find('Walk') : find('Walk')||find('Run'),
-        hurt:find('RecieveHit_Attacking')||find('RecieveHit'),
-        die:find('Death'),
-        attack:find('Sword_Attack')||find('Dagger_Attack')
-      };
-    } else clips = Object.fromEntries(this.models.human.animations.map(clip=>[clip.name,clip]));
-    const figure = {placement, object, skin, mixer, clips, action:null, state:null, actionUntil:0, kind};
-    if (orientations[kind] === undefined) {
-      const frame = new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x362921,side:T.DoubleSide}));
-      const fill = new T.Mesh(new T.PlaneGeometry(.93,.63),new T.MeshBasicMaterial({color:0xf0844d,side:T.DoubleSide}));
-      fill.position.z = .005;
-      frame.add(fill);
-      frame.scale.set(.68,.08,1);
-      this.world.add(frame);
-      figure.bar = frame;
-      figure.fill = fill;
-    }
+    const figure = {placement, chibi, kind, state:null, stateAt:0, actionUntil:0, seenDead:false};
     this.setAction(figure, orientations[kind] === undefined ? 'walk':'idle', 0);
     return figure;
   }
@@ -282,18 +444,9 @@ export class Battlefield {
   setAction(figure, state, time) {
     if (figure.state === state) return;
     figure.state = state;
-    const clip = figure.clips[state] || figure.clips.idle || figure.clips.walk;
-    if (!clip) return;
-    const next = figure.mixer.clipAction(clip);
-    const repeat = state === 'idle' || state === 'walk';
-    next.reset().setEffectiveWeight(1);
-    next.setLoop(repeat ? T.LoopRepeat : T.LoopOnce, repeat ? Infinity : 1);
-    next.clampWhenFinished = !repeat;
-    next.setEffectiveTimeScale(state === 'attack' ? 1.3 : state === 'walk' && figure.kind === 'fast' ? 1.4 : 1);
-    if (figure.action) next.crossFadeFrom(figure.action,.11,false);
-    next.play();
-    figure.action = next;
-    figure.actionUntil = repeat ? Infinity : time+Math.min(next.getClip().duration / next.timeScale,.78);
+    figure.stateAt = this.clock;
+    const hold = {attack:.42, skill:.75, roar:.95, cheer:1.2, hurt:.2}[state];
+    figure.actionUntil = hold ? time+hold : Infinity;
   }
 
   addTower(t) {
@@ -307,7 +460,7 @@ export class Battlefield {
     const turret = new T.Group();
     turret.position.y = .26;
     placement.add(turret);
-    const visual = {placement,turret,lastShot:-10,tower:t};
+    const visual = {placement,turret,lastShot:-10,tower:t,level:t.level};
     if (t.type === 'arrow') {
       this.place('loft',.66,0,0,0,0,turret);
       this.place('roof',.9,0,0,.65,0,turret);
@@ -325,33 +478,80 @@ export class Battlefield {
       visual.moving = gear.object.getObjectByName(t.type==='fire' ? 'catapult':'arrow');
       visual.rest = visual.moving.position.clone();
     }
+    this.fx.build(x,z);
     return visual;
   }
 
   disposeFigure(figure) {
-    figure.mixer.stopAllAction();
-    figure.mixer.uncacheRoot(figure.object);
-    this.world.remove(figure.placement,figure.bar);
-    const seen = new Set();
-    figure.object.traverse(node => {
-      if (!node.isSkinnedMesh) return;
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      for (const material of materials) {
-        if (material && !seen.has(material)) {
-          seen.add(material);
-          material.dispose();
+    this.world.remove(figure.placement);
+  }
+
+  project(x,y,z) {
+    const p = this.anchor.set(x,y,z).project(this.camera);
+    return [50+p.x*50, 50-p.y*50];
+  }
+
+  consumeEvents(game) {
+    if (!game.fx?.length) return;
+    for (const e of game.fx.splice(0)) {
+      if (e.t === 'hit') {
+        const h = figureHeights[e.kind] || 1.2;
+        const [sx,sy] = this.project(e.x,h+.35,e.z);
+        const value = Math.round(e.amount);
+        if (e.src === 'skill') { this.screen.number(sx,sy,value,'crit'); this.fx.slashHit(e.x,e.z); }
+        else if (e.src === 'hero') this.screen.number(sx,sy,value,'hero');
+        else this.screen.number(sx,sy,value,'small');
+        if (e.kill) {
+          const [kx,ky] = this.project(e.x,h+.8,e.z);
+          this.screen.number(kx,ky,'+'+(e.boss?180:12),'gold');
+          this.fx.poof(e.x,e.z,e.boss);
         }
+      } else if (e.t === 'skill') {
+        this.fx.dragonSlash(e.x,e.z,e.radius);
+        this.setAction(this.heroes.guan,'skill',game.time);
+        this.setAction(this.heroes.liu,'cheer',game.time);
+        this.screen.flash('jade');
+        this.screen.cutIn('青龍斬','关羽 · 武圣','jade');
+        this.punch = .9;
+      } else if (e.t === 'roar') {
+        const zp = this.heroes.zhang.placement.position;
+        this.fx.roar(zp.x,zp.z,e.radius);
+        this.setAction(this.heroes.zhang,'roar',game.time);
+        this.screen.cutIn('燕人怒吼','张飞 · 万人敌','ember');
+        this.screen.flash('ember');
+      } else if (e.t === 'leak') {
+        this.fx.gateHit(e.x,e.z,e.boss);
+        this.screen.flash('crimson');
+      } else if (e.t === 'wave') {
+        this.screen.cutIn('第 '+e.wave+' 波',e.boss?'敌将来袭！':'黄巾军来袭','gold');
+      } else if (e.t === 'clear') {
+        this.setAction(this.heroes.liu,'cheer',game.time);
+        this.setAction(this.heroes.zhang,'cheer',game.time);
+      } else if (e.t === 'victory') {
+        this.screen.cutIn('大获全胜',e.stars,'gold');
+        for (const hero of Object.values(this.heroes)) this.setAction(hero,'cheer',game.time);
+        for (let i=0;i<5;i++) this.fx.sparks(-4+i*2,1.5,(i%2)*2-1,[0xffd84a,0xff8fb1,0x8dffc4,0x9fd0ff,0xffffff][i],24,3.5,{size:.3,life:1.1,grav:2.5,up:2});
+      } else if (e.t === 'defeat') {
+        this.screen.cutIn('城寨失守','再整旗鼓','crimson');
+      } else if (e.t === 'upgrade') {
+        const [x,z] = pads[e.pad];
+        this.fx.upgrade(x,z);
       }
-      if (node.skeleton && !seen.has(node.skeleton)) {
-        seen.add(node.skeleton);
-        node.skeleton.dispose();
-      }
-    });
-    if (figure.bar) {
-      figure.bar.geometry.dispose();
-      figure.bar.material.dispose();
-      figure.fill.geometry.dispose();
-      figure.fill.material.dispose();
+    }
+  }
+
+  adaptQuality(now) {
+    if (this.lastFrame) {
+      this.frameTimes.push(now-this.lastFrame);
+      if (this.frameTimes.length > 90) this.frameTimes.shift();
+    }
+    this.lastFrame = now;
+    if (this.tier !== 'high' || this.frameTimes.length < 90 || document.hidden) return;
+    const avg = this.frameTimes.reduce((a,b)=>a+b,0)/this.frameTimes.length;
+    if (avg > 30 && avg < 200) {
+      this.tier = 'low';
+      this.fx.setQuality('low');
+      this.sized = false;
     }
   }
 
@@ -359,36 +559,61 @@ export class Battlefield {
     const {canvas,camera,renderer} = this;
     const width = canvas.clientWidth, height = canvas.clientHeight;
     if (!width || !height) return;
-    const dpr = this.mode==='WebGL 2' ? Math.min(window.devicePixelRatio||1,width<630 ? 1.5:1.75) : Math.min(1,700/width);
+    const now = performance.now();
+    this.adaptQuality(now);
+    this.clock += dt;
+    const deviceRatio = window.devicePixelRatio||1;
+    const cap = this.tier === 'low' ? 1.25 : this.coarse ? 1.75 : 2;
+    const dpr = this.mode==='WebGL 2' ? Math.min(deviceRatio,cap) : Math.min(1,700/width);
     if (!this.sized || canvas.width!==Math.floor(width*dpr) || canvas.height!==Math.floor(height*dpr)) {
       renderer.setPixelRatio(dpr);
       renderer.setSize(width,height,false);
       this.sized = true;
     }
+    this.consumeEvents(game);
+    this.fx.update(dt,renderer,camera);
+    this.fx.ambient(dt,7,this.tier==='high');
+    if (this.waterMaterial?.uniforms) this.waterMaterial.uniforms.uTime.value = this.clock;
+    if (this.clouds) this.clouds.rotation.y = this.clock*.01;
+
     camera.aspect = width/height;
-    const distance = Math.max(14.6,18.6/camera.aspect);
-    camera.position.set(Math.sin(this.angle)*distance,distance*.86,Math.cos(this.angle)*distance);
-    camera.lookAt(.1,.21,0);
+    this.punch = Math.max(0,(this.punch||0)-dt*2.2);
+    const distance = Math.max(12.4,15.8/camera.aspect)*this.zoom*(1-this.punch*this.punch*.06);
+    camera.position.set(Math.sin(this.angle)*distance,distance*.86,Math.cos(this.angle)*distance).add(this.fx.shakeOffset);
+    camera.lookAt(.1+this.fx.shakeOffset.x*.5,.21,this.fx.shakeOffset.z*.5);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
 
     for (const mixer of this.staticMixers) mixer.update(dt);
+    let shadowCount = 0;
+    const pushShadow = (x,z,size) => {
+      if (shadowCount >= this.shadows.count) return;
+      this.tmp.m.compose(this.tmp.p.set(x,.06,z),this.tmp.q.identity(),this.tmp.s.set(size,1,size));
+      this.shadows.setMatrixAt(shadowCount++,this.tmp.m);
+    };
+
+    const roarActive = game.roarUntil>game.time;
     for (const hero of Object.values(this.heroes)) {
       const label = document.getElementById('unit-'+hero.kind);
-      const marker = this.anchor.set(hero.placement.position.x,figureHeights[hero.kind]+.26,hero.placement.position.z).project(camera);
-      label.style.left = (50+marker.x*50)+'%';
-      label.style.top = (50-marker.y*50)+'%';
-      const shouldAttack = hero.kind==='guan' && hero.state==='idle' && game.time-game.heroStrike<.17;
+      const [lx,ly] = this.project(hero.placement.position.x,figureHeights[hero.kind]+.62,hero.placement.position.z);
+      label.style.left = lx+'%';
+      label.style.top = ly+'%';
+      const busy = game.time < hero.actionUntil;
+      const shouldAttack = hero.kind==='guan' && !busy && game.time-game.heroStrike<.17;
       if (shouldAttack) {
         const target = game.heroTarget;
         if (target) hero.placement.rotation.y = Math.atan2(hero.placement.position.x-target[0],hero.placement.position.z-target[1]);
         this.setAction(hero,'attack',game.time);
+      } else if (hero.kind==='zhang' && roarActive && !busy && hero.state!=='roar') {
+        this.setAction(hero,'roar',game.time);
       } else if (game.time>=hero.actionUntil) this.setAction(hero,'idle',game.time);
-      hero.mixer.update(dt);
+      poseChibi(hero.chibi,hero.state,this.clock-hero.stateAt,this.clock);
+      pushShadow(hero.placement.position.x,hero.placement.position.z,shadowSize[hero.kind]*2);
     }
-    const roarActive=game.roarUntil>game.time;
-    this.roarRing.visible=roarActive;
-    if (roarActive) this.roarRing.scale.setScalar(.76+(1-(game.roarUntil-game.time))*0.52);
+    this.auras.forEach((ring,i)=>{
+      ring.rotation.z = this.clock*(i%2?-.6:.6);
+      ring.material.opacity = .35+.2*Math.sin(this.clock*2.4+i);
+    });
 
     const currentTowers = new Set(game.towers);
     for (const [id,visual] of this.towers) if (!currentTowers.has(visual.tower)) {
@@ -399,8 +624,8 @@ export class Battlefield {
     for (const tower of game.towers) {
       if (!this.towers.has(tower.pad)) this.towers.set(tower.pad,this.addTower(tower));
       const visual = this.towers.get(tower.pad);
+      const [x,z] = pads[tower.pad];
       if (tower.target && tower.type !== 'arrow' && tower.type !== 'ice') {
-        const [x,z] = pads[tower.pad];
         visual.turret.rotation.y = lerpAngle(visual.turret.rotation.y, Math.atan2(tower.target[1]-z,x-tower.target[0])+Math.PI, Math.min(1,dt*15));
       }
       const elapsed = game.time-tower.lastFire;
@@ -409,12 +634,19 @@ export class Battlefield {
           visual.moving.rotation.z = elapsed<.44 ? -1.18*Math.sin(Math.PI*Math.min(1,elapsed/.44)) : 0;
         } else visual.moving.position.x = visual.rest.x + (elapsed<.32 ? .62*Math.sin(Math.PI*elapsed/.32):0);
       }
-      if (visual.action && visual.lastShot!==tower.lastFire && tower.lastFire>=0) {
+      if (visual.lastShot!==tower.lastFire && tower.lastFire>=0) {
         visual.lastShot = tower.lastFire;
-        visual.action.reset().play();
+        visual.action?.reset().play();
+        this.fx.muzzle(tower.type,x,.9,z,towerRange[tower.type]);
+      }
+      if (visual.level !== tower.level) {
+        visual.level = tower.level;
+        this.fx.upgrade(x,z);
       }
       visual.mixer?.update(dt);
-      visual.turret.scale.setScalar(1+(tower.level-1)*.1);
+      const pop = Math.max(0,1-elapsed/.18);
+      visual.turret.scale.set(1+(tower.level-1)*.1+pop*.06,1+(tower.level-1)*.1-pop*.05,1+(tower.level-1)*.1+pop*.06);
+      pushShadow(x,z,1.7);
     }
 
     const unitIds = new Set([...game.enemies,...game.fallen].map(e=>e.id));
@@ -422,6 +654,8 @@ export class Battlefield {
       this.disposeFigure(figure);
       this.units.delete(id);
     }
+    let bars = 0;
+    const right = this.tmp.right.set(1,0,0).applyQuaternion(camera.quaternion);
     for (const enemy of [...game.enemies,...game.fallen]) {
       const [x,z] = enemy.pos;
       if (!this.units.has(enemy.id)) this.units.set(enemy.id,this.addFigure(enemy.kind,x,z,.07));
@@ -430,38 +664,63 @@ export class Battlefield {
       figure.placement.rotation.y = lerpAngle(figure.placement.rotation.y,enemy.heading,Math.min(1,dt*20));
       const state = enemy.hp<=0 ? 'die' : game.time-enemy.hitAt<.20 ? 'hurt':enemy.leaked ? 'attack':'walk';
       this.setAction(figure,state,game.time);
-      figure.mixer.update(dt);
-      figure.bar.visible = enemy.hp>0;
-      figure.bar.quaternion.copy(camera.quaternion);
-      figure.bar.position.set(x,figureHeights[enemy.kind]+.24,z);
-      const health = Math.max(0,enemy.hp/enemy.max);
-      figure.fill.scale.x = health;
-      figure.fill.position.x = -.465*(1-health);
+      setFlash(figure.chibi, enemy.hp>0 && game.time-enemy.hitAt<.07);
+      poseChibi(figure.chibi,figure.state,this.clock-figure.stateAt,this.clock);
+      if (enemy.hp>0) pushShadow(x,z,shadowSize[enemy.kind]*2);
+      if (enemy.hp>0 && bars < this.barsBack.count) {
+        const health = Math.max(0,enemy.hp/enemy.max);
+        const w = enemy.kind==='boss' ? 1.25 : .78;
+        const y = figureHeights[enemy.kind]+.42;
+        this.tmp.m.compose(this.tmp.p.set(x,y,z),camera.quaternion,this.tmp.s.set(w+.08,.16,1));
+        this.barsBack.setMatrixAt(bars,this.tmp.m);
+        this.tmp.p.set(x,y,z).addScaledVector(right,-w/2);
+        this.tmp.m.compose(this.tmp.p,camera.quaternion,this.tmp.s.set(Math.max(.001,w*health),.1,1));
+        this.barsFill.setMatrixAt(bars,this.tmp.m);
+        this.barsFill.setColorAt(bars,this.tmp.c.setHSL(health*.3,.85,.52));
+        bars++;
+      }
     }
+    this.barsBack.count = this.barsFill.count = bars;
+    this.barsBack.instanceMatrix.needsUpdate = this.barsFill.instanceMatrix.needsUpdate = true;
+    if (this.barsFill.instanceColor) this.barsFill.instanceColor.needsUpdate = true;
+    this.barsBack.count = this.barsFill.count = Math.max(bars,0);
+    this.shadows.count = shadowCount;
+    this.shadows.instanceMatrix.needsUpdate = true;
 
     const shots = new Set(game.shots);
     for (const [shot,model] of this.particles) if (!shots.has(shot)) {
       this.world.remove(model);
       this.particles.delete(shot);
+      if (game.time-shot.time >= shot.duration*.8) this.fx.impact(shot.type,shot.tx,shot.tz);
     }
     for (const shot of shots) {
       if (!this.particles.has(shot)) {
-        const mesh = new T.Mesh(this.shotGeo,this.fxMaterials[shot.type]);
+        const geo = shot.type==='fire' ? this.shotGeo.rock : shot.type==='ice' || shot.type==='hero' ? this.shotGeo.orb : this.shotGeo.bolt;
+        const mesh = new T.Mesh(geo,this.fxMaterials[shot.type]);
+        mesh.scale.set(...shotStyle[shot.type].scale);
         this.particles.set(shot,mesh);
         this.world.add(mesh);
       }
       const model = this.particles.get(shot);
       const p = Math.min(1,(game.time-shot.time)/shot.duration);
-      model.position.set(T.MathUtils.lerp(shot.x,shot.tx,p),T.MathUtils.lerp(1.02,.65,p)+Math.sin(p*Math.PI)*(shot.type==='fire'?1.55:.36),T.MathUtils.lerp(shot.z,shot.tz,p));
-      model.scale.setScalar(shot.type==='fire'?.17:.105);
+      const arc = shot.type==='fire'?1.75:shot.type==='ice'?.2:.36;
+      const at = q => this.tmp.p.set(T.MathUtils.lerp(shot.x,shot.tx,q),T.MathUtils.lerp(1.02,.65,q)+Math.sin(q*Math.PI)*arc,T.MathUtils.lerp(shot.z,shot.tz,q));
+      const next = at(Math.min(1,p+.05)).clone();
+      model.position.copy(at(p));
+      model.lookAt(next);
+      if (shot.type==='fire') model.rotation.x += this.clock*9;
+      if (dt>0) {
+        this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);
+        if (shot.type!=='arrow') this.fx.trail(shot.type,model.position.x,model.position.y,model.position.z);
+      }
     }
 
     pads.forEach(([x,z],i) => {
-      const projected = this.anchor.set(x,.15,z).project(camera);
+      const [px,py] = this.project(x,.15,z);
       const button = this.buttons[i];
-      button.style.left = (50+projected.x*50)+'%';
-      button.style.top = (50-projected.y*50)+'%';
-      button.style.zIndex = Math.round((projected.y+1)*-50+100);
+      button.style.left = px+'%';
+      button.style.top = py+'%';
+      button.style.zIndex = Math.round(py);
     });
     renderer.render(this.scene,camera);
   }
@@ -469,11 +728,13 @@ export class Battlefield {
   diagnostics() {
     return {
       models:Object.keys(this.models),
+      chibi:chibiKinds,
       animations:Object.fromEntries(Object.entries(this.models).filter(([,v])=>v.animations.length).map(([key,v])=>[key,v.animations.map(clip=>clip.name)])),
-      units:[...this.units.values()].map(v=>({clip:v.action ? v.state : null,t:v.action?.time ?? 0,kind:v.kind})),
+      units:[...this.units.values()].map(v=>({clip:v.state,t:this.clock-v.stateAt,kind:v.kind})),
       heroes:Object.values(this.heroes).map(v=>v.state),
       gear:[...this.towers.values()].map(v=>({arm:v.moving?.rotation.z,bolt:v.moving?.position.x,drum:v.action?.time})),
       mode:this.mode, draws:this.renderer.info.render.calls, triangles:this.renderer.info.render.triangles,
+      particles:this.fx.particleCount, quality:this.tier,
       angle:this.angle, canvas:[this.canvas.width,this.canvas.height]
     };
   }

@@ -2,9 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>萌将守三国 V8.0 · 汉中争夺版</title>
-  <link rel="stylesheet" href="./presentation.css?v=8.3">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173a2f">
+  <title>萌将守三国 V9.0 · Q版重制</title>
+  <link rel="stylesheet" href="./presentation.css?v=9.0">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -189,7 +190,7 @@
       <div class="brand-title">
         <span class="brand-crest" aria-hidden="true">⚔️</span>
         <h1>萌将守三国</h1>
-        <span class="version-badge">V8.0 · 汉中争夺</span>
+        <span class="version-badge">V9.0 · Q版重制</span>
       </div>
       <small>三维沙盘策略塔防 · 四章十二关征战</small>
     </div>
@@ -198,6 +199,75 @@
       <button id="reset" type="button">↺ 重开本关</button>
     </div>
   </header>
+
+  <main id="layout">
+    <div class="frame">
+      <div id="scene">
+        <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
+        <div id="overlay">
+          <span class="pill pill-hp" id="hp">❤️ 20</span>
+          <span class="pill pill-gold" id="gold">军饷 400</span>
+          <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
+        </div>
+        <div id="pads" aria-label="建造地基"></div>
+        <span class="unit-label" id="unit-liu">刘备</span>
+        <span class="unit-label" id="unit-guan">关羽</span>
+        <span class="unit-label" id="unit-zhang">张飞</span>
+        <div id="message" role="status">选军械，再点地基布防</div>
+        <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
+        <div id="load" role="status">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <span>正在载入城寨、军械与角色动作…</span>
+          <button id="retry" type="button" hidden>重新载入</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidebar" inert>
+      <section class="panel">
+        <h3>🏯 布置军械</h3>
+        <div class="towers">
+          <button data-type="arrow" type="button" class="selected" aria-pressed="true">
+            <span class="tower-icon" aria-hidden="true">🏹</span>
+            <span class="tower-name">弓弩箭楼</span>
+            <span class="tower-meta"><b>80</b> 速射</span>
+          </button>
+          <button data-type="fire" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">🪨</span>
+            <span class="tower-name">霹雳投石车</span>
+            <span class="tower-meta"><b>110</b> 溅射</span>
+          </button>
+          <button data-type="ice" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">🥁</span>
+            <span class="tower-name">战鼓营寨</span>
+            <span class="tower-meta"><b>110</b> 减速</span>
+          </button>
+          <button data-type="lightning" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">⚡</span>
+            <span class="tower-name">诸葛连弩台</span>
+            <span class="tower-meta"><b>140</b> 高伤</span>
+          </button>
+        </div>
+        <p class="muted compact">选军械后点地图「＋」建造；点已建军械可升级与切换瞄准；横向拖动转视角，双指缩放。</p>
+      </section>
+
+      <section class="panel">
+        <h3>🛡️ 桃园义军</h3>
+        <div id="stats"></div>
+        <div id="actions">
+          <button id="start" type="button">迎战第1波</button>
+          <button id="upgrade" type="button">升级军械</button>
+          <button id="speed" type="button">速度 ×1</button>
+          <button id="pause" type="button">暂停</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>📜 战役故事</h3>
+        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
+      </section>
+    </div>
+  </main>
 
   <section id="story" aria-label="战局简报与玩法入口">
     <div class="story-copy">
@@ -229,73 +299,8 @@
     </div>
   </section>
 
-  <main id="layout">
-    <div class="frame">
-      <div id="scene">
-        <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
-        <div id="overlay">
-          <span class="pill pill-hp" id="hp">❤️ 20</span>
-          <span class="pill pill-gold" id="gold">军饷 400</span>
-          <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
-        </div>
-        <div id="pads" aria-label="建造地基"></div>
-        <span class="unit-label" id="unit-liu">刘备</span>
-        <span class="unit-label" id="unit-guan">关羽</span>
-        <span class="unit-label" id="unit-zhang">张飞</span>
-        <div id="message" role="status">选军械，再点地基布防</div>
-        <div id="load" role="status">
-          <div class="loader-ring" aria-hidden="true"></div>
-          <span>正在载入城寨、军械与角色动作…</span>
-          <button id="retry" type="button" hidden>重新载入</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="sidebar" inert>
-      <section class="panel">
-        <h3>🏯 布置军械</h3>
-        <div class="towers">
-          <button data-type="arrow" type="button" class="selected" aria-pressed="true">
-            <span class="tower-name">🏹 弓弩箭楼</span>
-            <span class="tower-meta">速射 80军饷</span>
-          </button>
-          <button data-type="fire" type="button" aria-pressed="false">
-            <span class="tower-name">🪨 霹雳投石车</span>
-            <span class="tower-meta">溅射 110军饷</span>
-          </button>
-          <button data-type="ice" type="button" aria-pressed="false">
-            <span class="tower-name">🥁 战鼓营寨</span>
-            <span class="tower-meta">减速 110军饷</span>
-          </button>
-          <button data-type="lightning" type="button" aria-pressed="false">
-            <span class="tower-name">⚡ 诸葛连弩台</span>
-            <span class="tower-meta">高伤 140军饷</span>
-          </button>
-        </div>
-        <p class="muted compact">选军械后点地图「＋」建造；点已建军械可升级与切换瞄准；横向拖动空地可转动视角。</p>
-      </section>
-
-      <section class="panel">
-        <h3>🛡️ 桃园义军</h3>
-        <div id="stats"></div>
-        <div id="actions">
-          <button id="start" type="button">迎战第1波</button>
-          <button id="upgrade" type="button">升级军械</button>
-          <button id="speed" type="button">速度 ×1</button>
-          <button id="pause" type="button">暂停</button>
-          <button id="skill" type="button">青龙斩</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h3>📜 战役故事</h3>
-        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
-      </section>
-    </div>
-  </main>
-
   <footer>
-    <span>萌将守三国 V8.0 · 渲染：<strong id="render-mode">3D</strong></span>
+    <span>萌将守三国 V9.0 · 渲染：<strong id="render-mode">3D</strong></span>
     <a href="./credits.html">素材授权与署名</a>
   </footer>
 </div>
@@ -359,6 +364,6 @@
   <form method="dialog" class="dialog-footer"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="./game.js?v=8.3"></script>
+<script type="module" src="./game.js?v=9.0"></script>
 </body>
 </html>

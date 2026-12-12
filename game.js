@@ -1,4 +1,4 @@
-import { Battlefield, path, pads } from './battlefield.js?v=8.2';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=9.1';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.2';
 
 const get = id => document.getElementById(id);
@@ -422,7 +422,7 @@ function ui() {
   get('pause').textContent = game.paused ? '继续':'暂停';
   get('speed').textContent = '速度 ×'+game.speed;
   get('skill').disabled = game.skillCooldown>0 || game.ended || game.paused;
-  get('skill').textContent = game.skillCooldown>0 ? '冷却 '+Math.ceil(game.skillCooldown)+'秒':'青龙斩';
+  get('skill').querySelector('.fab-label').textContent = game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒':'青龙斩';
   get('heroGrowth').textContent = '义军声望 '+heroGrowthPoints()+' / 9 星 · 武将伤害 +'+heroGrowthPoints()*4+'%';
   get('reset').textContent=game.daily?'重开挑战':'重开本关';
   for (const [i,button] of padButtons.entries()) {
@@ -441,7 +441,7 @@ function reset() {
   const liu = game.heroTraining[0];
   Object.assign(game,{towers:[],enemies:[],fallen:[],shots:[],selectedPad:-1,gold:game.daily&&game.dailyRule?game.dailyRule.gold:400,hp:game.daily&&game.dailyRule?game.dailyRule.durability:20,wave:0,spawning:0,kills:0,dailyStartedAt:null,
     spawnClock:0,active:false,ended:false,paused:false,speed:1,skillCooldown:0,heroCooldown:0,roarCooldown:0,heroStrike:-100,heroTarget:null,
-    volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0});
+    volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0,fx:[]});
   if(campaignMode() && game.level>=9) game.gold+=100;
   game.gold += (liu.level-1)*5 + liu.gear*10 + liu.skill*15;
   say(game.daily?'布置军械，迎战今日挑战':'选军械，再点地基布防');
@@ -472,6 +472,7 @@ function begin() {
   game.spawning = waveSize(game.wave);
   game.spawnClock = 0;
   game.active = true;
+  emit({t:'wave',wave:game.wave,boss:game.endless ? game.wave%5===0 : game.wave===waveLimit()});
   say('第 '+game.wave+' 波黄巾军来袭！');
   ui();
 }
@@ -517,6 +518,7 @@ function move(enemy,dt) {
     enemy.leaked = true;
     enemy.leakUntil = game.time+.68;
     game.hp = Math.max(0,game.hp-(enemy.kind==='boss'?7:1));
+    emit({t:'leak',x:gateX,z:gateZ,boss:enemy.kind==='boss'});
     return true;
   }
   let remaining = enemy.d;
@@ -532,10 +534,15 @@ function move(enemy,dt) {
   return true;
 }
 
-function damage(enemy,amount) {
+function emit(event) {
+  if (game.fx.length < 96) game.fx.push(event);
+}
+
+function damage(enemy,amount,src='tower') {
   if (enemy.hp<=0) return;
   enemy.hitAt = game.time;
   enemy.hp = Math.max(0,enemy.hp-amount);
+  emit({t:'hit',x:enemy.pos[0],z:enemy.pos[1],amount,src,kind:enemy.kind,kill:enemy.hp===0,boss:enemy.kind==='boss'});
   if (enemy.hp===0) {
     game.kills=(game.kills||0)+1;
     track('kills');
@@ -548,9 +555,9 @@ function shot(x,z,enemy,type) {
   game.shots.push({x,z,tx:enemy.pos[0],tz:enemy.pos[1],type,time:game.time,duration:type==='fire'?.48:.25});
 }
 
-function heroAttack(enemy,amount) {
-  damage(enemy,heroDamage(amount));
-  shot(-.8,1,enemy,'hero');
+function heroAttack(enemy,amount,src='hero') {
+  damage(enemy,heroDamage(amount),src);
+  shot(heroSpots.guan[0],heroSpots.guan[1],enemy,'hero');
   game.heroTarget = [...enemy.pos];
 }
 
@@ -562,6 +569,7 @@ function update(dt) {
   game.enemies = game.enemies.filter(e=>e.hp>0 && move(e,dt));
   if (game.hp<=0) {
     Object.assign(game,{ended:true,active:false,spawning:0,enemies:[]});
+    emit({t:'defeat'});
     say('💔 城寨失守，点击重开本关再挑战');
     ui();
     return;
@@ -587,7 +595,8 @@ function update(dt) {
   }
   game.heroCooldown -= dt;
   if (game.heroCooldown<=0) {
-    const enemy = game.enemies.find(e=>e.hp>0 && Math.hypot(e.pos[0]+.8,e.pos[1]-1)<2.2);
+    const [gx,gz] = heroSpots.guan;
+    const enemy = game.enemies.find(e=>e.hp>0 && Math.hypot(e.pos[0]-gx,e.pos[1]-gz)<2.2);
     if (enemy) {
       game.heroStrike = game.time;
       heroAttack(enemy,20);
@@ -596,13 +605,14 @@ function update(dt) {
   }
   game.roarCooldown -= dt;
   if (game.roarCooldown<=0) {
-    const roarX=-1.65, roarZ=2.12;
-    const inRange=game.enemies.filter(e=>e.hp>0 && Math.hypot(e.pos[0]-roarX,e.pos[1]-roarZ)<3.7);
+    const [roarX,roarZ] = heroSpots.zhang;
+    const inRange=game.enemies.filter(e=>e.hp>0 && Math.hypot(e.pos[0]-roarX,e.pos[1]-roarZ)<4);
     if (inRange.length) {
       const zhang = game.heroTraining[2];
       for (const enemy of inRange) enemy.slow=Math.max(enemy.slow,1.8+zhang.skill*.2+zhang.gear*.1);
       game.roarCooldown=12-(zhang.level-1)*.3;
       game.roarUntil=game.time+1;
+      emit({t:'roar',x:roarX,z:roarZ,radius:4});
       say('张飞发动燕人怒吼，减缓 '+inRange.length+' 名敌军！');
     }
   }
@@ -624,6 +634,7 @@ function update(dt) {
       } else if (game.wave===waveLimit()) {
         game.ended = true;
         const score = game.hp>=16 ? 3:game.hp>=9 ? 2:1;
+        emit({t:'victory',stars:'★'.repeat(score)+'☆'.repeat(3-score)});
         if (game.daily) {
           track('daily');
           const seconds=Math.round(game.time-(game.dailyStartedAt??game.time));
@@ -650,7 +661,7 @@ function update(dt) {
           }
           refreshLevels();
         }
-      } else say('第 '+game.wave+' 波守住了！可升级军械，再迎战');
+      } else { emit({t:'clear'}); say('第 '+game.wave+' 波守住了！可升级军械，再迎战'); }
     }
   }
   const summary = [game.hp,game.gold,game.wave,game.active,game.ended,Math.ceil(game.skillCooldown)].join();
@@ -746,10 +757,12 @@ get('skill').onclick = ()=>{
   if (game.skillCooldown>0 || game.paused || game.ended) return;
   game.skillCooldown = 20-game.quickSkill;
   game.heroStrike = game.time;
+  const [sx,sz] = heroSpots.guan;
+  emit({t:'skill',x:sx,z:sz,radius:4.5});
   let hits = 0;
   for (const enemy of game.enemies) {
-    if (enemy.hp>0 && Math.hypot(enemy.pos[0]+.8,enemy.pos[1]-1)<4.5) {
-      heroAttack(enemy,130);
+    if (enemy.hp>0 && Math.hypot(enemy.pos[0]-sx,enemy.pos[1]-sz)<4.5) {
+      heroAttack(enemy,130,'skill');
       hits++;
     }
   }
@@ -834,19 +847,48 @@ async function main() {
   get('sidebar').inert = false;
   padButtons.forEach(button=>{button.hidden=false});
   let pointer = null;
+  const touches = new Map();
+  let pinch = 0;
+  const zoomBy = factor => { field.zoom = Math.min(1.3,Math.max(.72,field.zoom*factor)); };
   canvas.addEventListener('pointerdown',event=>{
+    touches.set(event.pointerId,event.clientX+','+event.clientY);
+    if (touches.size===2) {
+      const [a,b] = [...touches.values()].map(v=>v.split(',').map(Number));
+      pinch = Math.hypot(a[0]-b[0],a[1]-b[1]);
+      pointer = null;
+      return;
+    }
     if (!event.isPrimary || event.button!==0) return;
     pointer = {id:event.pointerId,x:event.clientX};
     if (event.isTrusted) canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove',event=>{
+    if (touches.has(event.pointerId)) touches.set(event.pointerId,event.clientX+','+event.clientY);
+    if (touches.size===2 && pinch) {
+      const [a,b] = [...touches.values()].map(v=>v.split(',').map(Number));
+      const span = Math.hypot(a[0]-b[0],a[1]-b[1]);
+      zoomBy(pinch/span);
+      pinch = span;
+      return;
+    }
     if (pointer?.id!==event.pointerId) return;
     field.angle -= (event.clientX-pointer.x)*.006;
     pointer.x = event.clientX;
   });
   for (const name of ['pointerup','pointercancel','lostpointercapture']) {
-    canvas.addEventListener(name,event=>{if (pointer?.id===event.pointerId) pointer=null});
+    canvas.addEventListener(name,event=>{
+      touches.delete(event.pointerId);
+      if (touches.size<2) pinch = 0;
+      if (pointer?.id===event.pointerId) pointer=null;
+    });
   }
+  canvas.addEventListener('wheel',event=>{
+    if (!event.ctrlKey && !event.altKey) return;
+    event.preventDefault();
+    zoomBy(event.deltaY>0 ? 1.06 : 1/1.06);
+  },{passive:false});
+  const skillButton = get('skill');
+  let skillCharge = -1;
   if (qaMode) {
     window.battleDiagnostics = ()=>({
       ...field.diagnostics(), state:structuredClone(game)
@@ -865,7 +907,13 @@ async function main() {
     const dt = Math.min((now-last)/1000,.1)*game.speed;
     last = now;
     if (!manual && !game.paused && !game.ended) update(dt);
-    field.render(game,manual || game.paused || game.ended ? 0:dt);
+    field.render(game,manual || game.paused ? 0:dt);
+    const charge = Math.round((1-game.skillCooldown/(20-game.quickSkill))*100);
+    if (charge!==skillCharge) {
+      skillCharge = charge;
+      skillButton.style.setProperty('--charge',charge+'%');
+      skillButton.classList.toggle('ready',charge>=100 && !game.ended);
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
