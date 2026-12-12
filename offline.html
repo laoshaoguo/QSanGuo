@@ -3043,6 +3043,46 @@ dialog p {
   #gl { height: 100%; min-height: 0; }
 }
 
+/* Build pads: paint a small marker. The 44px button stays the tap target. */
+#pads button,
+#pads button:not(.built),
+#pads button.built {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+#pads button:not(.built) {
+  color: #6a3408;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 44px;
+  background-image: radial-gradient(circle at 50% 50%, #fffbe6 0 4px, #ffd56e 5px 9px, #e39a32 10px 11px, transparent 12px);
+  filter: drop-shadow(0 1px 0 #a35d1a);
+}
+#pads button.built {
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 44px;
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 0 rgba(80, 10, 0, 0.6);
+  background-image: radial-gradient(circle at 50% 50%, #ff8a72 0 4px, #d24532 5px 9px, #9c2418 10px 11px, transparent 12px);
+  filter: drop-shadow(0 1px 0 #6c1c14);
+}
+#pads button.chosen:not(.built) {
+  background-image: radial-gradient(circle at 50% 50%, #fffbe6 0 4px, #ffd56e 5px 9px, #e39a32 10px 11px, #fff 12px 13px, #ffd166 14px 16px, transparent 17px);
+}
+@keyframes padPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.04); }
+}
+
 /* Portrait dock: one cream board under the field, not a stack of dark panels. */
 @media (max-width: 780px) {
   #app {
@@ -18642,7 +18682,7 @@ void main(){
       }
     }
     buildRoad() {
-      for (const [width, y2, color] of [[1.5, 0.012, 11895631], [1.26, 0.024, 15520667]]) {
+      for (const [width, y2, color] of [[1.16, 0.012, 11895631], [0.94, 0.024, 15520667]]) {
         const road = new Sd({ color });
         const join = new gu(width / 2, 20);
         const side = new Gs(width, 0.018, 1);
@@ -18667,8 +18707,8 @@ void main(){
         const [ax, az] = path[i], [bx, bz] = path[i + 1];
         const len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len;
         for (let t2 = 0.3; t2 < len - 0.3; t2 += 0.42) for (const s of [-1, 1]) {
-          const x = ax + (bx - ax) * t2 / len + nx * s * 0.8, z = az + (bz - az) * t2 / len + nz * s * 0.8;
-          if (segmentDistance(x, z) < 0.74) continue;
+          const x = ax + (bx - ax) * t2 / len + nx * s * 0.62, z = az + (bz - az) * t2 / len + nz * s * 0.62;
+          if (segmentDistance(x, z) < 0.5) continue;
           stones.push([x, z, 0.06 + rnd() * 0.05, rnd()]);
         }
       }
@@ -18805,24 +18845,24 @@ void main(){
       this.buildFoliage();
       this.buildBackdrop();
       for (const [x, z] of pads) {
-        const tile = new Vs(new vu(0.66, 0.74, 0.14, 28), new Sd({ color: 12034170 }));
-        tile.position.set(x, 0.045, z);
+        const tile = new Vs(new vu(0.24, 0.28, 0.08, 16), new Sd({ color: 12034170 }));
+        tile.position.set(x, 0.04, z);
         this.world.add(tile);
-        const rim = new Vs(new sd(0.56, 0.63, 28), new rs({ color: 16765803 }));
+        const rim = new Vs(new sd(0.2, 0.25, 16), new rs({ color: 16765803 }));
         rim.position.set(x, 0.118, z);
         rim.rotation.x = -Math.PI / 2;
         this.world.add(rim);
       }
-      const gate = this.place("gate", 3.6, 6.4, -2, 0, -Math.PI / 2);
+      const gate = this.place("gate", 2.55, 6.4, -2, 0, -Math.PI / 2);
       const mixer = new hm(gate.object);
       mixer.clipAction(this.models.gate.animations.find((clip) => clip.name === "bell-swing")).play();
       mixer.timeScale = 0.55;
       this.staticMixers.push(mixer);
-      for (const z of [-4.31, -5.85, 0.3, 1.83]) this.place("wall", 1.12, 6.4, z, 0, -Math.PI / 2);
-      this.place("wall", 1.12, 7.68, -6.6);
-      this.place("rack", 1.2, 7.75, 0.06, 0, -Math.PI / 2);
+      for (const z of [-4.31, -5.85, 0.3, 1.83]) this.place("wall", 0.86, 6.4, z, 0, -Math.PI / 2);
+      this.place("wall", 0.86, 7.68, -6.6);
+      this.place("rack", 0.9, 7.75, 0.06, 0, -Math.PI / 2);
       for (const [x, z, yaw] of [[-6.6, -4.15, 0.1], [7.5, -3.2, -0.2], [7.5, -0.8, 0.25]]) this.place("banner", 1.42, x, z, 0, yaw);
-      const hall = this.place("hall", 3.45, 6.3, -5.25);
+      const hall = this.place("hall", 2.45, 6.3, -5.25);
       const hallOpen = this.models.hall.animations.find((clip) => clip.name.toLowerCase().includes("open"));
       if (hallOpen) {
         const hallMixer = new hm(hall.object);
@@ -18833,10 +18873,10 @@ void main(){
         this.staticMixers.push(hallMixer);
       }
       const pines = [[-7, -5], [-6.8, 4.6], [2.8, 5.25], [5.8, 5.3], [-5.3, -5.8], [-0.7, -5.8], [1.9, -5.4]];
-      pines.forEach(([x, z], i) => this.place("tree", 0.8 + i % 4 * 0.16, x, z, 0, i * 1.9));
-      this.place("pavilion", 2.55, pond.x + 0.1, pond.z + 0.6);
-      this.place("crossbowman", 1.2, 5.65, -2.9, 0, -1.57);
-      this.place("crossbowman", 1.2, 5.65, -1.1, 0, -1.57);
+      pines.forEach(([x, z], i) => this.place("tree", 0.62 + i % 4 * 0.12, x, z, 0, i * 1.9));
+      this.place("pavilion", 1.75, pond.x + 0.1, pond.z + 0.6);
+      this.place("crossbowman", 0.9, 5.65, -2.9, 0, -1.57);
+      this.place("crossbowman", 0.9, 5.65, -1.1, 0, -1.57);
       for (const [x, z] of [[-5.9, -5.4], [-7, 2.6], [-3.7, 4.65], [-0.6, -3.75], [2.4, -5.8], [5.65, 4.45], [7, 3.5], [7.55, -5.6]]) this.place("rocks", 0.31, x, z, 0, x);
     }
     buildOverlays() {
@@ -18889,18 +18929,18 @@ void main(){
       placement.position.set(x, 0.12, z);
       this.world.add(placement);
       const base = this.place("base", 0.26, 0, 0, 0, 0, placement);
-      base.placement.scale.x *= 4.1;
-      base.placement.scale.z *= 4.1;
+      base.placement.scale.x *= 2.5;
+      base.placement.scale.z *= 2.5;
       const turret = new Zl();
       turret.position.y = 0.26;
       placement.add(turret);
       const visual = { placement, turret, lastShot: -10, tower: t2, level: t2.level };
       if (t2.type === "arrow") {
-        this.place("loft", 0.66, 0, 0, 0, 0, turret);
-        this.place("roof", 0.9, 0, 0, 0.65, 0, turret);
-        this.place("banner", 0.6, 0, 0.34, 0.54, 0, turret);
+        this.place("loft", 0.5, 0, 0, 0, 0, turret);
+        this.place("roof", 0.68, 0, 0, 0.48, 0, turret);
+        this.place("banner", 0.42, 0, 0.26, 0.4, 0, turret);
       } else if (t2.type === "ice") {
-        const drum = this.place("drum", 1.03, 0, 0, 0, Math.PI / 2, turret);
+        const drum = this.place("drum", 0.78, 0, 0, 0, Math.PI / 2, turret);
         visual.mixer = new hm(drum.object);
         visual.action = visual.mixer.clipAction(this.models.drum.animations[0]);
         visual.action.setLoop(Ce, 1);
@@ -18908,7 +18948,7 @@ void main(){
         visual.action.timeScale = 1.8;
       } else {
         const key = t2.type === "fire" ? "catapult" : "ballista";
-        const gear = this.place(key, 0.94, 0, 0, 0, 0, turret);
+        const gear = this.place(key, 0.7, 0, 0, 0, 0, turret);
         visual.moving = gear.object.getObjectByName(t2.type === "fire" ? "catapult" : "arrow");
         visual.rest = visual.moving.position.clone();
       }

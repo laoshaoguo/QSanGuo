@@ -3034,6 +3034,46 @@ dialog p {
   #gl { height: 100%; min-height: 0; }
 }
 
+/* Build pads: paint a small marker. The 44px button stays the tap target. */
+#pads button,
+#pads button:not(.built),
+#pads button.built {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-color: transparent;
+  box-shadow: none;
+  outline: none;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+#pads button:not(.built) {
+  color: #6a3408;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 44px;
+  background-image: radial-gradient(circle at 50% 50%, #fffbe6 0 4px, #ffd56e 5px 9px, #e39a32 10px 11px, transparent 12px);
+  filter: drop-shadow(0 1px 0 #a35d1a);
+}
+#pads button.built {
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 44px;
+  letter-spacing: -0.04em;
+  text-shadow: 0 1px 0 rgba(80, 10, 0, 0.6);
+  background-image: radial-gradient(circle at 50% 50%, #ff8a72 0 4px, #d24532 5px 9px, #9c2418 10px 11px, transparent 12px);
+  filter: drop-shadow(0 1px 0 #6c1c14);
+}
+#pads button.chosen:not(.built) {
+  background-image: radial-gradient(circle at 50% 50%, #fffbe6 0 4px, #ffd56e 5px 9px, #e39a32 10px 11px, #fff 12px 13px, #ffd166 14px 16px, transparent 17px);
+}
+@keyframes padPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.04); }
+}
+
 /* Portrait dock: one cream board under the field, not a stack of dark panels. */
 @media (max-width: 780px) {
   #app {

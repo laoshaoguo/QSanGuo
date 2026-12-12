@@ -282,7 +282,7 @@ export class Battlefield {
   }
 
   buildRoad() {
-    for (const [width,y,color] of [[1.5,.012,0xb5834f],[1.26,.024,0xecd39b]]) {
+    for (const [width,y,color] of [[1.16,.012,0xb5834f],[.94,.024,0xecd39b]]) {
       const road = new T.MeshLambertMaterial({color});
       const join = new T.CircleGeometry(width/2,20);
       const side = new T.BoxGeometry(width,.018,1);
@@ -307,8 +307,8 @@ export class Battlefield {
       const [ax,az] = path[i], [bx,bz] = path[i+1];
       const len = Math.hypot(bx-ax,bz-az), nx = -(bz-az)/len, nz = (bx-ax)/len;
       for (let t=.3;t<len-.3;t+=.42) for (const s of [-1,1]) {
-        const x = ax+(bx-ax)*t/len+nx*s*.8, z = az+(bz-az)*t/len+nz*s*.8;
-        if (segmentDistance(x,z) < .74) continue;
+        const x = ax+(bx-ax)*t/len+nx*s*.62, z = az+(bz-az)*t/len+nz*s*.62;
+        if (segmentDistance(x,z) < .5) continue;
         stones.push([x,z,.06+rnd()*.05,rnd()]);
       }
     }
@@ -451,25 +451,25 @@ export class Battlefield {
     this.buildFoliage();
     this.buildBackdrop();
     for (const [x,z] of pads) {
-      const tile = new T.Mesh(new T.CylinderGeometry(.66,.74,.14,28),new T.MeshLambertMaterial({color:0xb7a07a}));
-      tile.position.set(x,.045,z);
+      const tile = new T.Mesh(new T.CylinderGeometry(.24,.28,.08,16),new T.MeshLambertMaterial({color:0xb7a07a}));
+      tile.position.set(x,.04,z);
       this.world.add(tile);
-      const rim = new T.Mesh(new T.RingGeometry(.56,.63,28),new T.MeshBasicMaterial({color:0xffd36b}));
+      const rim = new T.Mesh(new T.RingGeometry(.2,.25,16),new T.MeshBasicMaterial({color:0xffd36b}));
       rim.position.set(x,.118,z);
       rim.rotation.x = -Math.PI/2;
       this.world.add(rim);
     }
 
-    const gate = this.place('gate',3.6,6.4,-2,0,-Math.PI/2);
+    const gate = this.place('gate',2.55,6.4,-2,0,-Math.PI/2);
     const mixer = new T.AnimationMixer(gate.object);
     mixer.clipAction(this.models.gate.animations.find(clip=>clip.name==='bell-swing')).play();
     mixer.timeScale = .55;
     this.staticMixers.push(mixer);
-    for (const z of [-4.31,-5.85,.3,1.83]) this.place('wall',1.12,6.4,z,0,-Math.PI/2);
-    this.place('wall',1.12,7.68,-6.6);
-    this.place('rack',1.2,7.75,.06,0,-Math.PI/2);
+    for (const z of [-4.31,-5.85,.3,1.83]) this.place('wall',.86,6.4,z,0,-Math.PI/2);
+    this.place('wall',.86,7.68,-6.6);
+    this.place('rack',.9,7.75,.06,0,-Math.PI/2);
     for (const [x,z,yaw] of [[-6.6,-4.15,.1],[7.5,-3.2,-.2],[7.5,-.8,.25]]) this.place('banner',1.42,x,z,0,yaw);
-    const hall = this.place('hall',3.45,6.3,-5.25);
+    const hall = this.place('hall',2.45,6.3,-5.25);
     const hallOpen = this.models.hall.animations.find(clip=>clip.name.toLowerCase().includes('open'));
     if (hallOpen) {
       const hallMixer = new T.AnimationMixer(hall.object);
@@ -480,10 +480,10 @@ export class Battlefield {
       this.staticMixers.push(hallMixer);
     }
     const pines = [[-7,-5],[-6.8,4.6],[2.8,5.25],[5.8,5.3],[-5.3,-5.8],[-.7,-5.8],[1.9,-5.4]];
-    pines.forEach(([x,z],i) => this.place('tree',.8+(i%4)*.16,x,z,0,i*1.9));
-    this.place('pavilion',2.55,pond.x+.1,pond.z+.6);
-    this.place('crossbowman',1.2,5.65,-2.9,0,-1.57);
-    this.place('crossbowman',1.2,5.65,-1.1,0,-1.57);
+    pines.forEach(([x,z],i) => this.place('tree',.62+(i%4)*.12,x,z,0,i*1.9));
+    this.place('pavilion',1.75,pond.x+.1,pond.z+.6);
+    this.place('crossbowman',.9,5.65,-2.9,0,-1.57);
+    this.place('crossbowman',.9,5.65,-1.1,0,-1.57);
     for (const [x,z] of [[-5.9,-5.4],[-7,2.6],[-3.7,4.65],[-.6,-3.75],[2.4,-5.8],[5.65,4.45],[7,3.5],[7.55,-5.6]]) this.place('rocks',.31,x,z,0,x);
   }
 
@@ -533,18 +533,18 @@ export class Battlefield {
     placement.position.set(x,.12,z);
     this.world.add(placement);
     const base = this.place('base',.26,0,0,0,0,placement);
-    base.placement.scale.x *= 4.1;
-    base.placement.scale.z *= 4.1;
+    base.placement.scale.x *= 2.5;
+    base.placement.scale.z *= 2.5;
     const turret = new T.Group();
     turret.position.y = .26;
     placement.add(turret);
     const visual = {placement,turret,lastShot:-10,tower:t,level:t.level};
     if (t.type === 'arrow') {
-      this.place('loft',.66,0,0,0,0,turret);
-      this.place('roof',.9,0,0,.65,0,turret);
-      this.place('banner',.6,0,.34,.54,0,turret);
+      this.place('loft',.5,0,0,0,0,turret);
+      this.place('roof',.68,0,0,.48,0,turret);
+      this.place('banner',.42,0,.26,.4,0,turret);
     } else if (t.type === 'ice') {
-      const drum = this.place('drum',1.03,0,0,0,Math.PI/2,turret);
+      const drum = this.place('drum',.78,0,0,0,Math.PI/2,turret);
       visual.mixer = new T.AnimationMixer(drum.object);
       visual.action = visual.mixer.clipAction(this.models.drum.animations[0]);
       visual.action.setLoop(T.LoopOnce,1);
@@ -552,7 +552,7 @@ export class Battlefield {
       visual.action.timeScale = 1.8;
     } else {
       const key = t.type === 'fire' ? 'catapult':'ballista';
-      const gear = this.place(key,.94,0,0,0,0,turret);
+      const gear = this.place(key,.7,0,0,0,0,turret);
       visual.moving = gear.object.getObjectByName(t.type==='fire' ? 'catapult':'arrow');
       visual.rest = visual.moving.position.clone();
     }
