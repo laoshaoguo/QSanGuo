@@ -296,7 +296,11 @@ function renderHome() {
   if (get('homeStars')) get('homeStars').textContent = `${starsTotal} / ${levels.length * 3}`;
   if (get('homeReputation')) get('homeReputation').textContent = `伤害 +${heroGrowthPoints() * 4}%`;
   if (get('enterBattleBtn')) get('enterBattleBtn').textContent = cleared > 0 ? `⚔️ 继续第 ${focus + 1} 关 · ${levels[focus]}` : '⚔️ 开始守城！';
-  if (get('homeSpeech')) get('homeSpeech').textContent = cleared > 0 ? `“主公英明！已拿下 ${cleared} 关，前往 ${levels[focus]}~”` : '“主公！桃园三兄弟已整装待发，快来布防~”';
+  const chapterIndex = Math.min(5, Math.floor(focus / 3));
+  const homeMoods = ['麦浪金黄', '尘土攻城', '暮色连营', '山雾栈道', '连营火起', '祁山飞雪'];
+  const stage = document.querySelector('.chibi-stage');
+  if (stage) stage.dataset.chapter = String(chapterIndex);
+  if (get('homeSpeech')) get('homeSpeech').textContent = `“${chapters[chapterIndex]} · ${homeMoods[chapterIndex]}，前往 ${levels[focus]}~”`;
   const countLabel = campaignCountLabel();
   if (get('openRouteBtn')) get('openRouteBtn').textContent = '🗺️ 征战路线图（'+countLabel+'）';
   if (get('homeRouteMore')) get('homeRouteMore').textContent = '全部 '+levels.length+' 关 ›';

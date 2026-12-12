@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173a2f">
   <title>萌将守三国 V9.0 · Q版重制</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb4c4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./presentation.css?v=10.4">
+  <link rel="stylesheet" href="./presentation.css?v=10.5">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -27,48 +27,82 @@
         <p class="home-progress-line">当前关卡：<strong id="homeProgress">第 1 关 · 桃园起兵</strong></p>
       </div>
 
-      <div class="chibi-stage" aria-hidden="true">
+      <div class="chibi-stage" data-chapter="0" aria-hidden="true">
         <svg viewBox="0 0 360 176" class="chibi-svg" role="img">
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fff4d2"/>
-              <stop offset="60%" stop-color="#d8f3dc"/>
-              <stop offset="100%" stop-color="#a8e0ba"/>
+              <stop offset="0%" stop-color="var(--home-sky-top)"/>
+              <stop offset="55%" stop-color="var(--home-sky-mid)"/>
+              <stop offset="100%" stop-color="var(--home-sky-low)"/>
             </linearGradient>
             <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6fc276"/>
-              <stop offset="100%" stop-color="#48995a"/>
+              <stop offset="0%" stop-color="var(--home-hill-b)"/>
+              <stop offset="100%" stop-color="var(--home-hill-c)"/>
             </linearGradient>
           </defs>
           <rect x="0" y="0" width="360" height="176" rx="22" fill="url(#skyGrad)"/>
-          <circle cx="292" cy="42" r="24" fill="#ffe082" opacity="0.72"/>
-          <circle cx="292" cy="42" r="16" fill="#fff3b0" opacity="0.9"/>
+          <circle class="home-sun" cx="292" cy="42" r="24" fill="var(--home-sun)" opacity="0.72"/>
+          <circle class="home-sun" cx="292" cy="42" r="16" fill="var(--home-sun-core)" opacity="0.9"/>
           <!-- Distant cute castle -->
-          <g opacity="0.34" fill="#5e8c74">
+          <g class="home-far" opacity="0.34" fill="var(--home-far)">
             <rect x="24" y="78" width="46" height="44" rx="4"/>
             <polygon points="18,80 47,56 76,80"/>
             <rect x="288" y="84" width="44" height="38" rx="4"/>
             <polygon points="282,86 310,64 338,86"/>
           </g>
           <!-- Clouds -->
-          <g fill="#ffffff" opacity="0.8">
+          <g class="home-cloud" fill="var(--home-cloud)" opacity="0.8">
             <ellipse cx="78" cy="36" rx="24" ry="10"/><ellipse cx="94" cy="32" rx="16" ry="9"/>
             <ellipse cx="222" cy="30" rx="20" ry="8"/><ellipse cx="238" cy="27" rx="14" ry="7"/>
           </g>
           <!-- Rolling hills -->
-          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="#8bd689"/>
+          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="var(--home-hill-a)"/>
           <path d="M0,148 Q110,130 220,146 T360,142 L360,176 L0,176 Z" fill="url(#hillGrad)"/>
           <!-- Peach blossom branch -->
-          <path d="M0,26 Q42,32 76,18" stroke="#7d4f38" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <g class="petal" fill="#ff9ebb">
+          <path d="M0,26 Q42,32 76,18" stroke="var(--home-branch)" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="petal" fill="var(--home-petal)">
             <circle cx="24" cy="22" r="6"/><circle cx="52" cy="24" r="5"/><circle cx="72" cy="17" r="6"/>
             <circle cx="118" cy="48" r="3.5" opacity="0.75"/><circle cx="256" cy="54" r="3.5" opacity="0.75"/>
             <circle cx="326" cy="30" r="4" opacity="0.7"/>
           </g>
+          <g class="mood-mark mood-0" fill="var(--home-petal)" stroke="var(--home-branch)" stroke-width="2">
+            <line x1="16" y1="154" x2="16" y2="124"/><ellipse cx="16" cy="120" rx="4" ry="8"/>
+            <line x1="28" y1="158" x2="30" y2="128"/><ellipse cx="30" cy="124" rx="3.5" ry="7"/>
+            <line x1="338" y1="150" x2="336" y2="122"/><ellipse cx="336" cy="118" rx="4" ry="8"/>
+          </g>
+          <g class="mood-mark mood-1" fill="var(--home-cloud)" opacity="0.85">
+            <ellipse cx="48" cy="162" rx="26" ry="8"/><ellipse cx="180" cy="166" rx="34" ry="7"/><ellipse cx="300" cy="162" rx="28" ry="8"/>
+            <rect x="8" y="118" width="4" height="28" fill="#6a4228"/>
+            <polygon points="12,120 28,126 12,134" fill="#a82828"/>
+          </g>
+          <g class="mood-mark mood-2">
+            <polygon points="18,150 34,122 50,150" fill="#c4a06a" stroke="#6a4028" stroke-width="2"/>
+            <polygon points="40,154 54,130 68,154" fill="#e0c090" stroke="#6a4028" stroke-width="2"/>
+            <ellipse cx="58" cy="156" rx="8" ry="3" fill="#5a3218"/>
+            <polygon points="58,154 54,142 62,142" fill="#ff7a22"/>
+          </g>
+          <g class="mood-mark mood-3" fill="#f4f7f8" opacity="0.72">
+            <polygon points="300,132 324,78 348,132" fill="#8a9390"/>
+            <polygon points="312,96 324,74 336,96" fill="#f7f8f8"/>
+            <ellipse cx="70" cy="58" rx="46" ry="10"/><ellipse cx="180" cy="48" rx="54" ry="9"/><ellipse cx="250" cy="66" rx="40" ry="8"/>
+          </g>
+          <g class="mood-mark mood-4">
+            <polygon points="22,154 30,128 38,154" fill="#ff6a1a"/>
+            <polygon points="28,148 32,132 36,148" fill="#ffe08a"/>
+            <polygon points="346,156 352,128 358,156" fill="#ff6a1a"/>
+            <polygon points="348,148 352,132 356,148" fill="#ffe08a"/>
+          </g>
+          <g class="mood-mark mood-5" fill="#f7f8f8">
+            <path d="M0,128 Q90,112 180,126 T360,120 L360,138 Q180,132 0,142 Z" opacity="0.9"/>
+            <circle cx="48" cy="40" r="3"/><circle cx="120" cy="28" r="2.4"/><circle cx="200" cy="46" r="2.8"/><circle cx="250" cy="24" r="2.2"/>
+            <rect x="8" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="34" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="8" y="124" width="34" height="5"/>
+          </g>
 
           <!-- Zhang Fei (left): purple robe, topknot, 丈八蛇矛 in his right hand -->
           <g transform="translate(74,116)"><g class="chibi-zhang">
-            <ellipse cx="0" cy="40" rx="20" ry="5" fill="#2e6b3d" opacity="0.28"/>
+            <ellipse cx="0" cy="40" rx="20" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
             <line x1="-36" y1="30" x2="-36" y2="-28" stroke="#6a4228" stroke-width="4" stroke-linecap="round"/>
             <polyline points="-36,-24 -46,-36 -28,-44 -44,-56 -32,-68" fill="none" stroke="#e7eef3" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
             <polyline points="-36,-24 -46,-36 -28,-44 -44,-56 -32,-68" fill="none" stroke="#5c7280" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -101,7 +135,7 @@
 
           <!-- Guan Yu (right): red face, green cap, 青龙偃月刀 -->
           <g transform="translate(286,116)"><g class="chibi-guan">
-            <ellipse cx="0" cy="40" rx="20" ry="5" fill="#2e6b3d" opacity="0.28"/>
+            <ellipse cx="0" cy="40" rx="20" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
             <line x1="36" y1="32" x2="36" y2="-40" stroke="#6a4228" stroke-width="4" stroke-linecap="round"/>
             <circle cx="36" cy="-38" r="3.4" fill="#ffd35a" stroke="#a07820" stroke-width="1"/>
             <path d="M36,-34 C56,-40 58,-66 34,-74 C40,-60 38,-46 36,-34 Z" fill="#e7eef3" stroke="#5c7280" stroke-width="1.6"/>
@@ -126,7 +160,7 @@
 
           <!-- Liu Bei (center): blue crown, twin swords -->
           <g transform="translate(180,120)"><g class="chibi-liu">
-            <ellipse cx="0" cy="40" rx="22" ry="5.5" fill="#2e6b3d" opacity="0.3"/>
+            <ellipse cx="0" cy="40" rx="22" ry="5.5" fill="var(--home-shadow)" opacity="0.3"/>
             <rect x="-18" y="0" width="36" height="34" rx="14" fill="#3d7fd1" stroke="#1d4e86" stroke-width="2"/>
             <path d="M-7,0 L0,12 L7,0" fill="#ffe7a0"/>
             <rect x="-18" y="16" width="36" height="6" fill="#ffd35a"/>
@@ -383,6 +417,6 @@
   <form method="dialog" class="dialog-footer"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="./game.js?v=23"></script>
+<script type="module" src="./game.js?v=24"></script>
 </body>
 </html>

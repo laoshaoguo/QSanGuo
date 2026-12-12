@@ -1349,7 +1349,102 @@ dialog p {
 .chibi-stage {
   position: relative;
   margin-bottom: 12px;
+  --home-sky-top: #fff1b0;
+  --home-sky-mid: #f3e7a4;
+  --home-sky-low: #d7e08a;
+  --home-hill-a: #e2d36a;
+  --home-hill-b: #c6b44a;
+  --home-hill-c: #8f9a32;
+  --home-sun: #ffe082;
+  --home-sun-core: #fff3b0;
+  --home-cloud: #fff8dc;
+  --home-petal: #f0c020;
+  --home-far: #a89848;
+  --home-branch: #8a6230;
+  --home-shadow: #6a5a28;
 }
+.chibi-stage[data-chapter="1"] {
+  --home-sky-top: #e8dcc8;
+  --home-sky-mid: #c8bba6;
+  --home-sky-low: #b4a278;
+  --home-hill-a: #cbb892;
+  --home-hill-b: #a89068;
+  --home-hill-c: #8a7350;
+  --home-sun: #f0e2cc;
+  --home-sun-core: #f7efe2;
+  --home-cloud: #efe6d8;
+  --home-petal: #d8c8a0;
+  --home-far: #8d8578;
+  --home-branch: #6a5844;
+  --home-shadow: #6a5840;
+}
+.chibi-stage[data-chapter="2"] {
+  --home-sky-top: #5c6a98;
+  --home-sky-mid: #c48a78;
+  --home-sky-low: #f0a878;
+  --home-hill-a: #8aaa58;
+  --home-hill-b: #6e8a40;
+  --home-hill-c: #5e7840;
+  --home-sun: #ffb070;
+  --home-sun-core: #ffd0a4;
+  --home-cloud: #f0d0c0;
+  --home-petal: #e09060;
+  --home-far: #7a5870;
+  --home-branch: #6a4028;
+  --home-shadow: #4a3828;
+}
+.chibi-stage[data-chapter="3"] {
+  --home-sky-top: #d5e0e4;
+  --home-sky-mid: #b7c8d2;
+  --home-sky-low: #9eb0b4;
+  --home-hill-a: #b4b8ae;
+  --home-hill-b: #8aa088;
+  --home-hill-c: #5e7064;
+  --home-sun: #e7eeea;
+  --home-sun-core: #f4f7f8;
+  --home-cloud: #f4f7f8;
+  --home-petal: #d0d8dc;
+  --home-far: #8a9390;
+  --home-branch: #6a7874;
+  --home-shadow: #5a6858;
+}
+.chibi-stage[data-chapter="4"] {
+  --home-sky-top: #d05028;
+  --home-sky-mid: #f08838;
+  --home-sky-low: #ffc070;
+  --home-hill-a: #a07848;
+  --home-hill-b: #8a6840;
+  --home-hill-c: #5a4030;
+  --home-sun: #ff6a1a;
+  --home-sun-core: #ffe08a;
+  --home-cloud: #f0c0a0;
+  --home-petal: #ff6a28;
+  --home-far: #6a4030;
+  --home-branch: #4a3028;
+  --home-shadow: #3a2418;
+}
+.chibi-stage[data-chapter="5"] {
+  --home-sky-top: #eef3f4;
+  --home-sky-mid: #d5e6f0;
+  --home-sky-low: #c5d4dc;
+  --home-hill-a: #e7eef2;
+  --home-hill-b: #d5dee4;
+  --home-hill-c: #b7c4c0;
+  --home-sun: #f7f8f8;
+  --home-sun-core: #ffffff;
+  --home-cloud: #ffffff;
+  --home-petal: #f4f7f8;
+  --home-far: #9aa3a6;
+  --home-branch: #8a9898;
+  --home-shadow: #8a9898;
+}
+.mood-mark { display: none; }
+.chibi-stage[data-chapter="0"] .mood-0,
+.chibi-stage[data-chapter="1"] .mood-1,
+.chibi-stage[data-chapter="2"] .mood-2,
+.chibi-stage[data-chapter="3"] .mood-3,
+.chibi-stage[data-chapter="4"] .mood-4,
+.chibi-stage[data-chapter="5"] .mood-5 { display: inline; }
 
 .chibi-svg {
   display: block;
@@ -3242,48 +3337,82 @@ dialog p {
         <p class="home-progress-line">当前关卡：<strong id="homeProgress">第 1 关 · 桃园起兵</strong></p>
       </div>
 
-      <div class="chibi-stage" aria-hidden="true">
+      <div class="chibi-stage" data-chapter="0" aria-hidden="true">
         <svg viewBox="0 0 360 176" class="chibi-svg" role="img">
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fff4d2"/>
-              <stop offset="60%" stop-color="#d8f3dc"/>
-              <stop offset="100%" stop-color="#a8e0ba"/>
+              <stop offset="0%" stop-color="var(--home-sky-top)"/>
+              <stop offset="55%" stop-color="var(--home-sky-mid)"/>
+              <stop offset="100%" stop-color="var(--home-sky-low)"/>
             </linearGradient>
             <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6fc276"/>
-              <stop offset="100%" stop-color="#48995a"/>
+              <stop offset="0%" stop-color="var(--home-hill-b)"/>
+              <stop offset="100%" stop-color="var(--home-hill-c)"/>
             </linearGradient>
           </defs>
           <rect x="0" y="0" width="360" height="176" rx="22" fill="url(#skyGrad)"/>
-          <circle cx="292" cy="42" r="24" fill="#ffe082" opacity="0.72"/>
-          <circle cx="292" cy="42" r="16" fill="#fff3b0" opacity="0.9"/>
+          <circle class="home-sun" cx="292" cy="42" r="24" fill="var(--home-sun)" opacity="0.72"/>
+          <circle class="home-sun" cx="292" cy="42" r="16" fill="var(--home-sun-core)" opacity="0.9"/>
           <!-- Distant cute castle -->
-          <g opacity="0.34" fill="#5e8c74">
+          <g class="home-far" opacity="0.34" fill="var(--home-far)">
             <rect x="24" y="78" width="46" height="44" rx="4"/>
             <polygon points="18,80 47,56 76,80"/>
             <rect x="288" y="84" width="44" height="38" rx="4"/>
             <polygon points="282,86 310,64 338,86"/>
           </g>
           <!-- Clouds -->
-          <g fill="#ffffff" opacity="0.8">
+          <g class="home-cloud" fill="var(--home-cloud)" opacity="0.8">
             <ellipse cx="78" cy="36" rx="24" ry="10"/><ellipse cx="94" cy="32" rx="16" ry="9"/>
             <ellipse cx="222" cy="30" rx="20" ry="8"/><ellipse cx="238" cy="27" rx="14" ry="7"/>
           </g>
           <!-- Rolling hills -->
-          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="#8bd689"/>
+          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="var(--home-hill-a)"/>
           <path d="M0,148 Q110,130 220,146 T360,142 L360,176 L0,176 Z" fill="url(#hillGrad)"/>
           <!-- Peach blossom branch -->
-          <path d="M0,26 Q42,32 76,18" stroke="#7d4f38" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <g class="petal" fill="#ff9ebb">
+          <path d="M0,26 Q42,32 76,18" stroke="var(--home-branch)" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="petal" fill="var(--home-petal)">
             <circle cx="24" cy="22" r="6"/><circle cx="52" cy="24" r="5"/><circle cx="72" cy="17" r="6"/>
             <circle cx="118" cy="48" r="3.5" opacity="0.75"/><circle cx="256" cy="54" r="3.5" opacity="0.75"/>
             <circle cx="326" cy="30" r="4" opacity="0.7"/>
           </g>
+          <g class="mood-mark mood-0" fill="var(--home-petal)" stroke="var(--home-branch)" stroke-width="2">
+            <line x1="16" y1="154" x2="16" y2="124"/><ellipse cx="16" cy="120" rx="4" ry="8"/>
+            <line x1="28" y1="158" x2="30" y2="128"/><ellipse cx="30" cy="124" rx="3.5" ry="7"/>
+            <line x1="338" y1="150" x2="336" y2="122"/><ellipse cx="336" cy="118" rx="4" ry="8"/>
+          </g>
+          <g class="mood-mark mood-1" fill="var(--home-cloud)" opacity="0.85">
+            <ellipse cx="48" cy="162" rx="26" ry="8"/><ellipse cx="180" cy="166" rx="34" ry="7"/><ellipse cx="300" cy="162" rx="28" ry="8"/>
+            <rect x="8" y="118" width="4" height="28" fill="#6a4228"/>
+            <polygon points="12,120 28,126 12,134" fill="#a82828"/>
+          </g>
+          <g class="mood-mark mood-2">
+            <polygon points="18,150 34,122 50,150" fill="#c4a06a" stroke="#6a4028" stroke-width="2"/>
+            <polygon points="40,154 54,130 68,154" fill="#e0c090" stroke="#6a4028" stroke-width="2"/>
+            <ellipse cx="58" cy="156" rx="8" ry="3" fill="#5a3218"/>
+            <polygon points="58,154 54,142 62,142" fill="#ff7a22"/>
+          </g>
+          <g class="mood-mark mood-3" fill="#f4f7f8" opacity="0.72">
+            <polygon points="300,132 324,78 348,132" fill="#8a9390"/>
+            <polygon points="312,96 324,74 336,96" fill="#f7f8f8"/>
+            <ellipse cx="70" cy="58" rx="46" ry="10"/><ellipse cx="180" cy="48" rx="54" ry="9"/><ellipse cx="250" cy="66" rx="40" ry="8"/>
+          </g>
+          <g class="mood-mark mood-4">
+            <polygon points="22,154 30,128 38,154" fill="#ff6a1a"/>
+            <polygon points="28,148 32,132 36,148" fill="#ffe08a"/>
+            <polygon points="346,156 352,128 358,156" fill="#ff6a1a"/>
+            <polygon points="348,148 352,132 356,148" fill="#ffe08a"/>
+          </g>
+          <g class="mood-mark mood-5" fill="#f7f8f8">
+            <path d="M0,128 Q90,112 180,126 T360,120 L360,138 Q180,132 0,142 Z" opacity="0.9"/>
+            <circle cx="48" cy="40" r="3"/><circle cx="120" cy="28" r="2.4"/><circle cx="200" cy="46" r="2.8"/><circle cx="250" cy="24" r="2.2"/>
+            <rect x="8" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="34" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="8" y="124" width="34" height="5"/>
+          </g>
 
           <!-- Zhang Fei (left): purple robe, topknot, 丈八蛇矛 in his right hand -->
           <g transform="translate(74,116)"><g class="chibi-zhang">
-            <ellipse cx="0" cy="40" rx="20" ry="5" fill="#2e6b3d" opacity="0.28"/>
+            <ellipse cx="0" cy="40" rx="20" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
             <line x1="-36" y1="30" x2="-36" y2="-28" stroke="#6a4228" stroke-width="4" stroke-linecap="round"/>
             <polyline points="-36,-24 -46,-36 -28,-44 -44,-56 -32,-68" fill="none" stroke="#e7eef3" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
             <polyline points="-36,-24 -46,-36 -28,-44 -44,-56 -32,-68" fill="none" stroke="#5c7280" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
@@ -3316,7 +3445,7 @@ dialog p {
 
           <!-- Guan Yu (right): red face, green cap, 青龙偃月刀 -->
           <g transform="translate(286,116)"><g class="chibi-guan">
-            <ellipse cx="0" cy="40" rx="20" ry="5" fill="#2e6b3d" opacity="0.28"/>
+            <ellipse cx="0" cy="40" rx="20" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
             <line x1="36" y1="32" x2="36" y2="-40" stroke="#6a4228" stroke-width="4" stroke-linecap="round"/>
             <circle cx="36" cy="-38" r="3.4" fill="#ffd35a" stroke="#a07820" stroke-width="1"/>
             <path d="M36,-34 C56,-40 58,-66 34,-74 C40,-60 38,-46 36,-34 Z" fill="#e7eef3" stroke="#5c7280" stroke-width="1.6"/>
@@ -3341,7 +3470,7 @@ dialog p {
 
           <!-- Liu Bei (center): blue crown, twin swords -->
           <g transform="translate(180,120)"><g class="chibi-liu">
-            <ellipse cx="0" cy="40" rx="22" ry="5.5" fill="#2e6b3d" opacity="0.3"/>
+            <ellipse cx="0" cy="40" rx="22" ry="5.5" fill="var(--home-shadow)" opacity="0.3"/>
             <rect x="-18" y="0" width="36" height="34" rx="14" fill="#3d7fd1" stroke="#1d4e86" stroke-width="2"/>
             <path d="M-7,0 L0,12 L7,0" fill="#ffe7a0"/>
             <rect x="-18" y="16" width="36" height="6" fill="#ffd35a"/>
@@ -20468,7 +20597,11 @@ void main(){
     if (get("homeStars")) get("homeStars").textContent = `${starsTotal} / ${levels.length * 3}`;
     if (get("homeReputation")) get("homeReputation").textContent = `\u4F24\u5BB3 +${heroGrowthPoints() * 4}%`;
     if (get("enterBattleBtn")) get("enterBattleBtn").textContent = cleared > 0 ? `\u2694\uFE0F \u7EE7\u7EED\u7B2C ${focus + 1} \u5173 \xB7 ${levels[focus]}` : "\u2694\uFE0F \u5F00\u59CB\u5B88\u57CE\uFF01";
-    if (get("homeSpeech")) get("homeSpeech").textContent = cleared > 0 ? `\u201C\u4E3B\u516C\u82F1\u660E\uFF01\u5DF2\u62FF\u4E0B ${cleared} \u5173\uFF0C\u524D\u5F80 ${levels[focus]}~\u201D` : "\u201C\u4E3B\u516C\uFF01\u6843\u56ED\u4E09\u5144\u5F1F\u5DF2\u6574\u88C5\u5F85\u53D1\uFF0C\u5FEB\u6765\u5E03\u9632~\u201D";
+    const chapterIndex = Math.min(5, Math.floor(focus / 3));
+    const homeMoods = ["\u9EA6\u6D6A\u91D1\u9EC4", "\u5C18\u571F\u653B\u57CE", "\u66AE\u8272\u8FDE\u8425", "\u5C71\u96FE\u6808\u9053", "\u8FDE\u8425\u706B\u8D77", "\u7941\u5C71\u98DE\u96EA"];
+    const stage = document.querySelector(".chibi-stage");
+    if (stage) stage.dataset.chapter = String(chapterIndex);
+    if (get("homeSpeech")) get("homeSpeech").textContent = `\u201C${chapters[chapterIndex]} \xB7 ${homeMoods[chapterIndex]}\uFF0C\u524D\u5F80 ${levels[focus]}~\u201D`;
     const countLabel = campaignCountLabel();
     if (get("openRouteBtn")) get("openRouteBtn").textContent = "\u{1F5FA}\uFE0F \u5F81\u6218\u8DEF\u7EBF\u56FE\uFF08" + countLabel + "\uFF09";
     if (get("homeRouteMore")) get("homeRouteMore").textContent = "\u5168\u90E8 " + levels.length + " \u5173 \u203A";
