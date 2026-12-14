@@ -34,37 +34,41 @@ function crescent(inner, outer, arc, depth=.016) {
   return new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:10});
 }
 
-const SKIN = 0xffd9bc;
+const SKIN = 0xffe0c4;
 const palettes = {
-  liu:   {skin:SKIN, hair:0x1d1a22, robe:0x3d7fd1, robe2:0x2a5b9e, trim:0xffd35a, pants:0x284a78, shoe:0x2b2f45},
-  guan:  {skin:0xe8674e, hair:0x18161c, robe:0x2fa165, robe2:0x1f7449, trim:0xf5c94b, pants:0x245c3e, shoe:0x2a3328},
-  zhang: {skin:0xf2c39a, hair:0x141218, robe:0x5c4a7a, robe2:0x3d3152, trim:0xe8503e, pants:0x2f2a3d, shoe:0x24212c},
-  normal:{skin:SKIN, hair:0x4a2f22, robe:0xb88a52, robe2:0x8f6a3c, trim:0xffd84a, pants:0x6e5233, shoe:0x3b2a1f},
-  fast:  {skin:SKIN, hair:0x3a2a20, robe:0xd36b3c, robe2:0xa44f2a, trim:0xffd84a, pants:0x6b4a30, shoe:0x3b2a1f},
-  armor: {skin:SKIN, hair:0x2e2420, robe:0x8d98a8, robe2:0x5f6878, trim:0xffcf3f, pants:0x4a4f5c, shoe:0x2c2f36},
-  boss:  {skin:0xffe2c8, hair:0xf3f0e8, robe:0xf3c13a, robe2:0xd28a1e, trim:0x9a3b2a, pants:0x8a5a24, shoe:0x5a3a1a}
+  liu:   {skin:SKIN, hair:0x241e28, robe:0x4c92e4, robe2:0x2f66b4, trim:0xffd56a, pants:0x2d5284, shoe:0x243044},
+  guan:  {skin:0xf07858, hair:0x1a161c, robe:0x3cbe78, robe2:0x1f8a52, trim:0xffd56a, pants:0x1d6844, shoe:0x243028},
+  zhang: {skin:0xf6c7a4, hair:0x1a1520, robe:0x7a58a4, robe2:0x4a346c, trim:0xf25a48, pants:0x3a314c, shoe:0x2a2434},
+  normal:{skin:SKIN, hair:0x5a3828, robe:0xd7a15a, robe2:0xb07c38, trim:0xffe14a, pants:0x7a5a38, shoe:0x4a321f},
+  fast:  {skin:SKIN, hair:0x4a3024, robe:0xe87440, robe2:0xc45428, trim:0xffe14a, pants:0x8a5430, shoe:0x4a321f},
+  armor: {skin:SKIN, hair:0x3a2c28, robe:0xb7c4d4, robe2:0x7d8b9c, trim:0xffd56a, pants:0x5a6270, shoe:0x343840},
+  boss:  {skin:0xffe8d0, hair:0xfff6ea, robe:0xffd04a, robe2:0xe09020, trim:0xc44838, pants:0xa86a28, shoe:0x6a401c}
 };
 const STEEL = 0xdfe8ee, WOOD = 0x8a5a34, GOLD = 0xffcc4d, INK = 0x1c1620, WHITE = 0xffffff, BLUSH = 0xff8f98;
 
-function face(p, {eyes='round', brows=null, mouth='smile'}={}) {
+function face(p, {eyes='round', brows=null, mouth='smile', ears=1}={}) {
   const out = [];
-  const y = .2, z = .222;
+  const y = .25, z = .232;
   for (const s of [-1,1]) {
+    out.push(bake(sphere(.05*ears,8,6), p.skin, [s*.23,.2,.02], [0,0,s*.25], [.62,1,.5]));
     if (eyes === 'slit') {
-      out.push(bake(box(.075,.016,.02), INK, [s*.088,y+.005,z+.008], [0,s*.18,s*-.12]));
+      out.push(bake(torus(.042,.011,4,10,Math.PI*.85), INK, [s*.09,y+.01,z], [0,0,s*-.2]));
+      out.push(bake(sphere(.012,5,4), WHITE, [s*.07,y+.02,z+.02]));
     } else if (eyes === 'happy') {
-      out.push(bake(torus(.032,.01,4,8,Math.PI), INK, [s*.088,y-.01,z+.01]));
+      out.push(bake(torus(.036,.011,4,10,Math.PI), INK, [s*.09,y,z]));
     } else {
-      const big = eyes === 'big' ? 1.15 : 1;
-      out.push(bake(sphere(.054*big,10,8), INK, [s*.094,y-.01,z-.004], [0,s*.35,0], [.8,1.1,.5]));
-      out.push(bake(sphere(.02*big,6,5), WHITE, [s*.084,y+.014,z+.022]));
+      const big = eyes === 'big' ? 1.4 : 1.18;
+      out.push(bake(sphere(.058*big,10,8), WHITE, [s*.09,y,z-.01], [0,s*.45,0], [.9,1.08,.42]));
+      out.push(bake(sphere(.036*big,8,6), INK, [s*.096,y-.006,z+.006], [0,s*.45,0], [.72,1.05,.38]));
+      out.push(bake(sphere(.014*big,6,4), WHITE, [s*.08,y+.018,z+.02]));
     }
-    out.push(bake(sphere(.036,8,6), BLUSH, [s*.15,y-.075,z-.03], [0,s*.5,0], [1,.55,.35]));
-    if (brows) out.push(bake(box(.075,.018,.02), INK, [s*.09,y+.075,z+.005], [0,0,s*(brows==='angry'?-.42:.22)]));
+    out.push(bake(sphere(.042,8,6), BLUSH, [s*.155,y-.07,z-.04], [0,s*.55,0], [1.15,.5,.28]));
+    if (brows) out.push(bake(box(.078,.014,.014), INK, [s*.09,y+.062,z+.01], [0,0,s*(brows==='angry'?-.48:.26)]));
   }
-  if (mouth === 'smile') out.push(bake(torus(.026,.008,4,8,Math.PI), 0x9b3b33, [0,y-.09,z+.004], [0,0,Math.PI]));
-  else if (mouth === 'shout') out.push(bake(sphere(.03,8,6), 0x8a2a2a, [0,y-.095,z], [0,0,0], [1.2,1,.5]));
-  else out.push(bake(box(.04,.012,.02), 0x9b3b33, [0,y-.095,z]));
+  out.push(bake(sphere(.016,6,5), 0xee9d90, [0,y-.04,z+.02], [0,0,0], [.7,.55,.45]));
+  if (mouth === 'smile') out.push(bake(torus(.028,.007,4,10,Math.PI*.8), 0xd2655c, [0,y-.095,z+.012], [0,0,Math.PI]));
+  else if (mouth === 'shout') out.push(bake(sphere(.022,8,6), 0xd2655c, [0,y-.09,z+.012], [0,0,0], [1.15,.75,.4]));
+  else out.push(bake(box(.04,.01,.012), 0xd2655c, [0,y-.09,z+.014]));
   return out;
 }
 
@@ -74,59 +78,57 @@ function hairCap(p, tilt=-.6, r=.262, theta=1.35) {
 
 const headgear = {
   liu: p => [
-    hairCap(p),
-    bake(cyl(.17,.19,.08,14), 0x24406b, [0,.43,-.01]),
-    bake(torus(.18,.018,5,16), GOLD, [0,.4,-.01], [Math.PI/2,0,0]),
-    bake(box(.36,.025,.2), 0x1b2f52, [0,.48,-.01]),
-    ...[-1,1].map(s=>bake(cyl(.012,.012,.12,5), GOLD, [s*.16,.42,.09])),
-    ...[-1,1].map(s=>bake(sphere(.022,6,5), 0xff5a5a, [s*.16,.35,.09])),
-    bake(box(.07,.016,.02), INK, [0,.125,.234]),
+    hairCap(p,-.7,.25,1.2),
+    bake(cyl(.16,.18,.06,14), 0x2a4e86, [0,.4,-.02]),
+    bake(box(.34,.03,.16), 0x1c3a68, [0,.44,-.02]),
+    bake(box(.22,.018,.1), GOLD, [0,.45,.02]),
+    ...[-1,1].map(s=>bake(cyl(.01,.01,.1,5), GOLD, [s*.12,.36,.1])),
+    ...[-1,1].map(s=>bake(sphere(.02,6,5), 0xff5a5a, [s*.12,.3,.1])),
   ],
   guan: p => [
-    bake(sphere(.275,14,8,0,Math.PI*2,0,1.4), 0x258a52, [0,.22,0], [-.55,0,0]),
-    bake(sphere(.05,8,6), 0xffe07a, [0,.43,.17]),
-    bake(sphere(.045,8,6), 0x258a52, [0,.25,-.27]),
-    bake(cone(.09,.3,8), p.hair, [0,-.02,.18], [2.85,0,0]),
-    ...[-1,1].map(s=>bake(cone(.02,.08,5), p.hair, [s*.045,.1,.22], [2.4,0,s*.35])),
+    bake(sphere(.26,14,8,0,Math.PI*2,0,1.25), 0x2faf6a, [0,.24,-.02], [-.35,0,0]),
+    bake(sphere(.045,8,6), 0xffe07a, [0,.4,.12]),
+    bake(cone(.045,.16,6), INK, [0,.08,.22], [1.15,0,0]),
+    bake(cone(.05,.26,6), INK, [0,-.02,.16], [2.5,0,0]),
+    ...[-1,1].map(s=>bake(cone(.028,.2,5), INK, [s*.045,.02,.18], [2.3,0,s*.35])),
   ],
   zhang: p => [
-    hairCap(p,-.45,.268,1.45),
-    bake(sphere(.07,8,6), p.hair, [0,.48,-.05]),
-    bake(torus(.255,.022,5,16), p.trim, [0,.31,-.01], [Math.PI/2+.25,0,0]),
-    bake(sphere(.12,10,8), p.hair, [0,.03,.16], [0,0,0], [1.1,.72,.6]),
-    ...[-1,0,1].map(i=>bake(cone(.035,.1,5), p.hair, [i*.04,-.01,.2], [2.65,0,i*.18])),
+    hairCap(p,-.4,.26,1.35),
+    bake(sphere(.075,8,6), p.hair, [0,.46,-.02]),
+    bake(torus(.07,.016,4,10), p.trim, [0,.4,-.02], [Math.PI/2,0,0]),
+    bake(sphere(.1,10,8), p.hair, [0,.06,.18], [0,0,0], [1.15,.7,.55]),
+    ...[-1,0,1].map(i=>bake(cone(.028,.08,5), p.hair, [i*.045,.02,.22], [2.5,0,i*.2])),
   ],
   normal: p => [
-    hairCap(p),
-    bake(torus(.258,.045,6,16), p.trim, [0,.29,-.01], [Math.PI/2+.22,0,0]),
-    bake(sphere(.055,8,6), p.trim, [0,.24,-.26]),
-    ...[-1,1].map(s=>bake(box(.05,.14,.02), p.trim, [s*.05,.16,-.27], [0,0,s*.4])),
+    hairCap(p,-.55,.24,1.15),
+    bake(torus(.27,.05,6,16), p.trim, [0,.28,0], [Math.PI/2+.15,0,0]),
+    bake(box(.08,.16,.02), p.trim, [0,.16,-.28]),
+    bake(sphere(.04,6,5), p.trim, [0,.08,-.3]),
   ],
   fast: p => [
-    hairCap(p),
-    bake(cone(.36,.16,14), 0xe2c27a, [0,.47,0]),
-    bake(torus(.3,.015,4,16), 0xa88442, [0,.41,0], [Math.PI/2,0,0]),
-    bake(torus(.258,.035,6,16), p.trim, [0,.3,-.01], [Math.PI/2+.22,0,0]),
+    hairCap(p,-.55,.24,1.15),
+    bake(cone(.32,.14,12), 0xf0d090, [0,.44,0]),
+    bake(torus(.26,.014,4,14), 0xc4a060, [0,.38,0], [Math.PI/2,0,0]),
+    bake(torus(.25,.028,5,14), p.trim, [0,.28,0], [Math.PI/2+.15,0,0]),
   ],
   armor: p => [
-    bake(sphere(.285,14,8,0,Math.PI*2,0,1.2), 0x7d8796, [0,.22,0], [-.25,0,0]),
-    bake(torus(.27,.03,5,16), p.trim, [0,.3,0], [Math.PI/2+.2,0,0]),
-    bake(cone(.05,.2,6), 0xe24b3b, [0,.58,-.02]),
-    bake(sphere(.05,8,6), 0xe24b3b, [0,.66,-.05]),
-    ...[-1,1].map(s=>bake(box(.05,.16,.12), 0x6b7482, [s*.25,.14,.03], [0,0,s*-.12])),
+    bake(sphere(.27,14,8,0,Math.PI*2,0,1.15), 0x9aa8b8, [0,.24,0], [-.2,0,0]),
+    bake(torus(.26,.028,5,16), p.trim, [0,.3,0], [Math.PI/2+.15,0,0]),
+    bake(cone(.04,.18,6), 0xe24b3b, [0,.52,0]),
+    bake(sphere(.045,8,6), 0xe24b3b, [0,.6,-.02]),
+    ...[-1,1].map(s=>bake(box(.04,.1,.08), 0x7e8b9a, [s*.22,.16,.04])),
   ],
   boss: p => [
-    hairCap(p),
-    bake(cyl(.12,.16,.24,10), 0xffd84a, [0,.5,-.02]),
-    bake(box(.3,.05,.16), 0xffd84a, [0,.62,-.02]),
-    bake(sphere(.04,8,6), 0xe24b3b, [0,.5,.13]),
-    bake(cone(.1,.32,8), p.hair, [0,-.04,.18], [2.85,0,0]),
-    ...[-1,1].map(s=>bake(cone(.02,.08,5), p.hair, [s*.05,.1,.22], [2.4,0,s*.35])),
+    hairCap(p,-.5,.25,1.2),
+    bake(cyl(.1,.14,.22,10), 0xffe14a, [0,.48,-.02]),
+    bake(box(.28,.04,.14), 0xffe14a, [0,.58,-.02]),
+    bake(sphere(.035,8,6), 0xe24b3b, [0,.46,.12]),
+    bake(cone(.07,.24,6), p.hair, [0,.02,.2], [2.6,0,0]),
   ]
 };
 
 const faces = {
-  liu:{eyes:'big', mouth:'smile'}, guan:{eyes:'slit', brows:'calm', mouth:'flat'}, zhang:{eyes:'big', brows:'angry', mouth:'shout'},
+  liu:{eyes:'big', mouth:'smile', ears:1.45}, guan:{eyes:'slit', brows:'calm', mouth:'smile'}, zhang:{eyes:'big', brows:'angry', mouth:'shout'},
   normal:{eyes:'round', brows:'angry', mouth:'flat'}, fast:{eyes:'round', brows:'angry', mouth:'smile'},
   armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'slit', brows:'angry', mouth:'flat'}
 };
@@ -135,47 +137,53 @@ const faces = {
 // pose can stand them upright in the fist; swords and the sabre point along +Z.
 const weapons = {
   twinSword: () => [
-    bake(cyl(.016,.016,.06,6), WOOD, [0,.03,0]),
-    bake(box(.12,.022,.032), GOLD, [0,.07,0]),
-    bake(box(.05,.24,.022), STEEL, [0,.2,0]),
+    bake(cyl(.016,.018,.08,6), 0x6b3a22, [0,.04,0]),
+    bake(box(.1,.018,.026), GOLD, [0,.09,0]),
+    bake(box(.022,.2,.014), STEEL, [0,.2,0]),
+    bake(cone(.016,.07,5), STEEL, [0,.32,0]),
+    bake(sphere(.014,6,4), 0xe24b3b, [0,.01,0]),
   ],
   guanBlade: () => [
-    bake(cyl(.02,.02,.62,6), 0x7a3b22, [0,.2,0]),
-    bake(torus(.038,.012,4,10), GOLD, [0,.48,0], [Math.PI/2,0,0]),
-    bake(crescent(.09,.16,2.1,.024), STEEL, [.08,.5,0], [0,Math.PI,0]),
-    bake(sphere(.03,6,5), 0xe0453a, [0,.32,.04]),
-    bake(cone(.02,.06,5), GOLD, [0,-.14,0], [Math.PI,0,0]),
+    bake(cyl(.018,.02,.7,6), 0x6a3a22, [0,.22,0]),
+    bake(torus(.04,.012,4,10), GOLD, [0,.54,0], [Math.PI/2,0,0]),
+    bake(crescent(.1,.18,2.2,.02), STEEL, [.1,.56,0], [0,Math.PI,0]),
+    bake(crescent(.07,.11,1.5,.012), 0x3cbe78, [.1,.56,.012], [0,Math.PI,0]),
+    bake(sphere(.026,6,5), 0xe0453a, [0,.36,.04]),
+    bake(cone(.016,.05,5), GOLD, [0,-.16,0], [Math.PI,0,0]),
   ],
   snakeSpear: () => [
-    bake(cyl(.016,.016,.55,6), 0x4a3426, [0,.16,0]),
-    ...[0,1,2].map(i=>bake(box(.05,.06,.016), STEEL, [(i%2?.018:-.018),.38+i*.05,0], [0,0,(i%2?-.5:.5)])),
-    bake(cone(.032,.12,5), STEEL, [0,.56,0]),
-    bake(sphere(.028,6,5), 0xe24b3b, [0,.3,0]),
+    bake(cyl(.014,.016,.62,6), 0x6a4228, [0,.18,0]),
+    bake(torus(.022,.008,4,8), GOLD, [0,.46,0], [Math.PI/2,0,0]),
+    ...[0,1,2,3].map(i=>bake(cyl(.01,.016,.08,5), STEEL, [Math.sin(i*1.15)*.028,.5+i*.06,0], [0,0,Math.sin(i*1.2)*.4])),
+    bake(cone(.022,.1,5), STEEL, [0,.76,0]),
+    bake(sphere(.02,6,5), 0xe24b3b, [0,.42,.03]),
   ],
   spear: () => [
-    bake(cyl(.015,.015,.5,6), WOOD, [0,.16,0]),
-    bake(cone(.03,.11,5), STEEL, [0,.44,0]),
-    bake(sphere(.024,6,5), 0xffd84a, [0,.36,0]),
+    bake(cyl(.012,.014,.56,6), WOOD, [0,.16,0]),
+    bake(cone(.026,.16,5), STEEL, [0,.5,0]),
+    bake(cone(.01,.14,4), STEEL, [0,.5,0], [0,0,0], [2.2,1,.35]),
+    bake(sphere(.018,6,5), GOLD, [0,.38,0]),
   ],
   sabre: () => [
-    bake(box(.026,.06,.026), WOOD, [0,.03,0]),
-    bake(box(.09,.016,.022), GOLD, [0,.07,0]),
-    bake(box(.036,.24,.012), STEEL, [0,.2,0], [0,0,-.25]),
+    bake(cyl(.016,.018,.07,6), WOOD, [0,.035,0]),
+    bake(box(.08,.016,.02), GOLD, [0,.08,0]),
+    bake(crescent(.05,.09,1.7,.014), STEEL, [.03,.22,0], [0,0,-.35]),
   ],
   axe: () => [
-    bake(cyl(.018,.018,.28,6), WOOD, [0,.1,0]),
-    bake(crescent(.05,.11,2,.02), STEEL, [.06,.26,0], [0,Math.PI,0]),
+    bake(cyl(.016,.018,.32,6), WOOD, [0,.1,0]),
+    bake(crescent(.06,.13,2.1,.018), STEEL, [.07,.28,0], [0,Math.PI,0]),
+    bake(sphere(.016,6,4), GOLD, [0,.28,0]),
   ],
   staff: () => [
-    bake(cyl(.018,.018,.58,6), 0x6b3f22, [0,.18,0]),
-    bake(torus(.055,.012,5,12), GOLD, [0,.48,0]),
-    bake(sphere(.042,10,8), 0xfff2a0, [0,.48,0]),
-    ...[-1,1].map(s=>bake(box(.035,.08,.008), 0xfff0b0, [s*.06,.38,0], [0,0,s*.2])),
+    bake(cyl(.016,.018,.64,6), 0x6b3f22, [0,.18,0]),
+    bake(torus(.05,.012,5,12), GOLD, [0,.52,0]),
+    bake(sphere(.038,10,8), 0xfff2a0, [0,.52,0]),
+    ...[-1,1].map(s=>bake(box(.03,.1,.008), 0xfff6c0, [s*.055,.4,0], [0,0,s*.25])),
   ],
   shield: () => [
-    bake(cyl(.13,.13,.03,14), 0xb33a2a, [0,0,0], [Math.PI/2,0,0]),
-    bake(torus(.125,.016,4,16), GOLD, [0,0,.02]),
-    bake(sphere(.04,8,6), GOLD, [0,0,.02], [0,0,0], [1,1,.5]),
+    bake(cyl(.12,.12,.028,16), 0xc44838, [0,0,0], [Math.PI/2,0,0]),
+    bake(torus(.112,.014,4,16), GOLD, [0,0,.018]),
+    bake(sphere(.035,8,6), GOLD, [0,0,.02], [0,0,0], [1,.85,.4]),
   ]
 };
 
@@ -191,35 +199,35 @@ const loadout = {
 
 function torso(p, kit) {
   const out = [
-    bake(cyl(.13,.165,.26,12), p.robe, [0,.13,0]),
-    bake(cyl(.168,.168,.04,12), p.trim, [0,.06,0]),
-    bake(torus(.11,.025,5,12), p.robe2, [0,.265,0], [Math.PI/2,0,0]),
-    bake(box(.06,.18,.02), p.trim, [0,.15,.15], [-.12,0,0]),
+    bake(cyl(.1,.13,.2,12), p.robe, [0,.18,0]),
+    bake(cyl(.14,.2,.16,12), p.robe2, [0,.04,0]),
+    bake(torus(.145,.016,4,14), p.trim, [0,.12,0], [Math.PI/2,0,0]),
+    bake(torus(.095,.018,4,12), p.robe, [0,.28,0], [Math.PI/2,0,0]),
+    bake(box(.04,.1,.012), p.trim, [0,.18,.125]),
+    bake(sphere(.028,6,5), p.trim, [0,.1,.145]),
   ];
-  if (kit.robe === 'long') out.push(bake(cyl(.17,.24,.2,12,true), p.robe2, [0,-.03,0]));
-  else out.push(bake(cyl(.165,.2,.1,12,true), p.robe2, [0,.0,0]));
-  if (kit.armor) out.push(bake(cyl(.14,.17,.12,10), 0x9aa6b5, [0,.16,.02]));
-  if (kit.robe === 'long' && p === palettes.liu) out.push(bake(box(.05,.05,.02), 0xffe9a0, [0,.08,.17]));
+  if (kit.armor) out.push(bake(cyl(.115,.13,.1,8), 0xd5dee8, [0,.2,.02]));
+  if (p === palettes.liu) out.push(bake(box(.04,.045,.012), 0xfff0b8, [0,.16,.13]));
   return merge(out);
 }
 
 // Pivot is the shoulder. The sleeve runs down to one skin hand; weapons are separate.
 function arm(p, metal) {
-  const cloth = metal ? 0x8d98a8 : p.robe;
-  const cap = metal ? 0x6d7886 : p.robe2;
+  const cloth = metal ? 0xc5d0dc : p.robe;
+  const cap = metal ? 0x8e9bab : p.robe2;
   return merge([
-    bake(sphere(.11,10,8), cap, [0,.02,0]),
-    bake(cyl(.072,.062,.16,8), cloth, [0,-.08,0]),
-    bake(sphere(.062,8,6), cloth, [0,-.16,0]),
-    bake(cyl(.06,.052,.14,8), cloth, [0,-.25,0]),
-    bake(sphere(.068,8,6), p.skin, [0,-.35,.02]),
+    bake(sphere(.1,10,8), cap, [0,.01,0]),
+    bake(cyl(.074,.052,.2,8), cloth, [0,-.11,0]),
+    bake(torus(.055,.012,4,8), p.trim, [0,-.22,0], [Math.PI/2,0,0]),
+    bake(sphere(.064,8,6), p.skin, [0,-.34,.02]),
   ]);
 }
 
 function leg(p) {
   return merge([
-    bake(cyl(.055,.05,.12,8), p.pants, [0,-.06,0]),
-    bake(sphere(.065,8,6), p.shoe, [0,-.135,.02], [0,0,0], [.9,.6,1.3]),
+    bake(cyl(.05,.046,.12,8), p.pants, [0,-.06,0]),
+    bake(cyl(.058,.066,.05,8), p.shoe, [0,-.14,.02]),
+    bake(sphere(.038,6,5), p.shoe, [0,-.15,.07], [0,0,0], [1.15,.55,1.35]),
   ]);
 }
 
@@ -233,10 +241,11 @@ function horse() {
     body: merge([
       bake(sphere(.2,12,9), brown, [0,.36,0], [0,0,0], [.8,.72,1.35]),
       bake(cyl(.07,.09,.24,8), brown, [0,.47,.22], [-.7,0,0]),
-      bake(sphere(.1,10,8), brown, [0,.6,.33], [0,0,0], [.8,.85,1.2]),
-      bake(sphere(.065,8,6), cream, [0,.57,.43], [0,0,0], [.9,.8,.9]),
-      ...[-1,1].map(s=>bake(sphere(.02,6,5), INK, [s*.065,.63,.4])),
-      ...[-1,1].map(s=>bake(cone(.03,.08,5), brown, [s*.045,.71,.3])),
+      bake(sphere(.11,10,8), brown, [0,.62,.34], [0,0,0], [.85,.9,1.15]),
+      bake(sphere(.07,8,6), cream, [0,.58,.46], [0,0,0], [.95,.8,.85]),
+      ...[-1,1].map(s=>bake(sphere(.028,6,5), INK, [s*.05,.66,.46])),
+      ...[-1,1].map(s=>bake(sphere(.012,5,4), WHITE, [s*.042,.67,.5])),
+      ...[-1,1].map(s=>bake(cone(.028,.07,5), brown, [s*.04,.74,.32])),
       bake(box(.04,.18,.2), dark, [0,.6,.2], [-.5,0,0]),
       bake(cone(.06,.25,6), dark, [0,.33,-.3], [-2.2,0,0]),
       bake(cyl(.19,.19,.06,12), 0xe24b3b, [0,.5,-.02], [0,0,0], [1,1,1.3]),
@@ -247,7 +256,7 @@ function horse() {
 }
 
 const material = new T.MeshToonMaterial({vertexColors:true, gradientMap:(()=>{
-  const tex = new T.DataTexture(new Uint8Array([120,190,255]),3,1,T.RedFormat);
+  const tex = new T.DataTexture(new Uint8Array([168,214,255]),3,1,T.RedFormat);
   tex.minFilter = tex.magFilter = T.NearestFilter;
   tex.needsUpdate = true;
   return tex;
@@ -363,7 +372,7 @@ function gripWeapon(arm, weapon, mode, yaw=0) {
 export function poseChibi(f, state, st, time) {
   const {body, head, armL, armR, legL, legR, rig} = f;
   const t = time + f.phase;
-  body.rotation.set(0,0,0); head.rotation.set(0,0,0);
+  body.rotation.set(0,0,0); head.rotation.set(-.24,0,0);
   let armRestL = f.mounted ? [-.95,.15,.72] : [-.35,.08,.78];
   let armRestR = f.mounted ? [-1.15,-.15,-.78] : [-.5,-.08,-.85];
   armL.rotation.set(...armRestL); armR.rotation.set(...armRestR);
@@ -388,7 +397,7 @@ export function poseChibi(f, state, st, time) {
       body.position.y = f.baseY + Math.abs(s)*.035;
       body.rotation.z = s*.07; head.rotation.z = -s*.05;
     }
-    head.rotation.x = .06;
+    head.rotation.x = -.16;
   } else if (state === 'idle' || state === 'cheer') {
     const b = Math.sin(t*2.4);
     body.scale.set(1-b*.015,1+b*.02,1-b*.015);
