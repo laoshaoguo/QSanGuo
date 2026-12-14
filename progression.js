@@ -108,6 +108,21 @@ export function createProgression(storage, key, today) {
         return true;
       });
     },
+    claimDaily(date) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date||''))) return false;
+      let hero = -1;
+      const ok = change(state=>{
+        if (state.dailyPaid===date) return false;
+        if (!Array.isArray(state.shards) || state.shards.length<3) state.shards=[0,0,0];
+        const [year,month,day]=date.split('-').map(Number);
+        hero = Math.floor(Date.UTC(year,month-1,day)/86400000)%3;
+        state.coins += 180;
+        state.shards[hero] += 1;
+        state.dailyPaid = date;
+        return true;
+      });
+      return ok ? hero : false;
+    },
     recordWave(wave) {
       change(state=>{
         if (wave<=state.bestWave) return false;

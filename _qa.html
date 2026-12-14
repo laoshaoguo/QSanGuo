@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>V8.0 浏览器测试</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>V9.0 浏览器测试</title>
 <style>body{margin:0;background:#222;color:#eee;font:14px system-ui;padding:8px;display:flex;gap:12px;align-items:flex-start}iframe{border:2px solid #937956;flex:none}pre{white-space:pre-wrap;max-width:590px}label{display:block;margin-bottom:8px}</style>
 <iframe id="preview" width="390" height="844" title="手机视口中的游戏"></iframe>
 <div><label>测试场景 <button id="run">运行测试</button></label><pre id="result">载入中</pre></div>
@@ -47,12 +47,10 @@ document.querySelector('#run').onclick = async ()=>{
       ok(external.length===0,'离线版发出了 HTTP 请求');
       record('单文件版模型、贴图和代码均内嵌，页面运行 HTTP 子资源请求为 0');
     }
-    ok(dx.models.length===20 && dx.models.includes('crossbowman') && dx.models.includes('enemyWarrior') && dx.models.includes('enemyRogue') && dx.models.includes('hall') && dx.models.includes('pavilion') && dx.animations.human.includes('walk') && dx.animations.human.includes('die'),'素材与动作未齐');
+    ok(dx.models.length===15 && ['crossbowman','hall','pavilion','gate','drum'].every(k=>dx.models.includes(k)) && dx.animations.gate?.includes('bell-swing'),'场景素材未齐');
+    ok(['liu','guan','zhang','normal','fast','armor','boss'].every(k=>dx.chibi.includes(k)),'Q版角色未齐');
     ok(dx.triangles>5000 && dx.draws>40,'场景渲染量异常');
-    for(const [key,move,attack] of [['enemyWarrior','Walk','Sword_Attack'],['enemyRogue','Run','Dagger_Attack']]){
-      ok([move,attack,'Death','RecieveHit'].every(name=>dx.animations[key]?.includes(name)),key+' 动作缺失');
-    }
-    record('渲染 '+dx.mode+'，'+dx.models.length+' GLB，'+dx.triangles+' 可见三角形，画布 '+dx.canvas.join('×'));
+    record('渲染 '+dx.mode+'，'+dx.models.length+' GLB + '+dx.chibi.length+' 种程序化Q版角色，'+dx.triangles+' 可见三角形，'+dx.draws+' 次绘制，画布 '+dx.canvas.join('×'));
     const width=doc.documentElement.clientWidth, height=doc.documentElement.clientHeight;
     ok(doc.documentElement.scrollWidth===width,'出现横向滚动');
     const bounds = get('gl').getBoundingClientRect();
@@ -81,8 +79,11 @@ document.querySelector('#run').onclick = async ()=>{
     tap('#pause');const when=state().time;tick(2);
     ok(state().time===when,'暂停期间游戏时间变化');tap('#pause');tick(1);
     ok(state().time>when,'恢复失败');
+    click('#reset');click('#start');
+    let primed=0;
+    while(state().enemies.filter(e=>e.hp>0 && Math.hypot(e.pos[0]+.8,e.pos[1]-1)<4.5).length<1 && primed<160){ tick(.15); primed++; }
     tap('#skill');tick(.05);
-    ok(state().skillCooldown>19 && diag().heroes.includes('attack'),'技能动作或冷却未触发');
+    ok(state().skillCooldown>19 && diag().heroes.includes('skill') && diag().particles>20,'技能动作、特效或冷却未触发');
     record('触屏事件、三类建造、扣费、升级、×2、暂停/继续、行走和技能动画通过');
     for (const [type,pad,key] of [['fire',2,'arm'],['ice',2,'drum'],['lightning',2,'bolt']]) {
       click('#reset');build(pad,type);click('#start');

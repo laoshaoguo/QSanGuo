@@ -2,9 +2,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>萌将守三国 V8.0 · 汉中争夺版</title>
-  <link rel="stylesheet" href="./presentation.css?v=8.3">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#173a2f">
+  <title>萌将守三国 V9.0 · Q版重制</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb4c4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./presentation.css?v=10.6">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -21,128 +23,183 @@
     <div class="home-stage-card">
       <div class="home-title-wrap">
         <span class="q-ribbon">🌸 Q萌三国 · 三维沙盘塔防 🌸</span>
-        <h1 class="home-title">萌将守三国</h1>
+        <h1 class="home-title"><span>萌</span><span>将</span><span>守</span><span>三</span><span>国</span></h1>
         <p class="home-progress-line">当前关卡：<strong id="homeProgress">第 1 关 · 桃园起兵</strong></p>
       </div>
 
-      <div class="chibi-stage" aria-hidden="true">
+      <div class="chibi-stage" data-chapter="0" aria-hidden="true">
         <svg viewBox="0 0 360 176" class="chibi-svg" role="img">
           <defs>
             <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#fff4d2"/>
-              <stop offset="60%" stop-color="#d8f3dc"/>
-              <stop offset="100%" stop-color="#a8e0ba"/>
+              <stop offset="0%" stop-color="var(--home-sky-top)"/>
+              <stop offset="55%" stop-color="var(--home-sky-mid)"/>
+              <stop offset="100%" stop-color="var(--home-sky-low)"/>
             </linearGradient>
             <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#6fc276"/>
-              <stop offset="100%" stop-color="#48995a"/>
+              <stop offset="0%" stop-color="var(--home-hill-b)"/>
+              <stop offset="100%" stop-color="var(--home-hill-c)"/>
             </linearGradient>
           </defs>
           <rect x="0" y="0" width="360" height="176" rx="22" fill="url(#skyGrad)"/>
-          <circle cx="292" cy="42" r="24" fill="#ffe082" opacity="0.72"/>
-          <circle cx="292" cy="42" r="16" fill="#fff3b0" opacity="0.9"/>
+          <circle class="home-sun" cx="292" cy="42" r="24" fill="var(--home-sun)" opacity="0.72"/>
+          <circle class="home-sun" cx="292" cy="42" r="16" fill="var(--home-sun-core)" opacity="0.9"/>
           <!-- Distant cute castle -->
-          <g opacity="0.34" fill="#5e8c74">
+          <g class="home-far" opacity="0.34" fill="var(--home-far)">
             <rect x="24" y="78" width="46" height="44" rx="4"/>
             <polygon points="18,80 47,56 76,80"/>
             <rect x="288" y="84" width="44" height="38" rx="4"/>
             <polygon points="282,86 310,64 338,86"/>
           </g>
           <!-- Clouds -->
-          <g fill="#ffffff" opacity="0.8">
+          <g class="home-cloud" fill="var(--home-cloud)" opacity="0.8">
             <ellipse cx="78" cy="36" rx="24" ry="10"/><ellipse cx="94" cy="32" rx="16" ry="9"/>
             <ellipse cx="222" cy="30" rx="20" ry="8"/><ellipse cx="238" cy="27" rx="14" ry="7"/>
           </g>
           <!-- Rolling hills -->
-          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="#8bd689"/>
+          <path d="M0,136 Q90,112 180,132 T360,126 L360,176 L0,176 Z" fill="var(--home-hill-a)"/>
           <path d="M0,148 Q110,130 220,146 T360,142 L360,176 L0,176 Z" fill="url(#hillGrad)"/>
           <!-- Peach blossom branch -->
-          <path d="M0,26 Q42,32 76,18" stroke="#7d4f38" stroke-width="4" fill="none" stroke-linecap="round"/>
-          <g class="petal" fill="#ff9ebb">
+          <path d="M0,26 Q42,32 76,18" stroke="var(--home-branch)" stroke-width="4" fill="none" stroke-linecap="round"/>
+          <g class="petal" fill="var(--home-petal)">
             <circle cx="24" cy="22" r="6"/><circle cx="52" cy="24" r="5"/><circle cx="72" cy="17" r="6"/>
             <circle cx="118" cy="48" r="3.5" opacity="0.75"/><circle cx="256" cy="54" r="3.5" opacity="0.75"/>
             <circle cx="326" cy="30" r="4" opacity="0.7"/>
           </g>
+          <g class="mood-mark mood-0" fill="var(--home-petal)" stroke="var(--home-branch)" stroke-width="2">
+            <line x1="16" y1="154" x2="16" y2="124"/><ellipse cx="16" cy="120" rx="4" ry="8"/>
+            <line x1="28" y1="158" x2="30" y2="128"/><ellipse cx="30" cy="124" rx="3.5" ry="7"/>
+            <line x1="338" y1="150" x2="336" y2="122"/><ellipse cx="336" cy="118" rx="4" ry="8"/>
+          </g>
+          <g class="mood-mark mood-1" fill="var(--home-cloud)" opacity="0.85">
+            <ellipse cx="48" cy="162" rx="26" ry="8"/><ellipse cx="180" cy="166" rx="34" ry="7"/><ellipse cx="300" cy="162" rx="28" ry="8"/>
+            <rect x="8" y="118" width="4" height="28" fill="#6a4228"/>
+            <polygon points="12,120 28,126 12,134" fill="#a82828"/>
+          </g>
+          <g class="mood-mark mood-2">
+            <polygon points="18,150 34,122 50,150" fill="#c4a06a" stroke="#6a4028" stroke-width="2"/>
+            <polygon points="40,154 54,130 68,154" fill="#e0c090" stroke="#6a4028" stroke-width="2"/>
+            <ellipse cx="58" cy="156" rx="8" ry="3" fill="#5a3218"/>
+            <polygon points="58,154 54,142 62,142" fill="#ff7a22"/>
+          </g>
+          <g class="mood-mark mood-3" fill="#f4f7f8" opacity="0.72">
+            <polygon points="300,132 324,78 348,132" fill="#8a9390"/>
+            <polygon points="312,96 324,74 336,96" fill="#f7f8f8"/>
+            <ellipse cx="70" cy="58" rx="46" ry="10"/><ellipse cx="180" cy="48" rx="54" ry="9"/><ellipse cx="250" cy="66" rx="40" ry="8"/>
+          </g>
+          <g class="mood-mark mood-4">
+            <polygon points="22,154 30,128 38,154" fill="#ff6a1a"/>
+            <polygon points="28,148 32,132 36,148" fill="#ffe08a"/>
+            <polygon points="346,156 352,128 358,156" fill="#ff6a1a"/>
+            <polygon points="348,148 352,132 356,148" fill="#ffe08a"/>
+          </g>
+          <g class="mood-mark mood-5" fill="#f7f8f8">
+            <path d="M0,128 Q90,112 180,126 T360,120 L360,138 Q180,132 0,142 Z" opacity="0.9"/>
+            <circle cx="48" cy="40" r="3"/><circle cx="120" cy="28" r="2.4"/><circle cx="200" cy="46" r="2.8"/><circle cx="250" cy="24" r="2.2"/>
+            <rect x="8" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="34" y="124" width="8" height="28" fill="#9aa3a6"/>
+            <rect x="8" y="124" width="34" height="5"/>
+          </g>
 
-          <!-- Zhang Fei (Left) -->
-          <g transform="translate(88,108)"><g class="chibi-zhang">
-            <ellipse cx="0" cy="42" rx="22" ry="6" fill="#2e6b3d" opacity="0.32"/>
-            <!-- Snake Spear -->
-            <line x1="-26" y1="36" x2="-26" y2="-36" stroke="#6c4228" stroke-width="4" stroke-linecap="round"/>
-            <path d="M-26,-36 Q-32,-44 -26,-52 Q-20,-60 -26,-66 Q-22,-58 -24,-50 Q-29,-42 -26,-36 Z" fill="#dbe6ee" stroke="#536878" stroke-width="1.5"/>
-            <!-- Body -->
-            <rect x="-17" y="4" width="34" height="34" rx="14" fill="#5e446b" stroke="#362440" stroke-width="2.5"/>
-            <rect x="-17" y="20" width="34" height="7" fill="#d99b38"/>
-            <!-- Cute stubby feet -->
-            <ellipse cx="-8" cy="39" rx="7" ry="4.5" fill="#3a2c3e"/>
-            <ellipse cx="8" cy="39" rx="7" ry="4.5" fill="#3a2c3e"/>
-            <!-- Head -->
-            <circle cx="0" cy="-16" r="24" fill="#f7c8a6" stroke="#4a2b1a" stroke-width="2.5"/>
-            <!-- Hair & cute spiky bun -->
-            <path d="M-23,-20 C-22,-42 22,-42 23,-20 C16,-28 -16,-28 -23,-20 Z" fill="#2b2430"/>
-            <circle cx="0" cy="-42" r="8" fill="#2b2430"/>
-            <rect x="-5" y="-39" width="10" height="4" rx="2" fill="#e5534b"/>
-            <!-- Fierce-cute eyebrows & sparkling eyes -->
-            <path d="M-14,-22 L-5,-18 M14,-22 L5,-18" stroke="#241c29" stroke-width="3" stroke-linecap="round"/>
-            <circle cx="-9" cy="-14" r="3.4" fill="#241c29"/><circle cx="-10" cy="-15" r="1.2" fill="#fff"/>
-            <circle cx="9" cy="-14" r="3.4" fill="#241c29"/><circle cx="8" cy="-15" r="1.2" fill="#fff"/>
-            <!-- Rosy cheeks & cute beard puff -->
-            <ellipse cx="-14" cy="-9" rx="4.5" ry="2.6" fill="#ff8f8f" opacity="0.72"/>
-            <ellipse cx="14" cy="-9" rx="4.5" ry="2.6" fill="#ff8f8f" opacity="0.72"/>
-            <path d="M-11,-3 Q0,6 11,-3 Q7,8 0,7 Q-7,8 -11,-3 Z" fill="#2b2430"/>
-            <path d="M-5,-6 Q0,-2 5,-6" stroke="#8c3b2b" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- Zhang Fei (left): purple robe, topknot, 丈八蛇矛 in his right fist -->
+          <g transform="translate(74,116)"><g class="chibi-zhang">
+            <ellipse cx="0" cy="42" rx="22" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
+            <line x1="-40" y1="26" x2="-40" y2="-34" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/>
+            <path d="M-40,-30 C-52,-40 -28,-46 -46,-58 C-56,-68 -32,-74 -40,-86" fill="none" stroke="#f7fbff" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M-40,-30 C-52,-40 -28,-46 -46,-58 C-56,-68 -32,-74 -40,-86" fill="none" stroke="#6d7e8c" stroke-width="1.6" stroke-linecap="round"/>
+            <polygon points="-40,-82 -48,-96 -32,-88" fill="#f7fbff" stroke="#6d7e8c" stroke-width="1.2"/>
+            <circle cx="-40" cy="-22" r="3.2" fill="#e24b3b"/>
+            <ellipse cx="-8" cy="38" rx="7" ry="4" fill="#2a2238"/>
+            <ellipse cx="8" cy="38" rx="7" ry="4" fill="#2a2238"/>
+            <path d="M-17,4 Q-24,20 -16,38 L16,38 Q24,20 17,4 Q8,-2 0,1 Q-8,-2 -17,4 Z" fill="#7a58a4" stroke="#3c2a58" stroke-width="2"/>
+            <path d="M-7,4 L0,14 L7,4" fill="#ffd56a"/>
+            <path d="M-15,20 H15" stroke="#f25a48" stroke-width="5" stroke-linecap="round"/>
+            <path d="M-12,10 C-24,12 -34,16 -40,22" fill="none" stroke="#7a58a4" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="-40" cy="22" r="5.2" fill="#f6c7a4" stroke="#8a5a3c" stroke-width="1.3"/>
+            <path d="M12,12 C20,18 26,26 18,34" fill="none" stroke="#7a58a4" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="18" cy="34" r="5.2" fill="#f6c7a4" stroke="#8a5a3c" stroke-width="1.3"/>
+            <circle cx="0" cy="-16" r="22" fill="#f6c7a4" stroke="#8a5a3c" stroke-width="2"/>
+            <path d="M-18,-18 C-14,-40 14,-40 18,-18 C8,-26 -8,-26 -18,-18 Z" fill="#1a1520"/>
+            <circle cx="0" cy="-38" r="6.5" fill="#1a1520"/>
+            <rect x="-4.5" y="-36" width="9" height="3.5" rx="1.6" fill="#f25a48"/>
+            <path d="M-15,-4 Q-22,-14 -17,-22" stroke="#1a1520" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M15,-4 Q22,-14 17,-22" stroke="#1a1520" stroke-width="3" fill="none" stroke-linecap="round"/>
+            <path d="M-15,-26 Q-9,-20 -3,-22" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <path d="M15,-26 Q9,-20 3,-22" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <ellipse cx="-8" cy="-14" rx="4.4" ry="5" fill="#fff"/>
+            <ellipse cx="8" cy="-14" rx="4.4" ry="5" fill="#fff"/>
+            <ellipse cx="-7.2" cy="-14.2" rx="2.5" ry="3.1" fill="#241c29"/>
+            <ellipse cx="8.8" cy="-14.2" rx="2.5" ry="3.1" fill="#241c29"/>
+            <circle cx="-8.4" cy="-15.6" r="1.2" fill="#fff"/>
+            <circle cx="7.6" cy="-15.6" r="1.2" fill="#fff"/>
+            <ellipse cx="-13" cy="-8" rx="3.6" ry="2" fill="#ff9aa4" opacity="0.85"/>
+            <ellipse cx="13" cy="-8" rx="3.6" ry="2" fill="#ff9aa4" opacity="0.85"/>
+            <ellipse cx="0" cy="-5" rx="2" ry="1.4" fill="#e07a72"/>
+            <path d="M-5,0 Q0,7 5,0 Q0,3 -5,0 Z" fill="#d2655c"/>
           </g></g>
 
-          <!-- Guan Yu (Right) -->
-          <g transform="translate(272,108)"><g class="chibi-guan">
-            <ellipse cx="0" cy="42" rx="22" ry="6" fill="#2e6b3d" opacity="0.32"/>
-            <!-- Green Dragon Crescent Blade -->
-            <line x1="27" y1="36" x2="27" y2="-38" stroke="#6c4228" stroke-width="4" stroke-linecap="round"/>
-            <path d="M27,-34 C41,-38 43,-56 26,-62 C29,-52 29,-44 27,-34 Z" fill="#cfe2eb" stroke="#486370" stroke-width="1.5"/>
-            <!-- Body -->
-            <rect x="-17" y="4" width="34" height="34" rx="14" fill="#2f855a" stroke="#1b4d33" stroke-width="2.5"/>
-            <rect x="-17" y="20" width="34" height="7" fill="#e8b84b"/>
-            <ellipse cx="-8" cy="39" rx="7" ry="4.5" fill="#234532"/>
-            <ellipse cx="8" cy="39" rx="7" ry="4.5" fill="#234532"/>
-            <!-- Head -->
-            <circle cx="0" cy="-16" r="24" fill="#f7c099" stroke="#4a2b1a" stroke-width="2.5"/>
-            <!-- Green Guan Yu cap -->
-            <path d="M-23,-21 C-22,-43 22,-43 23,-21 Z" fill="#26734d" stroke="#1b4d33" stroke-width="2"/>
-            <circle cx="0" cy="-35" r="5" fill="#f2c45a"/>
-            <!-- Calm smiling eyes -->
-            <path d="M-13,-14 Q-9,-18 -5,-14" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-            <path d="M5,-14 Q9,-18 13,-14" stroke="#241c29" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-            <ellipse cx="-14" cy="-9" rx="4.5" ry="2.6" fill="#ff8b8b" opacity="0.72"/>
-            <ellipse cx="14" cy="-9" rx="4.5" ry="2.6" fill="#ff8b8b" opacity="0.72"/>
-            <!-- Long cute beard -->
-            <path d="M-8,-4 Q0,18 8,-4 Q5,21 0,22 Q-5,21 -8,-4 Z" fill="#222026"/>
+          <!-- Guan Yu (right): red face, green cap, 青龙偃月刀 in his left fist -->
+          <g transform="translate(286,116)"><g class="chibi-guan">
+            <ellipse cx="0" cy="42" rx="22" ry="5" fill="var(--home-shadow)" opacity="0.28"/>
+            <line x1="40" y1="26" x2="40" y2="-46" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="40" cy="-44" r="3.2" fill="#ffd56a" stroke="#a07820" stroke-width="1"/>
+            <path d="M40,-40 C62,-48 64,-78 36,-88 C44,-70 42,-52 40,-40 Z" fill="#f4f7fb" stroke="#6d7e8c" stroke-width="1.5"/>
+            <path d="M48,-62 C58,-56 56,-46 46,-44" fill="none" stroke="#2faf6a" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="40" cy="-28" r="3" fill="#e0453a"/>
+            <ellipse cx="-8" cy="38" rx="7" ry="4" fill="#1c4630"/>
+            <ellipse cx="8" cy="38" rx="7" ry="4" fill="#1c4630"/>
+            <path d="M-17,4 Q-24,20 -16,38 L16,38 Q24,20 17,4 Q8,-2 0,1 Q-8,-2 -17,4 Z" fill="#3cbe78" stroke="#1b6b40" stroke-width="2"/>
+            <path d="M-7,4 L0,14 L7,4" fill="#ffd56a"/>
+            <path d="M-15,20 H15" stroke="#ffd56a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M-12,12 C-20,18 -26,26 -18,34" fill="none" stroke="#3cbe78" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="-18" cy="34" r="5.2" fill="#f07858" stroke="#8a3028" stroke-width="1.3"/>
+            <path d="M12,10 C24,12 34,16 40,22" fill="none" stroke="#3cbe78" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="40" cy="22" r="5.2" fill="#f07858" stroke="#8a3028" stroke-width="1.3"/>
+            <circle cx="0" cy="-16" r="22" fill="#f07858" stroke="#8a3028" stroke-width="2"/>
+            <path d="M-18,-18 C-12,-40 12,-40 18,-18 Z" fill="#2faf6a" stroke="#1b6b40" stroke-width="1.4"/>
+            <circle cx="0" cy="-34" r="4.2" fill="#ffe07a" stroke="#c4922a" stroke-width="1"/>
+            <path d="M-12,-18 Q-6,-22 -2,-17" stroke="#3a1814" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+            <path d="M2,-17 Q7,-22 12,-18" stroke="#3a1814" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+            <path d="M-5,-8 Q0,-5 5,-8" stroke="#6a2820" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+            <path d="M-3,0 Q-7,6 -2,10 Q0,4 2,10 Q7,6 3,0 Q0,3 -3,0 Z" fill="#1a161c"/>
+            <path d="M-4,8 Q-6,22 0,30 Q6,22 4,8 Q0,12 -4,8 Z" fill="#1a161c"/>
           </g></g>
 
-          <!-- Liu Bei (Center Front) -->
-          <g transform="translate(180,112)"><g class="chibi-liu">
-            <ellipse cx="0" cy="43" rx="25" ry="6.5" fill="#2e6b3d" opacity="0.36"/>
-            <!-- Twin Swords -->
-            <line x1="-22" y1="22" x2="-34" y2="-10" stroke="#dfe9f0" stroke-width="4" stroke-linecap="round"/>
-            <line x1="-24" y1="18" x2="-18" y2="15" stroke="#d99b38" stroke-width="3.5" stroke-linecap="round"/>
-            <line x1="22" y1="22" x2="34" y2="-10" stroke="#dfe9f0" stroke-width="4" stroke-linecap="round"/>
-            <line x1="24" y1="18" x2="18" y2="15" stroke="#d99b38" stroke-width="3.5" stroke-linecap="round"/>
-            <!-- Body -->
-            <rect x="-19" y="3" width="38" height="36" rx="15" fill="#32679e" stroke="#1b3c61" stroke-width="2.5"/>
-            <path d="M-8,3 L0,15 L8,3" fill="#ffe29a"/>
-            <rect x="-19" y="21" width="38" height="7" fill="#f0bf54"/>
-            <ellipse cx="-9" cy="40" rx="7.5" ry="4.5" fill="#22374f"/>
-            <ellipse cx="9" cy="40" rx="7.5" ry="4.5" fill="#22374f"/>
-            <!-- Head -->
-            <circle cx="0" cy="-18" r="26" fill="#fce0c5" stroke="#4a2b1a" stroke-width="2.5"/>
-            <!-- Imperial Crown Hat -->
-            <path d="M-24,-25 C-22,-46 22,-46 24,-25 Z" fill="#2b5585" stroke="#1b3c61" stroke-width="2"/>
-            <rect x="-13" y="-44" width="26" height="8" rx="4" fill="#f2c45a" stroke="#9e6d1c" stroke-width="1.5"/>
-            <!-- Sparkling friendly eyes -->
-            <circle cx="-10" cy="-16" r="3.6" fill="#241c29"/><circle cx="-11" cy="-17.5" r="1.4" fill="#fff"/>
-            <circle cx="10" cy="-16" r="3.6" fill="#241c29"/><circle cx="9" cy="-17.5" r="1.4" fill="#fff"/>
-            <ellipse cx="-16" cy="-10" rx="4.8" ry="2.8" fill="#ff9494" opacity="0.75"/>
-            <ellipse cx="16" cy="-10" rx="4.8" ry="2.8" fill="#ff9494" opacity="0.75"/>
-            <path d="M-5,-9 Q0,-4 5,-9" stroke="#a84b3c" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          <!-- Liu Bei (center): blue crown, twin swords, one in each fist -->
+          <g transform="translate(180,120)"><g class="chibi-liu">
+            <ellipse cx="0" cy="40" rx="24" ry="5.5" fill="var(--home-shadow)" opacity="0.3"/>
+            <ellipse cx="-9" cy="36" rx="7" ry="4" fill="#1c3a5c"/>
+            <ellipse cx="9" cy="36" rx="7" ry="4" fill="#1c3a5c"/>
+            <path d="M-18,2 Q-26,18 -16,36 L16,36 Q26,18 18,2 Q8,-4 0,0 Q-8,-4 -18,2 Z" fill="#4c92e4" stroke="#1d4e86" stroke-width="2"/>
+            <path d="M-7,2 L0,14 L7,2" fill="#ffe7a0"/>
+            <path d="M-16,18 H16" stroke="#ffd56a" stroke-width="5" stroke-linecap="round"/>
+            <path d="M-14,8 C-24,12 -32,16 -38,22" fill="none" stroke="#4c92e4" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="-38" cy="22" r="5.4" fill="#ffe0c4" stroke="#8a5a3c" stroke-width="1.3"/>
+            <path d="M14,8 C24,12 32,16 38,22" fill="none" stroke="#4c92e4" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="38" cy="22" r="5.4" fill="#ffe0c4" stroke="#8a5a3c" stroke-width="1.3"/>
+            <polygon points="-38,22 -52,2 -46,0 -36,16" fill="#f4f7fb" stroke="#8aa0b0" stroke-width="1"/>
+            <rect x="-42" y="16" width="8" height="3" rx="1" fill="#ffd56a" transform="rotate(-32 -38 18)"/>
+            <polygon points="38,22 52,2 46,0 36,16" fill="#f4f7fb" stroke="#8aa0b0" stroke-width="1"/>
+            <rect x="34" y="16" width="8" height="3" rx="1" fill="#ffd56a" transform="rotate(32 38 18)"/>
+            <circle cx="0" cy="-18" r="24" fill="#ffe0c4" stroke="#8a5a3c" stroke-width="2"/>
+            <ellipse cx="-22" cy="-16" rx="5" ry="7" fill="#ffe0c4" stroke="#8a5a3c" stroke-width="1.4"/>
+            <ellipse cx="22" cy="-16" rx="5" ry="7" fill="#ffe0c4" stroke="#8a5a3c" stroke-width="1.4"/>
+            <path d="M-18,-22 C-14,-46 14,-46 18,-22 Z" fill="#24406b"/>
+            <rect x="-16" y="-44" width="32" height="6" rx="2" fill="#1b3054"/>
+            <rect x="-12" y="-42.5" width="24" height="3" rx="1.2" fill="#ffd56a"/>
+            <line x1="-12" y1="-38" x2="-12" y2="-28" stroke="#e8c56a" stroke-width="1.6"/>
+            <line x1="12" y1="-38" x2="12" y2="-28" stroke="#e8c56a" stroke-width="1.6"/>
+            <circle cx="-12" cy="-27" r="2.2" fill="#ff5a5a"/>
+            <circle cx="12" cy="-27" r="2.2" fill="#ff5a5a"/>
+            <ellipse cx="-8" cy="-14" rx="5" ry="5.6" fill="#fff"/>
+            <ellipse cx="8" cy="-14" rx="5" ry="5.6" fill="#fff"/>
+            <ellipse cx="-7.2" cy="-14.2" rx="2.8" ry="3.4" fill="#241c29"/>
+            <ellipse cx="8.8" cy="-14.2" rx="2.8" ry="3.4" fill="#241c29"/>
+            <circle cx="-8.6" cy="-15.8" r="1.4" fill="#fff"/>
+            <circle cx="7.4" cy="-15.8" r="1.4" fill="#fff"/>
+            <ellipse cx="-15" cy="-8" rx="4" ry="2.2" fill="#ff9aa4" opacity="0.85"/>
+            <ellipse cx="15" cy="-8" rx="4" ry="2.2" fill="#ff9aa4" opacity="0.85"/>
+            <ellipse cx="0" cy="-6" rx="2.2" ry="1.5" fill="#e7a090"/>
+            <path d="M-5,-1 Q0,4 5,-1" stroke="#d2655c" stroke-width="2" fill="none" stroke-linecap="round"/>
           </g></g>
         </svg>
         <div class="chibi-bubble" id="homeSpeech">“主公！桃园三兄弟已整装待发，快来布防~”</div>
@@ -150,14 +207,14 @@
 
       <div class="home-cta-stack">
         <button id="enterBattleBtn" type="button" class="q-play-btn">⚔️ 开始守城！</button>
-        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（四章十二关）</button>
+        <button id="openRouteBtn" type="button" class="q-route-btn">🗺️ 征战路线图（六章十八关）</button>
       </div>
     </div>
 
     <div class="home-route-card">
       <div class="home-section-head">
         <strong>🗺️ 闯关路线</strong>
-        <button id="homeRouteMore" type="button" class="link-btn">全部 12 关 ›</button>
+        <button id="homeRouteMore" type="button" class="link-btn">全部 18 关 ›</button>
       </div>
       <div class="home-route-preview" id="homeRoutePreview"></div>
     </div>
@@ -166,6 +223,7 @@
       <button id="homeDailyBtn" type="button" class="home-mode-card q-mode-coral">
         <span class="hm-icon">📅</span>
         <strong>每日挑战</strong>
+        <span class="hm-sub" id="homeDailyPay">通关领 180 铜钱</span>
       </button>
       <button id="homeRetreatBtn" type="button" class="home-mode-card q-mode-mint">
         <span class="hm-icon">⛺</span>
@@ -189,15 +247,90 @@
       <div class="brand-title">
         <span class="brand-crest" aria-hidden="true">⚔️</span>
         <h1>萌将守三国</h1>
-        <span class="version-badge">V8.0 · 汉中争夺</span>
+        <span class="version-badge">V9.0 · Q版重制</span>
       </div>
-      <small>三维沙盘策略塔防 · 四章十二关征战</small>
+      <small>三维沙盘策略塔防 · 六章十八关征战</small>
     </div>
     <div class="header-actions">
-      <button id="homeBtn" type="button">🏠 首页</button>
-      <button id="reset" type="button">↺ 重开本关</button>
+      <button id="muteBtn" type="button" aria-pressed="false" aria-label="关闭声音">声</button>
+      <button id="homeBtn" type="button" aria-label="首页">首页</button>
+      <button id="reset" type="button" aria-label="重开本关">重开</button>
     </div>
   </header>
+
+  <main id="layout">
+    <div class="frame">
+      <div id="scene">
+        <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
+        <div id="overlay">
+          <span class="pill pill-hp" id="hp">❤️ 20</span>
+          <span class="pill pill-gold" id="gold">军饷 400</span>
+          <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
+        </div>
+        <div id="pads" aria-label="建造地基"></div>
+        <span class="unit-label" id="unit-liu">刘备</span>
+        <span class="unit-label" id="unit-guan">关羽</span>
+        <span class="unit-label" id="unit-zhang">张飞</span>
+        <div id="load" role="status">
+          <div class="loader-ring" aria-hidden="true"></div>
+          <span>正在载入城寨、军械与角色动作…</span>
+          <button id="retry" type="button" hidden>重新载入</button>
+        </div>
+      </div>
+      <div id="combatBar">
+        <div id="message" role="status">选军械，再点地基布防</div>
+        <div class="fab-stack">
+          <button id="order" type="button" class="skill-fab order-fab" aria-label="刘备集火令"><span class="fab-icon" aria-hidden="true">🚩</span><span class="fab-label">集火</span></button>
+          <button id="skill" type="button" class="skill-fab" aria-label="关羽技能 青龙斩"><span class="fab-ring" aria-hidden="true"></span><span class="fab-icon" aria-hidden="true">🐉</span><span class="fab-label">青龙斩</span></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="sidebar" inert>
+      <section class="panel">
+        <h3>🏯 布置军械</h3>
+        <div class="towers">
+          <button data-type="arrow" type="button" class="selected" aria-pressed="true">
+            <span class="tower-icon" aria-hidden="true">🏹</span>
+            <span class="tower-name">弓弩箭楼</span>
+            <span class="tower-meta"><b>80</b> 速射</span>
+          </button>
+          <button data-type="fire" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">🪨</span>
+            <span class="tower-name">霹雳投石车</span>
+            <span class="tower-meta"><b>110</b> 溅射</span>
+          </button>
+          <button data-type="ice" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">🥁</span>
+            <span class="tower-name">战鼓营寨</span>
+            <span class="tower-meta"><b>110</b> 减速</span>
+          </button>
+          <button data-type="lightning" type="button" aria-pressed="false">
+            <span class="tower-icon" aria-hidden="true">⚡</span>
+            <span class="tower-name">诸葛连弩台</span>
+            <span class="tower-meta"><b>140</b> 高伤</span>
+          </button>
+        </div>
+        <p class="muted compact">选军械后点地图「＋」建造；点已建军械可升级与切换瞄准；横向拖动转视角，双指缩放。</p>
+      </section>
+
+      <section class="panel">
+        <h3>🛡️ 桃园义军</h3>
+        <div id="stats"></div>
+        <div id="actions">
+          <button id="start" type="button">迎战第1波</button>
+          <button id="upgrade" type="button">升级军械</button>
+          <button id="speed" type="button">速度 ×1</button>
+          <button id="pause" type="button">暂停</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>📜 战役故事</h3>
+        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。六章十八关，从黄巾打到五丈原，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
+      </section>
+    </div>
+  </main>
 
   <section id="story" aria-label="战局简报与玩法入口">
     <div class="story-copy">
@@ -229,73 +362,8 @@
     </div>
   </section>
 
-  <main id="layout">
-    <div class="frame">
-      <div id="scene">
-        <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
-        <div id="overlay">
-          <span class="pill pill-hp" id="hp">❤️ 20</span>
-          <span class="pill pill-gold" id="gold">军饷 400</span>
-          <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
-        </div>
-        <div id="pads" aria-label="建造地基"></div>
-        <span class="unit-label" id="unit-liu">刘备</span>
-        <span class="unit-label" id="unit-guan">关羽</span>
-        <span class="unit-label" id="unit-zhang">张飞</span>
-        <div id="message" role="status">选军械，再点地基布防</div>
-        <div id="load" role="status">
-          <div class="loader-ring" aria-hidden="true"></div>
-          <span>正在载入城寨、军械与角色动作…</span>
-          <button id="retry" type="button" hidden>重新载入</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="sidebar" inert>
-      <section class="panel">
-        <h3>🏯 布置军械</h3>
-        <div class="towers">
-          <button data-type="arrow" type="button" class="selected" aria-pressed="true">
-            <span class="tower-name">🏹 弓弩箭楼</span>
-            <span class="tower-meta">速射 80军饷</span>
-          </button>
-          <button data-type="fire" type="button" aria-pressed="false">
-            <span class="tower-name">🪨 霹雳投石车</span>
-            <span class="tower-meta">溅射 110军饷</span>
-          </button>
-          <button data-type="ice" type="button" aria-pressed="false">
-            <span class="tower-name">🥁 战鼓营寨</span>
-            <span class="tower-meta">减速 110军饷</span>
-          </button>
-          <button data-type="lightning" type="button" aria-pressed="false">
-            <span class="tower-name">⚡ 诸葛连弩台</span>
-            <span class="tower-meta">高伤 140军饷</span>
-          </button>
-        </div>
-        <p class="muted compact">选军械后点地图「＋」建造；点已建军械可升级与切换瞄准；横向拖动空地可转动视角。</p>
-      </section>
-
-      <section class="panel">
-        <h3>🛡️ 桃园义军</h3>
-        <div id="stats"></div>
-        <div id="actions">
-          <button id="start" type="button">迎战第1波</button>
-          <button id="upgrade" type="button">升级军械</button>
-          <button id="speed" type="button">速度 ×1</button>
-          <button id="pause" type="button">暂停</button>
-          <button id="skill" type="button">青龙斩</button>
-        </div>
-      </section>
-
-      <section class="panel">
-        <h3>📜 战役故事</h3>
-        <p class="muted story-lore">公元184年，黄巾起义席卷州郡。刘备、关羽与张飞在涿郡集结义军。四章十二关，坚守迎敌，末波迎战强敌首领。剧情与造型为游戏化演绎。</p>
-      </section>
-    </div>
-  </main>
-
   <footer>
-    <span>萌将守三国 V8.0 · 渲染：<strong id="render-mode">3D</strong></span>
+    <span>萌将守三国 V9.0 · 渲染：<strong id="render-mode">3D</strong></span>
     <a href="./credits.html">素材授权与署名</a>
   </footer>
 </div>
@@ -335,6 +403,7 @@
     <p>今日词条：<strong id="dailyRuleName"></strong></p>
     <p id="dailyRuleDescription" class="muted"></p>
     <p id="dailyBest" class="growth-banner">今日最佳：尚未通关</p>
+    <p id="dailyPayout" class="growth-banner">通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。</p>
   </div>
   <label class="dailyNameLabel">排行榜昵称
     <input id="dailyName" maxlength="12" value="" placeholder="默认使用随机义军名" autocomplete="nickname">
@@ -359,6 +428,6 @@
   <form method="dialog" class="dialog-footer"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="./game.js?v=8.3"></script>
+<script type="module" src="./game.js?v=27"></script>
 </body>
 </html>
