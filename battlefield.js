@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createChibi, poseChibi, setFlash, chibiKinds } from './chibi.js?v=9.3';
+import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.8';
 import { Effects, ScreenFx } from './effects.js?v=9.8';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
@@ -256,6 +256,14 @@ export class Battlefield {
       return [key,asset];
     }));
     this.models = Object.fromEntries(entries);
+    const texLoader = new T.TextureLoader();
+    const maps = {};
+    await Promise.all(['liu','guan','zhang'].flatMap(kind => ['front','side','back'].map(async view => {
+      const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png`);
+      tex.colorSpace = T.SRGBColorSpace;
+      (maps[kind] ||= {})[view] = tex;
+    })));
+    setHeroSprites(maps);
     this.buildMap();
     this.buildOverlays();
     this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind,[x,z]])=>[kind,this.addFigure(kind,x,z,.07)]));
@@ -945,6 +953,7 @@ export class Battlefield {
         this.setAction(hero,'roar',game.time);
       } else if (game.time>=hero.actionUntil) this.setAction(hero,'idle',game.time);
       poseChibi(hero.chibi,hero.state,this.clock-hero.stateAt,this.clock);
+      faceHeroSprite(hero.chibi, camera, hero.placement);
       pushShadow(hero.placement.position.x,hero.placement.position.z,shadowSize[hero.kind]*2);
     }
     this.auras.forEach((ring,i)=>{

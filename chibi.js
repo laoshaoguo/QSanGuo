@@ -36,9 +36,9 @@ function crescent(inner, outer, arc, depth=.016) {
 
 const SKIN = 0xffe0c4;
 const palettes = {
-  liu:   {skin:SKIN, hair:0x241e28, robe:0x4c92e4, robe2:0x2f66b4, trim:0xffd56a, pants:0x2d5284, shoe:0x243044},
-  guan:  {skin:0xf07858, hair:0x1a161c, robe:0x3cbe78, robe2:0x1f8a52, trim:0xffd56a, pants:0x1d6844, shoe:0x243028},
-  zhang: {skin:0xf6c7a4, hair:0x1a1520, robe:0x7a58a4, robe2:0x4a346c, trim:0xf25a48, pants:0x3a314c, shoe:0x2a2434},
+  liu:   {skin:0xffe0c4, hair:0x2a221c, robe:0xf2c14a, robe2:0xc89220, trim:0xfff0b0, pants:0xc4922a, shoe:0x8a5a28},
+  guan:  {skin:0xe23c34, hair:0x1a1614, robe:0x218a48, robe2:0x145c32, trim:0xf0c14a, pants:0x1a5c38, shoe:0xc9a24a},
+  zhang: {skin:0xf0c4a4, hair:0x1a1418, robe:0x3a3028, robe2:0x241c18, trim:0xe8b040, pants:0x2a2420, shoe:0x1a1614},
   normal:{skin:SKIN, hair:0x5a3828, robe:0xd7a15a, robe2:0xb07c38, trim:0xffe14a, pants:0x7a5a38, shoe:0x4a321f},
   fast:  {skin:SKIN, hair:0x4a3024, robe:0xe87440, robe2:0xc45428, trim:0xffe14a, pants:0x8a5430, shoe:0x4a321f},
   armor: {skin:SKIN, hair:0x3a2c28, robe:0xb7c4d4, robe2:0x7d8b9c, trim:0xffd56a, pants:0x5a6270, shoe:0x343840},
@@ -46,117 +46,131 @@ const palettes = {
 };
 const STEEL = 0xdfe8ee, WOOD = 0x8a5a34, GOLD = 0xffcc4d, INK = 0x1c1620, WHITE = 0xffffff, BLUSH = 0xff8f98;
 
-function face(p, {eyes='round', brows=null, mouth='smile', ears=1}={}) {
+function face(p, {eyes='round', brows=null, mouth='smile', ears=1, beard=null, y=.3, z=.3}={}) {
   const out = [];
-  const y = .25, z = .232;
+  const red = p === palettes.guan;
   for (const s of [-1,1]) {
-    out.push(bake(sphere(.05*ears,8,6), p.skin, [s*.23,.2,.02], [0,0,s*.25], [.62,1,.5]));
-    if (eyes === 'slit') {
-      out.push(bake(torus(.042,.011,4,10,Math.PI*.85), INK, [s*.09,y+.01,z], [0,0,s*-.2]));
-      out.push(bake(sphere(.012,5,4), WHITE, [s*.07,y+.02,z+.02]));
-    } else if (eyes === 'happy') {
-      out.push(bake(torus(.036,.011,4,10,Math.PI), INK, [s*.09,y,z]));
+    out.push(bake(sphere(.05*ears,8,6), p.skin, [s*.26,.24,.02], [0,0,s*.15], [.7,1.05,.55]));
+    if (eyes === 'closed') {
+      out.push(bake(torus(.046,.011,4,10,Math.PI*.95), INK, [s*.1,y+.01,z+.01]));
     } else {
-      const big = eyes === 'big' ? 1.4 : 1.18;
-      out.push(bake(sphere(.058*big,10,8), WHITE, [s*.09,y,z-.01], [0,s*.45,0], [.9,1.08,.42]));
-      out.push(bake(sphere(.036*big,8,6), INK, [s*.096,y-.006,z+.006], [0,s*.45,0], [.72,1.05,.38]));
-      out.push(bake(sphere(.014*big,6,4), WHITE, [s*.08,y+.018,z+.02]));
+      const big = eyes === 'wide' ? 1.2 : eyes === 'big' ? 1.12 : 1;
+      out.push(bake(sphere(.05*big,10,8), WHITE, [s*.1,y,z], [0,s*.3,0], [.95,1.08,.48]));
+      out.push(bake(sphere(.028*big,8,6), INK, [s*.108,y-.004,z+.012], [0,s*.3,0], [.72,1,.42]));
+      out.push(bake(sphere(.011,5,4), WHITE, [s*.09,y+.014,z+.02]));
     }
-    out.push(bake(sphere(.042,8,6), BLUSH, [s*.155,y-.07,z-.04], [0,s*.55,0], [1.15,.5,.28]));
-    if (brows) out.push(bake(box(.078,.014,.014), INK, [s*.09,y+.062,z+.01], [0,0,s*(brows==='angry'?-.48:.26)]));
+    if (!red) out.push(bake(sphere(.038,8,6), 0xffa8b0, [s*.16,y-.06,z-.02], [0,s*.45,0], [1.1,.5,.28]));
+    if (brows === 'angry') out.push(bake(box(.078,.013,.012), red ? 0x4a1814 : INK, [s*.1,y+.062,z+.02], [0,0,s*-.62]));
+    else if (brows) out.push(bake(box(.064,.011,.01), INK, [s*.1,y+.058,z+.02], [0,0,s*.2]));
   }
-  out.push(bake(sphere(.016,6,5), 0xee9d90, [0,y-.04,z+.02], [0,0,0], [.7,.55,.45]));
-  if (mouth === 'smile') out.push(bake(torus(.028,.007,4,10,Math.PI*.8), 0xd2655c, [0,y-.095,z+.012], [0,0,Math.PI]));
-  else if (mouth === 'shout') out.push(bake(sphere(.022,8,6), 0xd2655c, [0,y-.09,z+.012], [0,0,0], [1.15,.75,.4]));
-  else out.push(bake(box(.04,.01,.012), 0xd2655c, [0,y-.09,z+.014]));
+  out.push(bake(sphere(.014,6,5), red ? 0xc42828 : 0xf0a090, [0,y-.04,z+.03], [0,0,0], [.6,.45,.35]));
+  if (mouth === 'grin') {
+    out.push(bake(sphere(.038,8,6), 0xc45048, [0,y-.09,z+.015], [0,0,0], [1.35,.65,.32]));
+    out.push(bake(box(.048,.01,.01), WHITE, [0,y-.078,z+.032]));
+  } else if (mouth === 'shout') {
+    out.push(bake(sphere(.042,8,6), 0x6a2030, [0,y-.09,z+.016], [0,0,0], [1.1,.85,.38]));
+    out.push(bake(box(.046,.01,.01), WHITE, [0,y-.07,z+.034]));
+    out.push(bake(box(.036,.008,.008), WHITE, [0,y-.105,z+.03]));
+  } else if (mouth === 'smile') {
+    out.push(bake(torus(.03,.007,4,10,Math.PI*.75), 0xd2655c, [0,y-.09,z+.016], [0,0,Math.PI]));
+  } else {
+    out.push(bake(box(.036,.009,.01), red ? 0x8a2820 : 0xd2655c, [0,y-.08,z+.02]));
+  }
+  if (beard === 'long') {
+    out.push(bake(box(.11,.02,.02), INK, [0,y-.07,z+.02]));
+    out.push(bake(cone(.05,.42,8), INK, [0,y-.26,z+.01], [Math.PI,0,0]));
+  } else if (beard === 'bush') {
+    out.push(bake(box(.14,.03,.03), INK, [0,y-.09,z+.025]));
+    out.push(bake(sphere(.07,8,6), INK, [0,y-.15,z+.02], [0,0,0], [1.25,.7,.6]));
+  }
   return out;
 }
 
-function hairCap(p, tilt=-.6, r=.262, theta=1.35) {
-  return bake(sphere(r,14,8,0,Math.PI*2,0,theta), p.hair, [0,.22,0], [tilt,0,0]);
+function hairCap(p, tilt=-.55, r=.34, theta=1.2) {
+  return bake(sphere(r,14,8,0,Math.PI*2,0,theta), p.hair, [0,.32,0], [tilt,0,0]);
 }
 
 const headgear = {
   liu: p => [
-    hairCap(p,-.7,.25,1.2),
-    bake(cyl(.16,.18,.06,14), 0x2a4e86, [0,.4,-.02]),
-    bake(box(.34,.03,.16), 0x1c3a68, [0,.44,-.02]),
-    bake(box(.22,.018,.1), GOLD, [0,.45,.02]),
-    ...[-1,1].map(s=>bake(cyl(.01,.01,.1,5), GOLD, [s*.12,.36,.1])),
-    ...[-1,1].map(s=>bake(sphere(.02,6,5), 0xff5a5a, [s*.12,.3,.1])),
+    bake(sphere(.08,8,6), p.hair, [0,.22,-.2]),
+    bake(box(.28,.04,.14), 0xc99218, [0,.42,-.02]),
+    bake(box(.2,.08,.09), 0xffe08a, [0,.48,0]),
+    bake(box(.06,.08,.04), 0xfff0b0, [0,.56,.02]),
+    bake(sphere(.02,6,5), 0x2f9a62, [0,.52,.05]),
+    ...[-1,0,1].map(i=>bake(cyl(.006,.006,.1,4), 0xf0c14a, [i*.07,.34,.08])),
+    ...[-1,0,1].map(i=>bake(sphere(.012,5,4), i===0?0x2f9a62:0xe24b3b, [i*.07,.28,.08])),
   ],
   guan: p => [
-    bake(sphere(.26,14,8,0,Math.PI*2,0,1.25), 0x2faf6a, [0,.24,-.02], [-.35,0,0]),
-    bake(sphere(.045,8,6), 0xffe07a, [0,.4,.12]),
-    bake(cone(.045,.16,6), INK, [0,.08,.22], [1.15,0,0]),
-    bake(cone(.05,.26,6), INK, [0,-.02,.16], [2.5,0,0]),
-    ...[-1,1].map(s=>bake(cone(.028,.2,5), INK, [s*.045,.02,.18], [2.3,0,s*.35])),
+    bake(box(.18,.07,.14), 0x0f5a30, [0,.4,-.04]),
+    bake(box(.1,.045,.02), GOLD, [0,.34,.18]),
+    bake(sphere(.024,6,5), 0xffe08a, [0,.4,.16]),
+    bake(box(.18,.42,.03), 0x146b38, [0,-.02,-.28]),
+    bake(box(.12,.22,.02), 0x0f5a30, [0,-.1,-.3]),
   ],
   zhang: p => [
-    hairCap(p,-.4,.26,1.35),
-    bake(sphere(.075,8,6), p.hair, [0,.46,-.02]),
-    bake(torus(.07,.016,4,10), p.trim, [0,.4,-.02], [Math.PI/2,0,0]),
-    bake(sphere(.1,10,8), p.hair, [0,.06,.18], [0,0,0], [1.15,.7,.55]),
-    ...[-1,0,1].map(i=>bake(cone(.028,.08,5), p.hair, [i*.045,.02,.22], [2.5,0,i*.2])),
+    ...Array.from({length:9},(_,i)=>{
+      const a = i/9*Math.PI*2;
+      return bake(cone(.042,.26,5), p.hair, [Math.sin(a)*.18,.46,Math.cos(a)*.12], [Math.cos(a)*.5,0,-Math.sin(a)*.7]);
+    }),
+    bake(cone(.048,.22,5), p.hair, [0,.6,0]),
   ],
   normal: p => [
-    hairCap(p,-.55,.24,1.15),
-    bake(torus(.27,.05,6,16), p.trim, [0,.28,0], [Math.PI/2+.15,0,0]),
-    bake(box(.08,.16,.02), p.trim, [0,.16,-.28]),
-    bake(sphere(.04,6,5), p.trim, [0,.08,-.3]),
+    hairCap(p,-.5,.3,1.05),
+    bake(torus(.36,.06,6,16), p.trim, [0,.36,0], [Math.PI/2+.12,0,0]),
+    bake(sphere(.05,6,5), p.trim, [0,.16,-.36]),
   ],
   fast: p => [
-    hairCap(p,-.55,.24,1.15),
-    bake(cone(.32,.14,12), 0xf0d090, [0,.44,0]),
-    bake(torus(.26,.014,4,14), 0xc4a060, [0,.38,0], [Math.PI/2,0,0]),
-    bake(torus(.25,.028,5,14), p.trim, [0,.28,0], [Math.PI/2+.15,0,0]),
+    hairCap(p,-.5,.3,1.05),
+    bake(cone(.38,.16,12), 0xf6d7a0, [0,.56,0]),
+    bake(torus(.32,.016,4,14), 0xd4b070, [0,.5,0], [Math.PI/2,0,0]),
+    bake(torus(.34,.03,5,14), p.trim, [0,.36,0], [Math.PI/2+.12,0,0]),
   ],
   armor: p => [
-    bake(sphere(.27,14,8,0,Math.PI*2,0,1.15), 0x9aa8b8, [0,.24,0], [-.2,0,0]),
-    bake(torus(.26,.028,5,16), p.trim, [0,.3,0], [Math.PI/2+.15,0,0]),
-    bake(cone(.04,.18,6), 0xe24b3b, [0,.52,0]),
-    bake(sphere(.045,8,6), 0xe24b3b, [0,.6,-.02]),
-    ...[-1,1].map(s=>bake(box(.04,.1,.08), 0x7e8b9a, [s*.22,.16,.04])),
+    bake(sphere(.36,14,8,0,Math.PI*2,0,1.05), 0xb7c6d4, [0,.34,0], [-.15,0,0]),
+    bake(torus(.34,.03,5,16), p.trim, [0,.4,0], [Math.PI/2+.1,0,0]),
+    bake(sphere(.06,8,6), 0xff6a62, [0,.68,0]),
   ],
   boss: p => [
-    hairCap(p,-.5,.25,1.2),
-    bake(cyl(.1,.14,.22,10), 0xffe14a, [0,.48,-.02]),
-    bake(box(.28,.04,.14), 0xffe14a, [0,.58,-.02]),
-    bake(sphere(.035,8,6), 0xe24b3b, [0,.46,.12]),
-    bake(cone(.07,.24,6), p.hair, [0,.02,.2], [2.6,0,0]),
+    hairCap(p,-.45,.32,1.1),
+    bake(cyl(.12,.16,.2,10), 0xffe14a, [0,.62,-.02]),
+    bake(box(.32,.045,.16), 0xffe14a, [0,.72,-.02]),
+    bake(sphere(.04,8,6), 0xff6a62, [0,.58,.14]),
   ]
 };
 
 const faces = {
-  liu:{eyes:'big', mouth:'smile', ears:1.45}, guan:{eyes:'slit', brows:'calm', mouth:'smile'}, zhang:{eyes:'big', brows:'angry', mouth:'shout'},
+  liu:{eyes:'closed', mouth:'grin', ears:1, y:.18, z:.22},
+  guan:{eyes:'round', brows:'angry', mouth:'flat', beard:'long', ears:.5, y:.16, z:.22},
+  zhang:{eyes:'wide', brows:'angry', mouth:'shout', beard:'bush', ears:.65, y:.16, z:.22},
   normal:{eyes:'round', brows:'angry', mouth:'flat'}, fast:{eyes:'round', brows:'angry', mouth:'smile'},
-  armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'slit', brows:'angry', mouth:'flat'}
+  armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'round', brows:'angry', mouth:'flat'}
 };
 
 // Weapons are gripped at the origin. Polearms and the axe run along +Y so a rest
 // pose can stand them upright in the fist; swords and the sabre point along +Z.
 const weapons = {
   twinSword: () => [
-    bake(cyl(.016,.018,.08,6), 0x6b3a22, [0,.04,0]),
-    bake(box(.1,.018,.026), GOLD, [0,.09,0]),
-    bake(box(.022,.2,.014), STEEL, [0,.2,0]),
-    bake(cone(.016,.07,5), STEEL, [0,.32,0]),
-    bake(sphere(.014,6,4), 0xe24b3b, [0,.01,0]),
+    bake(cyl(.018,.02,.1,6), 0x6b3a22, [0,.05,0]),
+    bake(box(.12,.02,.03), GOLD, [0,.11,0]),
+    bake(box(.026,.26,.016), STEEL, [0,.26,0]),
+    bake(cone(.018,.08,5), STEEL, [0,.42,0]),
+    bake(sphere(.016,6,4), 0xe24b3b, [0,.01,0]),
   ],
   guanBlade: () => [
-    bake(cyl(.018,.02,.7,6), 0x6a3a22, [0,.22,0]),
-    bake(torus(.04,.012,4,10), GOLD, [0,.54,0], [Math.PI/2,0,0]),
-    bake(crescent(.1,.18,2.2,.02), STEEL, [.1,.56,0], [0,Math.PI,0]),
-    bake(crescent(.07,.11,1.5,.012), 0x3cbe78, [.1,.56,.012], [0,Math.PI,0]),
-    bake(sphere(.026,6,5), 0xe0453a, [0,.36,.04]),
-    bake(cone(.016,.05,5), GOLD, [0,-.16,0], [Math.PI,0,0]),
+    bake(cyl(.02,.022,1.15,6), 0x6a3a22, [0,.42,0]),
+    bake(torus(.05,.014,4,10), GOLD, [0,.95,0], [Math.PI/2,0,0]),
+    bake(crescent(.12,.24,2.2,.024), 0x1f9a52, [.2,.98,0], [0,Math.PI,0]),
+    bake(crescent(.08,.14,1.5,.01), GOLD, [.2,.98,.014], [0,Math.PI,0]),
+    bake(sphere(.03,6,5), GOLD, [0,.78,.03]),
+    bake(cone(.018,.06,5), GOLD, [0,-.18,0], [Math.PI,0,0]),
   ],
   snakeSpear: () => [
-    bake(cyl(.014,.016,.62,6), 0x6a4228, [0,.18,0]),
-    bake(torus(.022,.008,4,8), GOLD, [0,.46,0], [Math.PI/2,0,0]),
-    ...[0,1,2,3].map(i=>bake(cyl(.01,.016,.08,5), STEEL, [Math.sin(i*1.15)*.028,.5+i*.06,0], [0,0,Math.sin(i*1.2)*.4])),
-    bake(cone(.022,.1,5), STEEL, [0,.76,0]),
-    bake(sphere(.02,6,5), 0xe24b3b, [0,.42,.03]),
+    bake(cyl(.018,.02,1.05,6), 0x5a3824, [0,.36,0]),
+    bake(torus(.036,.012,4,8), GOLD, [0,.84,0], [Math.PI/2,0,0]),
+    bake(cone(.034,.32,5), STEEL, [0,1.08,0]),
+    bake(cone(.024,.22,5), STEEL, [.12,.96,0], [0,0,-.75]),
+    bake(cone(.024,.22,5), STEEL, [-.12,.96,0], [0,0,.75]),
+    bake(sphere(.026,6,5), 0xe24b3b, [0,.8,.02]),
   ],
   spear: () => [
     bake(cyl(.012,.014,.56,6), WOOD, [0,.16,0]),
@@ -198,36 +212,59 @@ const loadout = {
 };
 
 function torso(p, kit) {
+  if (p === palettes.liu) return merge([
+    bake(cyl(.1,.16,.2,12), 0xf2c14a, [0,.08,0]),
+    bake(cyl(.14,.18,.08,12), 0xc08018, [0,-.02,0]),
+    bake(torus(.155,.02,5,16), 0x1f7a42, [0,.05,0], [Math.PI/2,0,0]),
+    bake(box(.05,.09,.014), 0xfff6d8, [0,.16,.11]),
+    ...[-1,1].map(s=>bake(torus(.04,.012,4,10,Math.PI*1.4), 0xa87418, [s*.06,.04,.12], [0,s*.4,s*.8])),
+    bake(box(.16,.02,.012), 0xfff0b0, [0,.02,.13]),
+  ]);
+  if (p === palettes.guan) return merge([
+    bake(cyl(.12,.15,.2,12), 0x1c8a46, [0,.08,0]),
+    bake(cyl(.14,.17,.08,12), 0x0f5a30, [0,-.02,0]),
+    bake(box(.14,.11,.02), 0xe8c56a, [0,.14,.1]),
+    bake(box(.08,.06,.016), 0x146b38, [0,.14,.115]),
+    bake(torus(.14,.016,4,12), 0xf0c14a, [0,.04,0], [Math.PI/2,0,0]),
+    ...[-1,1].map(s=>bake(sphere(.055,8,6), 0xe8c56a, [s*.14,.16,.02])),
+    bake(sphere(.03,6,5), 0xffe08a, [0,.04,.12]),
+  ]);
+  if (p === palettes.zhang) return merge([
+    bake(box(.18,.15,.1), 0x3a3028, [0,.1,0]),
+    bake(box(.16,.08,.08), 0x1c1612, [0,0,0]),
+    bake(torus(.11,.016,4,10), 0xe8b040, [0,.04,0], [Math.PI/2,0,0]),
+    bake(sphere(.04,8,6), 0xc9a24a, [0,.04,.08]),
+    bake(box(.06,.04,.016), 0xe24b3b, [0,.18,.06]),
+    bake(box(.24,.32,.025), 0xc43830, [0,.02,-.12]),
+    bake(box(.16,.2,.018), 0xe24b3b, [.04,-.02,-.135]),
+  ]);
   const out = [
-    bake(cyl(.1,.13,.2,12), p.robe, [0,.18,0]),
-    bake(cyl(.14,.2,.16,12), p.robe2, [0,.04,0]),
-    bake(torus(.145,.016,4,14), p.trim, [0,.12,0], [Math.PI/2,0,0]),
-    bake(torus(.095,.018,4,12), p.robe, [0,.28,0], [Math.PI/2,0,0]),
-    bake(box(.04,.1,.012), p.trim, [0,.18,.125]),
-    bake(sphere(.028,6,5), p.trim, [0,.1,.145]),
+    bake(cyl(.08,.1,.12,12), p.robe, [0,.12,0]),
+    bake(cyl(.1,.15,.1,12), p.robe2, [0,.02,0]),
+    bake(torus(.11,.014,4,14), p.trim, [0,.08,0], [Math.PI/2,0,0]),
+    bake(sphere(.032,6,5), p.trim, [0,.06,.12]),
   ];
-  if (kit.armor) out.push(bake(cyl(.115,.13,.1,8), 0xd5dee8, [0,.2,.02]));
-  if (p === palettes.liu) out.push(bake(box(.04,.045,.012), 0xfff0b8, [0,.16,.13]));
+  if (kit.armor) out.push(bake(cyl(.09,.1,.07,8), 0xd5dee8, [0,.13,.02]));
   return merge(out);
 }
 
 // Pivot is the shoulder. The sleeve runs down to one skin hand; weapons are separate.
-function arm(p, metal) {
-  const cloth = metal ? 0xc5d0dc : p.robe;
-  const cap = metal ? 0x8e9bab : p.robe2;
+function arm(p, style) {
+  const cloth = style==='gold' ? 0xf2c14a : style==='plate' ? 0x218a48 : style==='dark' ? 0x3a3028 : style==='metal' ? 0xc5d0dc : p.robe;
+  const cap = style==='gold' ? 0xffe08a : style==='plate' ? 0xe8c56a : style==='dark' ? 0xc9a24a : style==='metal' ? 0x8e9bab : p.robe2;
+  const cuff = style==='gold' ? 0xfff0b0 : style==='dark' ? 0xe8b040 : p.trim;
   return merge([
-    bake(sphere(.1,10,8), cap, [0,.01,0]),
-    bake(cyl(.074,.052,.2,8), cloth, [0,-.11,0]),
-    bake(torus(.055,.012,4,8), p.trim, [0,-.22,0], [Math.PI/2,0,0]),
-    bake(sphere(.064,8,6), p.skin, [0,-.34,.02]),
+    bake(sphere(.08,10,8), cap, [0,0,0]),
+    bake(cyl(.052,.044,.14,8), cloth, [0,-.08,0]),
+    bake(torus(.048,.01,4,8), cuff, [0,-.15,0], [Math.PI/2,0,0]),
+    bake(sphere(.058,8,6), p.skin, [0,-.19,.02]),
   ]);
 }
 
 function leg(p) {
   return merge([
-    bake(cyl(.05,.046,.12,8), p.pants, [0,-.06,0]),
-    bake(cyl(.058,.066,.05,8), p.shoe, [0,-.14,.02]),
-    bake(sphere(.038,6,5), p.shoe, [0,-.15,.07], [0,0,0], [1.15,.55,1.35]),
+    bake(cyl(.048,.044,.08,8), p.pants, [0,-.04,0]),
+    bake(sphere(.05,6,5), p.shoe, [0,-.1,.04], [0,0,0], [1.1,.6,1.3]),
   ]);
 }
 
@@ -267,14 +304,27 @@ const cache = new Map();
 function geometryFor(kind) {
   if (cache.has(kind)) return cache.get(kind);
   const p = palettes[kind], kit = loadout[kind];
+  const shell = kind === 'liu' ? [
+    bake(sphere(.22,16,12), p.hair, [0,.22,-.04], [0,0,0], [1.05,.95,.9]),
+    bake(sphere(.16,16,12), p.skin, [0,.16,.1]),
+  ] : kind === 'guan' ? [
+    bake(sphere(.22,16,12), 0x146b38, [0,.24,-.02], [-.15,0,0], [1.05,.95,.88]),
+    bake(sphere(.16,16,12), p.skin, [0,.15,.1]),
+  ] : kind === 'zhang' ? [
+    bake(sphere(.2,16,12), p.hair, [0,.24,-.02]),
+    bake(sphere(.15,16,12), p.skin, [0,.15,.1]),
+  ] : [
+    bake(sphere(.32,18,14), p.skin, [0,.28,0], [0,0,0], [1.05,.98,1]),
+  ];
   const head = merge([
-    bake(sphere(.25,16,12), p.skin, [0,.22,0], [0,0,0], [1.04,.95,.98]),
+    ...shell,
     ...face(p, faces[kind]),
     ...headgear[kind](p),
   ]);
   const set = {
     head, body:torso(p,kit),
-    armR:arm(p,kind==='armor'), armL:arm(p,kind==='armor'),
+    armR:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':kind==='armor'?'metal':'cloth'),
+    armL:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':kind==='armor'?'metal':'cloth'),
     legs: kit.mounted ? riderLegs(p) : leg(p),
   };
   if (kit.right) set.weaponR = merge(weapons[kit.right]());
@@ -297,7 +347,45 @@ const mesh = (geometry, parent, x=0, y=0, z=0) => {
 
 export const chibiKinds = Object.keys(palettes);
 
+let heroSprites = null;
+export function setHeroSprites(maps) { heroSprites = maps; }
+
+function createHeroSprite(kind, height) {
+  const maps = heroSprites[kind];
+  const img = maps.front.image;
+  const aspect = img && img.height ? img.width / img.height : .72;
+  const mat = new T.MeshBasicMaterial({map:maps.front, transparent:true, alphaTest:.18, depthWrite:true, side:T.DoubleSide});
+  const sprite = new T.Mesh(new T.PlaneGeometry(height*aspect, height), mat);
+  sprite.position.y = height/2;
+  const root = new T.Group();
+  root.add(sprite);
+  return {kind, root, sprite, maps, baseAspect:aspect, meshes:[sprite], phase:Math.random()*6.28, scale:1, mounted:false, viewKey:''};
+}
+
+export function faceHeroSprite(f, camera, placement) {
+  if (!f.sprite) return;
+  f.root.updateWorldMatrix(true, false);
+  f.root.getWorldQuaternion(_parentQ);
+  f.sprite.quaternion.copy(_parentQ).invert().multiply(camera.quaternion);
+  const toCam = Math.atan2(camera.position.x-placement.position.x, camera.position.z-placement.position.z);
+  let rel = toCam - (placement.rotation.y + Math.PI);
+  while (rel > Math.PI) rel -= Math.PI*2;
+  while (rel < -Math.PI) rel += Math.PI*2;
+  const abs = Math.abs(rel);
+  const view = abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side';
+  const flip = view === 'side' && rel > 0;
+  const key = view + (flip ? '1' : '0');
+  if (f.viewKey === key) return;
+  f.viewKey = key;
+  const map = f.maps[view];
+  f.sprite.material.map = map;
+  f.sprite.material.needsUpdate = true;
+  const aspect = map.image && map.image.height ? map.image.width/map.image.height : f.baseAspect;
+  f.sprite.scale.x = (flip ? -1 : 1) * aspect / f.baseAspect;
+}
+
 export function createChibi(kind, height) {
+  if (heroSprites && heroSprites[kind]) return createHeroSprite(kind, height);
   const g = geometryFor(kind), kit = loadout[kind];
   const root = new T.Group();
   const rig = new T.Group();
@@ -319,13 +407,13 @@ export function createChibi(kind, height) {
   f.body.position.y = f.baseY = seatY;
   (f.mount || rig).add(f.body);
   f.meshes.push(mesh(g.body,f.body));
-  f.head = mesh(g.head,f.body,0,.29,0);
-  f.armR = mesh(g.armR,f.body,-.12,.2,0);
-  f.armL = mesh(g.armL,f.body,.12,.2,0);
+  f.head = mesh(g.head,f.body,0,.16,0);
+  f.armR = mesh(g.armR,f.body,-.1,.1,0);
+  f.armL = mesh(g.armL,f.body,.1,.1,0);
   f.meshes.push(f.head,f.armR,f.armL);
   const hand = armMesh => {
     const node = new T.Group();
-    node.position.set(0,-.35,.02);
+    node.position.set(0,-.19,.02);
     armMesh.add(node);
     return node;
   };
@@ -340,7 +428,7 @@ export function createChibi(kind, height) {
     f.legL = mesh(g.legs,rig,.075,.17,0);
     f.meshes.push(f.legR,f.legL);
   }
-  const natural = kit.mounted ? 1.45 : kind === 'boss' ? 1.12 : kind === 'armor' ? 1.02 : kind === 'liu' ? 1.0 : .95;
+  const natural = (kit.mounted ? 1.45 : kind === 'boss' ? 1.12 : kind === 'armor' ? 1.02 : kind === 'liu' ? 1.0 : .95) * 1.08;
   rig.scale.setScalar(height/natural);
   f.scale = height/natural;
   return f;
@@ -349,12 +437,17 @@ export function createChibi(kind, height) {
 export function setFlash(f, on) {
   if (f.flashing === on) return;
   f.flashing = on;
+  if (f.sprite) {
+    f.sprite.material.color.setHex(on ? 0xfff4f4 : 0xffffff);
+    return;
+  }
   for (const m of f.meshes) m.material = on ? flashMaterial : material;
 }
 
 const clamp01 = v => v<0?0:v>1?1:v;
 const ease = t => 1-(1-t)*(1-t);
 const _q = new T.Quaternion();
+const _parentQ = new T.Quaternion();
 const _flip = new T.Quaternion().setFromEuler(new T.Euler(Math.PI,0,0));
 
 // 'up' plants a polearm vertically in the fist. 'out' sends it past the hand
@@ -370,6 +463,11 @@ function gripWeapon(arm, weapon, mode, yaw=0) {
 
 // state: idle | walk | attack | skill | roar | cheer | hurt | die ; st = seconds in state
 export function poseChibi(f, state, st, time) {
+  if (f.sprite) {
+    const bob = state === 'walk' ? Math.abs(Math.sin((time+f.phase)*9))*.06 : Math.sin((time+f.phase)*2.2)*.025;
+    f.sprite.position.y = f.sprite.geometry.parameters.height/2 + bob;
+    return;
+  }
   const {body, head, armL, armR, legL, legR, rig} = f;
   const t = time + f.phase;
   body.rotation.set(0,0,0); head.rotation.set(-.24,0,0);
@@ -446,6 +544,22 @@ export function poseChibi(f, state, st, time) {
     rig.scale.setScalar(f.scale*(1-fade*.95));
     rig.position.y -= fade*.2;
   }
-  gripWeapon(armR, f.weaponR, 'out');
-  gripWeapon(armL, f.weaponL, 'out');
+  let gripR = 'out', gripL = 'out';
+  if (state === 'idle' || state === 'walk') {
+    if (f.kind === 'liu') {
+      armL.rotation.set(-.45,.12,.72);
+      armR.rotation.set(-.5,-.12,-.72);
+      gripR = gripL = 'up';
+    } else if (f.kind === 'guan') {
+      armR.rotation.set(-.35,-.1,-.85);
+      armL.rotation.set(-.3,.08,.7);
+      gripR = 'up';
+    } else if (f.kind === 'zhang') {
+      armR.rotation.set(-.4,-.08,-.8);
+      armL.rotation.set(-.28,.1,.65);
+      gripR = 'up';
+    }
+  }
+  gripWeapon(armR, f.weaponR, gripR);
+  gripWeapon(armL, f.weaponL, gripL);
 }
