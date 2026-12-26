@@ -1,5 +1,5 @@
 import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=29';
-import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.4';
+import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.5';
 import { createAudio } from './audio.js?v=1';
 
 const get = id => document.getElementById(id);
@@ -60,11 +60,12 @@ const heroNames = {liu:'刘备', guan:'关羽', zhang:'张飞'};
 const heroRoles = {liu:'仁德鼓舞 · 集火令', guan:'青龙斩 · 主将', zhang:'燕人怒吼 · 先锋'};
 const slotNames = ['城门', '要道', '转角'];
 const slotPosts = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
+const heroCosts = {liu:0, zhang:12, guan:20};
 function defaultRoster() {
-  return {unlocked:{liu:true,guan:false,zhang:false}, slots:['liu',null,null], tokens:0, likes:0, shares:0, ads:0, dailyToken:''};
+  return {unlocked:{liu:true,guan:false,zhang:false}, slots:['liu',null,null], tokens:0, likes:0, shares:0, ads:0, dailyToken:'', likesDay:'', sharesDay:'', adsDay:''};
 }
 function readRoster() {
-  if (qaMode) return {unlocked:{liu:true,guan:true,zhang:true}, slots:['liu','guan','zhang'], tokens:0, likes:0, shares:0, ads:0, dailyToken:''};
+  if (qaMode) return {unlocked:{liu:true,guan:true,zhang:true}, slots:['liu','guan','zhang'], tokens:0, likes:0, shares:0, ads:0, dailyToken:'', likesDay:'', sharesDay:'', adsDay:''};
   try {
     const saved = JSON.parse(localStorage.getItem(rosterKey));
     if (!saved || typeof saved !== 'object') return defaultRoster();
@@ -83,7 +84,10 @@ function readRoster() {
       likes: Math.max(0, Number(saved.likes)||0),
       shares: Math.max(0, Number(saved.shares)||0),
       ads: Math.max(0, Number(saved.ads)||0),
-      dailyToken: typeof saved.dailyToken==='string' ? saved.dailyToken : ''
+      dailyToken: typeof saved.dailyToken==='string' ? saved.dailyToken : '',
+      likesDay: typeof saved.likesDay==='string' ? saved.likesDay : '',
+      sharesDay: typeof saved.sharesDay==='string' ? saved.sharesDay : '',
+      adsDay: typeof saved.adsDay==='string' ? saved.adsDay : ''
     };
   } catch { return defaultRoster(); }
 }
@@ -346,19 +350,29 @@ function paintHeroHome() {
   }
 }
 
+function collectClaimed(kind) {
+  return roster[kind+'Day'] === todayKey();
+}
 function grantCollect(kind) {
+  const names = {likes:'点赞', shares:'分享', ads:'看广告'};
+  if (collectClaimed(kind)) {
+    say('今日'+names[kind]+'已经领过义军令了。');
+    paintHeroDialog();
+    return;
+  }
+  roster[kind+'Day'] = todayKey();
   roster.tokens += 1;
   roster[kind] = (roster[kind]||0) + 1;
   saveRoster();
-  const names = {likes:'点赞', shares:'分享', ads:'看广告'};
   say(names[kind]+'已记下，义军令 +1。现在有 '+roster.tokens+' 枚。');
   paintHeroDialog();
   paintHeroHome();
 }
 
 function unlockHero(kind) {
-  if (kind==='liu' || roster.unlocked[kind] || roster.tokens < 1) return;
-  roster.tokens -= 1;
+  const cost = heroCosts[kind] || 0;
+  if (kind==='liu' || roster.unlocked[kind] || roster.tokens < cost) return;
+  roster.tokens -= cost;
   roster.unlocked[kind] = true;
   const empty = roster.slots.indexOf(null);
   if (empty >= 0) roster.slots[empty] = kind;
@@ -388,12 +402,20 @@ function assignSlot(slot, kind) {
 
 function paintHeroDialog() {
   const tokens = get('heroTokens');
-  if (tokens) tokens.textContent = '义军令 '+roster.tokens+' · 点赞、分享、看广告、每日签到都会入账';
+  if (tokens) tokens.textContent = '义军令 '+roster.tokens+' · 每天签到、点赞、分享、看广告各 +1';
   const checkin = get('heroCheckin');
   if (checkin) {
     const claimed = progression.read().lastClaim >= todayKey() || progression.read().loginDay >= 7;
     checkin.disabled = claimed;
     checkin.textContent = claimed ? '🗓️ 今日已签到' : '🗓️ 每日签到 · 铜钱 + 义军令 +1';
+  }
+  const collectLabels = {heroLike:['likes','👍 点赞 +1','👍 今日已点赞'], heroShare:['shares','📣 分享 +1','📣 今日已分享'], heroAd:['ads','看广告 +1','今日已看广告']};
+  for (const [id, [kind, open, done]] of Object.entries(collectLabels)) {
+    const button = get(id);
+    if (!button) continue;
+    const claimed = collectClaimed(kind);
+    button.disabled = claimed;
+    button.textContent = claimed ? done : open;
   }
   const slots = get('heroSlots');
   if (slots) {
@@ -431,7 +453,7 @@ function paintHeroDialog() {
       title.textContent = heroNames[kind]+' · '+heroRoles[kind]+(roster.unlocked[kind] ? (heroDeployed(kind) ? ' · 已上阵' : ' · 待命') : ' · 未解锁');
       const blurb = document.createElement('p');
       blurb.className = 'muted';
-      blurb.textContent = kind==='liu' ? '开局即可上阵，坐镇城门。' : kind==='guan' ? '1 枚义军令解锁，上阵后可放青龙斩。' : '1 枚义军令解锁，上阵后怒吼减速。';
+      blurb.textContent = kind==='liu' ? '开局即可上阵，坐镇城门。' : kind==='guan' ? '20 枚义军令解锁，约 5 天。上阵后可放青龙斩。' : '12 枚义军令解锁，约 3 天。上阵后怒吼减速。';
       copy.append(title, blurb);
       const skill = document.createElement('p');
       skill.className = 'hero-skill';
@@ -445,8 +467,9 @@ function paintHeroDialog() {
         const unlock = document.createElement('button');
         unlock.type = 'button';
         unlock.className = 'btn-primary';
-        unlock.textContent = roster.tokens > 0 ? '消耗 1 义军令解锁' : '先收集义军令';
-        unlock.disabled = roster.tokens < 1;
+        const cost = heroCosts[kind];
+        unlock.textContent = roster.tokens >= cost ? '消耗 '+cost+' 义军令解锁' : '还差 '+(cost-roster.tokens)+' 枚义军令';
+        unlock.disabled = roster.tokens < cost;
         unlock.onclick = () => unlockHero(kind);
         copy.append(unlock);
       }
@@ -1272,6 +1295,12 @@ async function shareResult(detail) {
 }
 function openReward(mode, detail='') {
   rewardDialog.replaceChildren();
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.className = 'dialog-back-btn';
+  back.textContent = '← 返回';
+  back.onclick = ()=>rewardDialog.close();
+  rewardDialog.append(back);
   const title = document.createElement('h2');
   title.id = 'rewardTitle';
   const body = document.createElement('p');
@@ -1315,7 +1344,7 @@ function openReward(mode, detail='') {
     next.id = 'rewardNext';
     next.type = 'button';
     const hasNext = !game.daily && !game.endless && game.level < levels.length-1;
-    next.textContent = !hasNext ? '返回' : opensChapter ? '下一章 · '+chapters[Math.floor(nextLevel/3)] : '下一关 · '+levels[nextLevel];
+    next.textContent = !hasNext ? '完成' : opensChapter ? '下一章 · '+chapters[Math.floor(nextLevel/3)] : '下一关 · '+levels[nextLevel];
     next.onclick = ()=> hasNext ? startNextStage() : rewardDialog.close();
     actions.append(next);
     actions.prepend(ad);
