@@ -2639,6 +2639,22 @@ dialog p {
 .fx-num[data-kind="hero"] { font-size: 16px; color: #b6ffd9; }
 .fx-num[data-kind="crit"] { font-size: 26px; color: #fff26b; -webkit-text-stroke: 1.5px #7a2a00; text-shadow: 0 2px 0 #7a2a00, 0 0 12px rgba(255, 220, 80, 0.9); }
 .fx-num[data-kind="gold"] { font-size: 14px; color: #ffd84a; }
+.fx-num[data-kind="combo"] { font-size: 22px; color: #ffe08a; -webkit-text-stroke: 1px #7a2a00; }
+
+.home-hook {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid #e2c27a;
+  border-radius: 12px;
+  background: #fff6df;
+  color: #6a3d12;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+}
 .fx-num.on { animation: fxNum 0.85s ease-out both; }
 .fx-num[data-kind="crit"].on { animation: fxCrit 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 
@@ -3077,12 +3093,25 @@ dialog p {
   .chibi-svg {
     width: auto;
     max-width: 100%;
-    max-height: 132px;
+    max-height: 78px;
     margin: 0 auto;
   }
 
   .chibi-bubble {
+    display: none;
+  }
+
+  .home-hook {
+    min-height: 44px;
     margin-top: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .home-stage-card {
+    overflow: hidden;
   }
 
   .q-play-btn {
@@ -3639,6 +3668,7 @@ dialog p {
     white-space: normal;
   }
   .home-cta-stack { gap: 6px; }
+  .home-hook { min-height: 44px; font-size: 12px; padding: 4px 8px; }
   .q-play-btn { min-height: 48px; font-size: 16px; }
   .q-route-btn { min-height: 44px; }
   .home-route-card { padding: 8px; }
@@ -3656,8 +3686,18 @@ dialog p {
 
 @media (max-width: 780px) and (orientation: portrait) and (max-height: 860px) {
   .q-ribbon { display: none; }
-  .chibi-svg { max-height: min(22dvh, 128px); }
+  .chibi-svg { max-height: min(18dvh, 108px); }
   .home-mode-card { min-height: 52px; }
+}
+
+@media (max-width: 780px) and (orientation: portrait) and (max-height: 580px) {
+  .home-stage-card { padding: 4px 8px 6px; }
+  .chibi-stage { margin-bottom: 2px; }
+  .chibi-svg { max-height: 40px; }
+  .home-title { font-size: 22px; margin: 0; }
+  .home-progress-line { margin: 0; font-size: 12px; }
+  .home-cta-stack { gap: 2px; }
+  .home-route-card { margin-top: 0; }
 }
 
 @media (max-width: 780px) and (orientation: portrait) and (max-height: 700px) {
@@ -3665,8 +3705,10 @@ dialog p {
   .home-shell { gap: 4px; }
   .home-stage-card { padding: 6px 8px 8px; }
   .home-title { font-size: 26px; }
-  .chibi-svg { max-height: min(16dvh, 84px); }
+  .chibi-svg { max-height: min(14dvh, 72px); }
   .chibi-bubble { display: none; }
+  .home-hook { min-height: 44px; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chibi-stage { margin-bottom: 4px; }
   .home-cta-stack { gap: 4px; }
   .q-play-btn { min-height: 44px; }
   .route-mini-chapter { min-height: 44px; }

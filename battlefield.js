@@ -3,7 +3,7 @@ import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
 import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.11';
-import { Effects, ScreenFx } from './effects.js?v=9.8';
+import { Effects, ScreenFx } from './effects.js?v=9.9';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
 export const pads = [[-5,-.5],[-5,2.3],[-2,-1.3],[-1.5,2],[1.2,-2],[1.7,1.5],[4.8,.8],[5,-4]];
@@ -868,9 +868,13 @@ export class Battlefield {
         else this.screen.number(sx,sy,value,'small');
         if (e.kill) {
           const [kx,ky] = this.project(e.x,h+.8,e.z);
-          this.screen.number(kx,ky,'+'+(e.boss?180:12),'gold');
+          this.screen.number(kx,ky,'+'+(e.gold|| (e.boss?180:12)),'gold');
           this.fx.poof(e.x,e.z,e.boss);
+          if (e.combo>=3) this.screen.number(kx,ky-6,'连斩 ×'+e.combo,'combo');
         }
+      } else if (e.t === 'combo') {
+        const [cx,cy] = this.project(e.x,1.8,e.z);
+        this.screen.number(cx,cy,'连斩 ×'+e.n,'combo');
       } else if (e.t === 'skill') {
         this.fx.dragonSlash(e.x,e.z,e.radius);
         if (this.heroes.guan.placement.visible) this.setAction(this.heroes.guan,'skill',game.time);
@@ -897,6 +901,8 @@ export class Battlefield {
         if (this.heroes.zhang.placement.visible) this.setAction(this.heroes.zhang,'cheer',game.time);
       } else if (e.t === 'victory') {
         this.screen.cutIn('大获全胜',e.stars,'gold');
+        this.screen.flash('gold');
+        this.punch = 1;
         for (const hero of Object.values(this.heroes)) this.setAction(hero,'cheer',game.time);
         for (let i=0;i<5;i++) this.fx.sparks(-4+i*2,1.5,(i%2)*2-1,[0xffd84a,0xff8fb1,0x8dffc4,0x9fd0ff,0xffffff][i],24,3.5,{size:.3,life:1.1,grav:2.5,up:2});
       } else if (e.t === 'defeat') {
@@ -1042,6 +1048,7 @@ export class Battlefield {
       if (!this.units.has(enemy.id)) this.units.set(enemy.id,this.addFigure(enemy.kind,x,z,.07));
       const figure = this.units.get(enemy.id);
       figure.placement.position.set(x,.07,z);
+      figure.placement.scale.setScalar(enemy.elite ? 1.12 : 1);
       figure.placement.rotation.y = lerpAngle(figure.placement.rotation.y,enemy.heading,Math.min(1,dt*20));
       const state = enemy.hp<=0 ? 'die' : game.time-enemy.hitAt<.20 ? 'hurt':enemy.leaked ? 'attack':'walk';
       this.setAction(figure,state,game.time);

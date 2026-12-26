@@ -275,14 +275,14 @@ export class Effects {
   }
 
   poof(x,z,boss=false) {
-    this.smoke(x,.35,z,0xf3ece0,boss?16:9,{size:boss?.9:.5,life:.8,speed:boss?1.4:.9});
-    for (let i=0,c=this.count(boss?14:5);i<c;i++) this.glow.spawn(x+rand(-.15,.15),.5,z+rand(-.15,.15),rand(-.4,.4),rand(1.4,2.4),rand(-.4,.4),.9,.2,.12,0xffd84a,1,3.2,.5);
-    this.glow.spawn(x,.5,z,0,1.4,0,.7,.35,.1,0xbfe8ff,.8);
+    this.smoke(x,.35,z,0xf3ece0,boss?18:12,{size:boss?.95:.58,life:.85,speed:boss?1.5:1.05});
+    for (let i=0,c=this.count(boss?16:8);i<c;i++) this.glow.spawn(x+rand(-.15,.15),.5,z+rand(-.15,.15),rand(-.4,.4),rand(1.5,2.6),rand(-.4,.4),.95,.22,.12,0xffd84a,1,3.2,.5);
+    this.glow.spawn(x,.5,z,0,1.5,0,.75,.4,.12,0xbfe8ff,.85);
+    this.ring(x,z,boss?0xffc04a:0xffe08a,{from:.15,to:boss?2.6:1.15,life:.45,width:.1,fill:boss?.5:.28});
     if (boss) {
-      this.ring(x,z,0xffc04a,{from:.2,to:2.6,life:.7,width:.12,fill:.5});
       this.sparks(x,.6,z,0xffe08a,26,4,{size:.3,life:.8,grav:3});
       this.shake(.45);
-    }
+    } else this.shake(.12);
   }
 
   build(x,z) {
