@@ -148,15 +148,19 @@ header {
 
 header h1 {
   margin: 0;
-  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  font-family: "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", sans-serif;
   font-size: clamp(22px, 3.2vw, 32px);
   font-weight: 800;
   letter-spacing: 0.06em;
-  background: linear-gradient(180deg, #fff6d5 0%, #f1c86f 58%, #c98d36 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.45));
+  color: #ffe39a;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  text-shadow:
+    -1px 0 0 #5a3a12,
+     1px 0 0 #5a3a12,
+     0 -1px 0 #5a3a12,
+     0 1px 0 #5a3a12,
+     0 2px 0 rgba(0, 0, 0, 0.55);
 }
 
 .version-badge {
@@ -449,8 +453,12 @@ header small {
 }
 
 .pill-gold {
-  border-color: rgba(242, 197, 94, 0.62);
-  color: #ffe99e;
+  border-color: rgba(242, 197, 94, 0.85);
+  color: #fff3b0;
+  background: rgba(62, 42, 12, 0.92);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 
 .pill-wave {
@@ -653,7 +661,7 @@ header small {
 
 #stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -1252,15 +1260,26 @@ dialog p {
 
 .home-title {
   margin: 0;
-  font-family: "PingFang SC", "Hiragino Maru Gothic ProN", "Microsoft YaHei", sans-serif;
-  font-size: clamp(30px, 8.2vw, 40px);
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 1.12;
-  color: #d96c18;
+  font-family: "Source Han Sans SC", "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif;
+  font-size: clamp(34px, 9vw, 46px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  color: #b34a05;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  /* Hard 1px outline + solid drop for crisp edges (avoids soft multi-blur shadows). */
   text-shadow:
-    0 2px 0 #fff7dc,
-    0 4px 0 #70330c;
+    -1px 0 0 #fff8e4,
+     1px 0 0 #fff8e4,
+     0 -1px 0 #fff8e4,
+     0 1px 0 #fff8e4,
+    -1px -1px 0 #fff8e4,
+     1px -1px 0 #fff8e4,
+    -1px 1px 0 #fff8e4,
+     1px 1px 0 #fff8e4,
+     0 3px 0 #5c2408;
 }
 
 .home-progress-line {
@@ -1968,8 +1987,7 @@ dialog p {
     grid-template-columns: 1fr;
   }
 }
-
-  </style>
+</style>
 </head>
 <body>
 <section id="homeView" aria-label="游戏首页">
@@ -2199,7 +2217,7 @@ dialog p {
         <canvas id="gl" aria-label="可水平拖动旋转的三维战场"></canvas>
         <div id="overlay">
           <span class="pill pill-hp" id="hp">❤️ 20</span>
-          <span class="pill pill-gold" id="gold">🪙 400</span>
+          <span class="pill pill-gold" id="gold">军饷 400</span>
           <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
         </div>
         <div id="pads" aria-label="建造地基"></div>
@@ -16089,9 +16107,9 @@ window.__embeddedModels={"assets/crossbowman.glb":"data:model/gltf-binary;base64
   };
   var orientations = { liu: -1.85, guan: -2.35, zhang: 2.9 };
   var tint = { arrow: 16766598, fire: 16742461, ice: 10345400, lightning: 13682687, hero: 15924402 };
-  var figureHeights = { liu: 1.92, guan: 2.04, zhang: 1.94, normal: 1.38, fast: 1.24, armor: 1.58, boss: 2.32 };
-  var enemyModelKeys = { fast: "enemyRogue", armor: "enemyWarrior", boss: "enemyWarrior" };
-  var enemyMaterialTints = { fast: { Rogue_Texture: 13811576 }, armor: { Warrior_Texture: 13941625 }, boss: { Warrior_Texture: 13140073 } };
+  var figureHeights = { liu: 1.92, guan: 2.04, zhang: 1.94, normal: 1.52, fast: 1.24, armor: 1.58, boss: 2.32 };
+  var enemyModelKeys = { normal: "enemyWarrior", fast: "enemyRogue", armor: "enemyWarrior", boss: "enemyWarrior" };
+  var enemyMaterialTints = { normal: { Warrior_Texture: 15124586, Warrior_Sword_Texture: 14140570 }, fast: { Rogue_Texture: 13811576 }, armor: { Warrior_Texture: 13941625 }, boss: { Warrior_Texture: 13140073 } };
   var lerpAngle = (a, b, t2) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t2;
   var Battlefield = class {
     constructor(canvas, buttons) {
@@ -16266,11 +16284,12 @@ window.__embeddedModels={"assets/crossbowman.glb":"data:model/gltf-binary;base64
         skin = node;
         node.frustumCulled = false;
         const palette = customEnemy ? enemyMaterialTints[kind] : factions[kind];
-        node.material = (Array.isArray(node.material) ? node.material : [node.material]).map((material) => {
+        const paint = (material) => {
           const painted = material.clone();
-          if (palette[material.name]) painted.color.setHex(palette[material.name]);
+          if (palette && palette[material.name]) painted.color.setHex(palette[material.name]);
           return painted;
-        });
+        };
+        node.material = Array.isArray(node.material) ? node.material.map(paint) : paint(node.material);
       });
       if (orientations[kind] !== void 0) {
         if (this.weapons[kind]) {
@@ -16373,12 +16392,27 @@ window.__embeddedModels={"assets/crossbowman.glb":"data:model/gltf-binary;base64
       figure.mixer.stopAllAction();
       figure.mixer.uncacheRoot(figure.object);
       this.world.remove(figure.placement, figure.bar);
-      figure.skin.material.forEach((material) => material.dispose());
-      figure.skin.skeleton.dispose();
-      figure.bar.geometry.dispose();
-      figure.bar.material.dispose();
-      figure.fill.geometry.dispose();
-      figure.fill.material.dispose();
+      const seen = /* @__PURE__ */ new Set();
+      figure.object.traverse((node) => {
+        if (!node.isSkinnedMesh) return;
+        const materials = Array.isArray(node.material) ? node.material : [node.material];
+        for (const material of materials) {
+          if (material && !seen.has(material)) {
+            seen.add(material);
+            material.dispose();
+          }
+        }
+        if (node.skeleton && !seen.has(node.skeleton)) {
+          seen.add(node.skeleton);
+          node.skeleton.dispose();
+        }
+      });
+      if (figure.bar) {
+        figure.bar.geometry.dispose();
+        figure.bar.material.dispose();
+        figure.fill.geometry.dispose();
+        figure.fill.material.dispose();
+      }
     }
     render(game2, dt2) {
       const { canvas, camera, renderer } = this;
@@ -17080,7 +17114,7 @@ function selectTarget(enemies,x,z,range,order){
 
 function ui() {
   get('hp').textContent = '❤️ '+game.hp;
-  get('gold').textContent = '🪙 '+game.gold;
+  get('gold').textContent = '军饷 '+game.gold;
   get('wave').textContent = '⚔️ 第 '+Math.max(1,game.wave)+(game.endless?' 波':' / '+waveLimit()+' 波');
   const next=game.wave+1;
   scouting.hidden=game.active || game.ended;
@@ -17096,7 +17130,7 @@ function ui() {
   targetOrder.hidden=!chosen;
   targetOrder.disabled=game.ended;
   targetOrder.value=chosen?.order||'auto';
-  get('stats').innerHTML = `<span class="stat-row"><span>军械</span><strong>${game.towers.length} / 8</strong></span><span class="stat-row"><span>选中</span><strong>${chosen ? 'Lv.'+chosen.level+' '+towers[chosen.type].name : '无'}</strong></span>`;
+  get('stats').innerHTML = `<span class="stat-row"><span>军饷</span><strong>${game.gold}</strong></span><span class="stat-row"><span>军械</span><strong>${game.towers.length} / 8</strong></span><span class="stat-row"><span>选中</span><strong>${chosen ? 'Lv.'+chosen.level+' '+towers[chosen.type].name : '无'}</strong></span>`;
   get('start').disabled = game.active || game.ended || game.paused || game.wave>=waveLimit() || game.pendingBoon;
   get('start').textContent = game.ended ? '本关已结束':game.active?'战斗中…':'迎战第'+(game.wave+1)+'波';
   get('upgrade').disabled = !chosen || chosen.level>=3 || game.ended;

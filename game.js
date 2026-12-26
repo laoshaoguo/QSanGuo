@@ -397,7 +397,7 @@ function selectTarget(enemies,x,z,range,order){
 
 function ui() {
   get('hp').textContent = '❤️ '+game.hp;
-  get('gold').textContent = '🪙 '+game.gold;
+  get('gold').textContent = '军饷 '+game.gold;
   get('wave').textContent = '⚔️ 第 '+Math.max(1,game.wave)+(game.endless?' 波':' / '+waveLimit()+' 波');
   const next=game.wave+1;
   scouting.hidden=game.active || game.ended;
@@ -413,7 +413,7 @@ function ui() {
   targetOrder.hidden=!chosen;
   targetOrder.disabled=game.ended;
   targetOrder.value=chosen?.order||'auto';
-  get('stats').innerHTML = `<span class="stat-row"><span>军械</span><strong>${game.towers.length} / 8</strong></span><span class="stat-row"><span>选中</span><strong>${chosen ? 'Lv.'+chosen.level+' '+towers[chosen.type].name : '无'}</strong></span>`;
+  get('stats').innerHTML = `<span class="stat-row"><span>军饷</span><strong>${game.gold}</strong></span><span class="stat-row"><span>军械</span><strong>${game.towers.length} / 8</strong></span><span class="stat-row"><span>选中</span><strong>${chosen ? 'Lv.'+chosen.level+' '+towers[chosen.type].name : '无'}</strong></span>`;
   get('start').disabled = game.active || game.ended || game.paused || game.wave>=waveLimit() || game.pendingBoon;
   get('start').textContent = game.ended ? '本关已结束':game.active?'战斗中…':'迎战第'+(game.wave+1)+'波';
   get('upgrade').disabled = !chosen || chosen.level>=3 || game.ended;
