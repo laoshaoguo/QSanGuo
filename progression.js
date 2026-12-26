@@ -139,7 +139,7 @@ export function mountProgression(progress, startEndless, onLogin) {
   const dialog = document.createElement('dialog');
   dialog.id = 'retreatDialog';
   dialog.setAttribute('aria-labelledby','retreatTitle');
-  dialog.innerHTML = '<form method="dialog" class="dialog-back"><button type="submit">← 返回</button></form><h2 id="retreatTitle">⛺ 义军营地</h2><div id="retreatContent"></div>';
+  dialog.innerHTML = '<div class="dialog-head"><form method="dialog" class="dialog-back"><button type="submit" aria-label="返回"><span aria-hidden="true">‹</span></button></form><h2 id="retreatTitle">义军营地</h2><span class="dialog-head-balance" aria-hidden="true"></span></div><div id="retreatContent"></div>';
   document.body.append(dialog);
   const content = dialog.querySelector('#retreatContent');
   function draw() {

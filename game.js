@@ -1,5 +1,5 @@
 import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=29';
-import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.5';
+import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.6';
 import { createAudio } from './audio.js?v=1';
 
 const get = id => document.getElementById(id);
@@ -1295,14 +1295,21 @@ async function shareResult(detail) {
 }
 function openReward(mode, detail='') {
   rewardDialog.replaceChildren();
+  const head = document.createElement('div');
+  head.className = 'dialog-head';
   const back = document.createElement('button');
   back.type = 'button';
   back.className = 'dialog-back-btn';
-  back.textContent = '← 返回';
+  back.setAttribute('aria-label', '返回');
+  back.innerHTML = '<span aria-hidden="true">‹</span>';
   back.onclick = ()=>rewardDialog.close();
-  rewardDialog.append(back);
   const title = document.createElement('h2');
   title.id = 'rewardTitle';
+  const balance = document.createElement('span');
+  balance.className = 'dialog-head-balance';
+  balance.setAttribute('aria-hidden', 'true');
+  head.append(back, title, balance);
+  rewardDialog.append(head);
   const body = document.createElement('p');
   const actions = document.createElement('div');
   actions.className = 'dialog-actions reward-actions';
@@ -1320,7 +1327,7 @@ function openReward(mode, detail='') {
     dismiss.textContent = '先不复活';
     dismiss.onclick = ()=>rewardDialog.close();
     actions.append(ad, dismiss);
-    rewardDialog.append(title, body, actions);
+    rewardDialog.append(body, actions);
   } else {
     const bonus = game.earned||0;
     const stars = document.createElement('p');
@@ -1348,7 +1355,7 @@ function openReward(mode, detail='') {
     next.onclick = ()=> hasNext ? startNextStage() : rewardDialog.close();
     actions.append(next);
     actions.prepend(ad);
-    rewardDialog.append(title, stars, body, actions);
+    rewardDialog.append(stars, body, actions);
   }
   if (!rewardDialog.open) rewardDialog.showModal();
 }
