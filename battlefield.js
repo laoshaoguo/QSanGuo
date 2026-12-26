@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.11';
+import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.12';
 import { Effects, ScreenFx } from './effects.js?v=9.9';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
@@ -26,8 +26,33 @@ const faceToward = (from, to) => {
 const orientations = {liu:faceToward(heroSpots.liu,[3.5,3]), guan:-2.35, zhang:2.9};
 const slotPosts = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
 const slotFacing = [orientations.liu, orientations.guan, orientations.zhang];
-const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:2.28, fast:2.62, armor:2.4, boss:2.95};
-const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.7, fast:1.05, armor:.78, boss:1.12};
+const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:2.28, fast:2.62, armor:2.4, boss:2.95, elite:2.5};
+const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.7, fast:1.05, armor:.78, boss:1.12, elite:.82};
+const chapterPrefix = ['hj','td','qx','hz','yl','bf'];
+const enemyRoles = ['normal','fast','armor','elite','boss'];
+function lookRole(kind) { return kind.includes('-') ? kind.split('-')[1] : kind; }
+function lookHeight(kind) {
+  const role = lookRole(kind);
+  const prefix = kind.includes('-') ? kind.split('-')[0] : '';
+  if (role === 'boss') return 2.95;
+  if (role === 'elite') return prefix === 'td' || prefix === 'hz' ? 2.72 : 2.5;
+  if (role === 'fast') return prefix === 'td' || prefix === 'hz' ? 2.72 : 2.32;
+  if (role === 'armor') return 2.42;
+  if (role === 'normal') return 2.28;
+  return figureHeights[kind] || 2.28;
+}
+function lookShadow(kind) {
+  const role = lookRole(kind);
+  const prefix = kind.includes('-') ? kind.split('-')[0] : '';
+  if (role === 'boss') return 1.12;
+  if (role === 'fast' || role === 'elite' && (prefix === 'td' || prefix === 'hz')) return 1.05;
+  if (role === 'armor' || role === 'elite') return .82;
+  return shadowSize[role] || .7;
+}
+function enemyLook(enemy, chapter) {
+  const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter|0))];
+  return prefix + '-' + (enemy.elite ? 'elite' : enemy.kind);
+}
 const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
 const towerRange = {arrow:2.7, fire:2.4, ice:2.6, lightning:2.8};
 const lerpAngle = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
@@ -261,8 +286,9 @@ export class Battlefield {
     this.models = Object.fromEntries(entries);
     const texLoader = new T.TextureLoader();
     const maps = {};
-    await Promise.all(['liu','guan','zhang','normal','fast','armor','boss'].flatMap(kind => ['front','side','back'].map(async view => {
-      const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png?v=4`);
+    const spriteKinds = ['liu','guan','zhang','normal','fast','armor','boss', ...chapterPrefix.flatMap(prefix => enemyRoles.map(role => prefix+'-'+role))];
+    await Promise.all(spriteKinds.flatMap(kind => ['front','side','back'].map(async view => {
+      const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png?v=5`);
       tex.colorSpace = T.SRGBColorSpace;
       (maps[kind] ||= {})[view] = tex;
     })));
@@ -769,7 +795,7 @@ export class Battlefield {
   }
 
   addFigure(kind,x,z,y=.05) {
-    const chibi = createChibi(kind,figureHeights[kind]);
+    const chibi = createChibi(kind,lookHeight(kind));
     const placement = new T.Group();
     placement.position.set(x,y,z);
     placement.rotation.y = orientations[kind] ?? 0;
@@ -1045,20 +1071,26 @@ export class Battlefield {
     const right = this.tmp.right.set(1,0,0).applyQuaternion(camera.quaternion);
     for (const enemy of [...game.enemies,...game.fallen]) {
       const [x,z] = enemy.pos;
-      if (!this.units.has(enemy.id)) this.units.set(enemy.id,this.addFigure(enemy.kind,x,z,.07));
+      const look = enemyLook(enemy, this.chapter);
+      if (this.units.has(enemy.id) && this.units.get(enemy.id).kind !== look) {
+        this.disposeFigure(this.units.get(enemy.id));
+        this.units.delete(enemy.id);
+      }
+      if (!this.units.has(enemy.id)) this.units.set(enemy.id,this.addFigure(look,x,z,.07));
       const figure = this.units.get(enemy.id);
       figure.placement.position.set(x,.07,z);
-      figure.placement.scale.setScalar(enemy.elite ? 1.12 : 1);
+      figure.placement.scale.setScalar(enemy.elite ? 1.08 : 1);
       figure.placement.rotation.y = lerpAngle(figure.placement.rotation.y,enemy.heading,Math.min(1,dt*20));
       const state = enemy.hp<=0 ? 'die' : game.time-enemy.hitAt<.20 ? 'hurt':enemy.leaked ? 'attack':'walk';
       this.setAction(figure,state,game.time);
       setFlash(figure.chibi, enemy.hp>0 && game.time-enemy.hitAt<.07);
       poseChibi(figure.chibi,figure.state,this.clock-figure.stateAt,this.clock);
-      if (enemy.hp>0) pushShadow(x,z,shadowSize[enemy.kind]*2);
+      faceHeroSprite(figure.chibi, camera, figure.placement);
+      if (enemy.hp>0) pushShadow(x,z,lookShadow(look)*2);
       if (enemy.hp>0 && bars < this.barsBack.count) {
         const health = Math.max(0,enemy.hp/enemy.max);
         const w = enemy.kind==='boss' ? 1.25 : .78;
-        const y = figureHeights[enemy.kind]+.42;
+        const y = lookHeight(look)+.42;
         this.tmp.m.compose(this.tmp.p.set(x,y,z),camera.quaternion,this.tmp.s.set(w+.08,.16,1));
         this.barsBack.setMatrixAt(bars,this.tmp.m);
         this.tmp.p.set(x,y,z).addScaledVector(right,-w/2);

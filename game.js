@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=31';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=32';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.6';
 import { createAudio } from './audio.js?v=1';
 
@@ -687,9 +687,20 @@ function waveRoster(wave) {
   for (let remaining=waveSize(wave); remaining>0; remaining--) counts[enemyKind(wave,remaining)]++;
   return counts;
 }
-const kindNames = {normal:'步卒',fast:'轻骑',armor:'重甲',boss:'首领'};
+const chapterKindNames = [
+  {normal:'黄巾步卒',fast:'黄巾快兵',armor:'黄巾力士',boss:'张角'},
+  {normal:'西凉步卒',fast:'西凉铁骑',armor:'董卓甲士',boss:'董卓'},
+  {normal:'诸侯矛兵',fast:'诸侯弓手',armor:'诸侯盾卫',boss:'袁绍'},
+  {normal:'曹军矛兵',fast:'曹军轻骑',armor:'曹军盾兵',boss:'夏侯渊'},
+  {normal:'吴军船兵',fast:'吴军火兵',armor:'吴军盾卫',boss:'陆逊'},
+  {normal:'魏军矛兵',fast:'魏军弩手',armor:'魏军重甲',boss:'司马懿'}
+];
+function kindNames() {
+  return chapterKindNames[campaignMode() ? Math.min(5, Math.floor(game.level/3)) : 0];
+}
 function rosterText(counts) {
-  return Object.entries(counts).filter(([,n])=>n).map(([k,n])=>kindNames[k]+' ×'+n).join('　');
+  const names = kindNames();
+  return Object.entries(counts).filter(([,n])=>n).map(([k,n])=>names[k]+' ×'+n).join('　');
 }
 function wavePlan(counts) {
   if (counts.boss) return {type:'lightning', cost:140, tip:'留青龙斩打首领，连弩台能压血'};

@@ -372,9 +372,9 @@ export function faceHeroSprite(f, camera, placement) {
   while (rel > Math.PI) rel -= Math.PI*2;
   while (rel < -Math.PI) rel += Math.PI*2;
   const abs = Math.abs(rel);
-  const soldier = f.kind==='normal' || f.kind==='fast' || f.kind==='armor' || f.kind==='boss';
-  const view = soldier ? 'front' : abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side';
-  const flip = soldier ? rel > 0 : view === 'side' && rel > 0;
+  const painted = !!(f.maps && f.maps.side && f.maps.back);
+  const view = painted ? (abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side') : 'front';
+  const flip = painted ? view === 'side' && rel > 0 : rel > 0;
   const key = view + (flip ? '1' : '0');
   if (f.viewKey === key) return;
   f.viewKey = key;
