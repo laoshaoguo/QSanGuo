@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>萌将守三国 · 小游戏预览</title>
+  <style>
+    html, body { margin: 0; background: #10241c; height: 100%; }
+    canvas#screen { display: block; margin: 0 auto; background: #173a2f; }
+    @font-face {
+      font-family: "QTitle";
+      src: url("./fonts/zcool-kuaile-title.woff2") format("woff2");
+      unicode-range: U+4E09, U+56FD, U+5B88, U+5C06, U+840C;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="screen"></canvas>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const w = Number(q.get('w') || 390);
+    const h = Number(q.get('h') || 844);
+    const canvas = document.getElementById('screen');
+    canvas.width = w;
+    canvas.height = h;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    window.__MG_SCREEN = canvas;
+  </script>
+  <script src="./adapter.js"></script>
+  <script src="./bundle.js"></script>
+</body>
+</html>

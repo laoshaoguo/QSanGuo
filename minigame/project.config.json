@@ -1,0 +1,13 @@
+{
+  "description": "萌将守三国 WeChat mini game preview",
+  "packOptions": { "ignore": [{ "type": "folder", "value": "src" }, { "type": "folder", "value": "vendor" }, { "type": "file", "value": "harness.html" }] },
+  "setting": {
+    "urlCheck": false,
+    "es6": false,
+    "minified": false
+  },
+  "compileType": "game",
+  "appid": "touristappid",
+  "projectname": "mengjiang-minigame",
+  "libVersion": "game"
+}
