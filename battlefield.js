@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.12';
+import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.13';
 import { Effects, ScreenFx } from './effects.js?v=9.9';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
@@ -26,8 +26,9 @@ const faceToward = (from, to) => {
 const orientations = {liu:faceToward(heroSpots.liu,[3.5,3]), guan:-2.35, zhang:2.9};
 const slotPosts = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
 const slotFacing = [orientations.liu, orientations.guan, orientations.zhang];
-const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:2.28, fast:2.62, armor:2.4, boss:2.95, elite:2.5};
-const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.7, fast:1.05, armor:.78, boss:1.12, elite:.82};
+const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, sunjian:1.78, zhaoyun:1.8, huangzhong:1.76, xingbao:1.62, zhuge:1.74, normal:2.28, fast:2.62, armor:2.4, boss:2.95, elite:2.5};
+const shadowSize = {liu:.62, guan:.66, zhang:.64, sunjian:.66, zhaoyun:.64, huangzhong:.64, xingbao:.92, zhuge:.62, normal:.7, fast:1.05, armor:.78, boss:1.12, elite:.82};
+const heroKinds = ['liu','guan','zhang','sunjian','zhaoyun','huangzhong','xingbao','zhuge'];
 const chapterPrefix = ['hj','td','qx','hz','yl','bf'];
 const enemyRoles = ['normal','fast','armor','elite','boss'];
 function lookRole(kind) { return kind.includes('-') ? kind.split('-')[1] : kind; }
@@ -53,7 +54,7 @@ function enemyLook(enemy, chapter) {
   const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter|0))];
   return prefix + '-' + (enemy.elite ? 'elite' : enemy.kind);
 }
-const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
+const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d, sunjian:0xff6a55, zhaoyun:0xdfe8ff, huangzhong:0xffc45a, xingbao:0x7dff9a, zhuge:0xfff1c2};
 const towerRange = {arrow:2.7, fire:2.4, ice:2.6, lightning:2.8};
 const lerpAngle = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
 
@@ -286,7 +287,7 @@ export class Battlefield {
     this.models = Object.fromEntries(entries);
     const texLoader = new T.TextureLoader();
     const maps = {};
-    const spriteKinds = ['liu','guan','zhang','normal','fast','armor','boss', ...chapterPrefix.flatMap(prefix => enemyRoles.map(role => prefix+'-'+role))];
+    const spriteKinds = [...heroKinds,'normal','fast','armor','boss', ...chapterPrefix.flatMap(prefix => enemyRoles.map(role => prefix+'-'+role))];
     await Promise.all(spriteKinds.flatMap(kind => ['front','side','back'].map(async view => {
       const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png?v=5`);
       tex.colorSpace = T.SRGBColorSpace;
@@ -295,7 +296,12 @@ export class Battlefield {
     setHeroSprites(maps);
     this.buildMap();
     this.buildOverlays();
-    this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind,[x,z]])=>[kind,this.addFigure(kind,x,z,.07)]));
+    this.heroes = Object.fromEntries(heroKinds.map(kind => {
+      const spot = heroSpots[kind] || heroSpots.liu;
+      const figure = this.addFigure(kind, spot[0], spot[1], .07);
+      figure.placement.visible = kind==='liu';
+      return [kind, figure];
+    }));
     this.lineupKey = '';
     const rangeMat = (color, opacity) => new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
     this.towerRange = new T.Mesh(new T.RingGeometry(.94,1,48), rangeMat(0xffe08a,.7));
@@ -856,13 +862,24 @@ export class Battlefield {
     const key = lineup.map(kind => kind || '-').join(',');
     if (key === this.lineupKey) return;
     this.lineupKey = key;
-    for (const kind of ['liu','guan','zhang']) {
+    for (const kind of heroKinds) {
       const hero = this.heroes[kind];
+      if (!hero) continue;
       const slot = lineup.indexOf(kind);
       const on = slot >= 0;
       hero.placement.visible = on;
-      const label = document.getElementById('unit-'+kind);
-      if (label) label.hidden = !on;
+      let label = document.getElementById('unit-'+kind);
+      const scene = document.getElementById('scene');
+      if (!label) {
+        label = document.createElement('span');
+        label.className = 'unit-label';
+        label.id = 'unit-'+kind;
+        label.textContent = ({liu:'刘备',guan:'关羽',zhang:'张飞',sunjian:'孙坚',zhaoyun:'赵云',huangzhong:'黄忠',xingbao:'关兴·张苞',zhuge:'诸葛亮'})[kind] || kind;
+        scene?.append(label);
+      } else if (scene && label.parentElement !== scene) {
+        scene.append(label);
+      }
+      label.hidden = !on;
       if (on) {
         const [x,z] = slotPosts[slot];
         hero.placement.position.set(x,.07,z);
@@ -870,16 +887,59 @@ export class Battlefield {
       }
     }
     this.auras?.forEach((ring,i)=>{
-      const kind = ['liu','guan','zhang'][i];
-      const hero = this.heroes[kind];
-      ring.visible = hero.placement.visible;
-      ring.position.set(hero.placement.position.x,.075,hero.placement.position.z);
+      const kind = lineup[i];
+      const hero = kind && this.heroes[kind];
+      ring.visible = !!hero?.placement.visible;
+      if (hero) ring.position.set(hero.placement.position.x,.075,hero.placement.position.z);
     });
   }
 
   project(x,y,z) {
     const p = this.anchor.set(x,y,z).project(this.camera);
     return [50+p.x*50, 50-p.y*50];
+  }
+
+  placeUnitLabel(label, lx, ly) {
+    const scene = document.getElementById('scene');
+    if (!scene || !label || label.hidden) return;
+    if (label.parentElement !== scene) scene.append(label);
+    label.style.left = lx+'%';
+    label.style.top = ly+'%';
+    const sceneBox = scene.getBoundingClientRect();
+    if (sceneBox.width < 1 || sceneBox.height < 1) return;
+    const box = label.getBoundingClientRect();
+    let dx = 0, dy = 0;
+    const pad = 4;
+    if (box.left < sceneBox.left + pad) dx += sceneBox.left + pad - box.left;
+    if (box.right > sceneBox.right - pad) dx -= box.right - (sceneBox.right - pad);
+    if (box.top < sceneBox.top + pad) dy += sceneBox.top + pad - box.top;
+    if (box.bottom > sceneBox.bottom - pad) dy -= box.bottom - (sceneBox.bottom - pad);
+    const blockers = ['overlay','muteBtn','homeBtn','reset']
+      .map(id => document.getElementById(id))
+      .filter(el => el && !el.hidden);
+    const shifted = {left:box.left+dx, right:box.right+dx, top:box.top+dy, bottom:box.bottom+dy};
+    for (const el of blockers) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 1 || r.height < 1) continue;
+      const hit = shifted.left < r.right+3 && shifted.right > r.left-3 && shifted.top < r.bottom+3 && shifted.bottom > r.top-3;
+      if (!hit) continue;
+      const down = r.bottom + 4 - shifted.top;
+      if (shifted.bottom + down <= sceneBox.bottom - pad) {
+        dy += down;
+        shifted.top += down;
+        shifted.bottom += down;
+      } else {
+        const right = r.right + 4 - shifted.left;
+        dx += right;
+        shifted.left += right;
+        shifted.right += right;
+      }
+    }
+    if (!dx && !dy) return;
+    const x = (box.left + box.width/2 + dx - sceneBox.left) / sceneBox.width * 100;
+    const y = (box.bottom + dy - sceneBox.top) / sceneBox.height * 100;
+    label.style.left = x+'%';
+    label.style.top = y+'%';
   }
 
   consumeEvents(game) {
@@ -1008,10 +1068,10 @@ export class Battlefield {
         continue;
       }
       const [lx,ly] = this.project(hero.placement.position.x,figureHeights[hero.kind]+.62,hero.placement.position.z);
-      label.style.left = lx+'%';
-      label.style.top = ly+'%';
+      this.placeUnitLabel(label, lx, ly);
       const busy = game.time < hero.actionUntil;
-      const shouldAttack = hero.kind==='guan' && !busy && game.time-game.heroStrike<.17;
+      const guestHit = hero.kind!=='liu' && hero.kind!=='guan' && hero.kind!=='zhang' && game.time-(game.guestStrike||-100)<.17;
+      const shouldAttack = (hero.kind==='guan' && !busy && game.time-game.heroStrike<.17) || (guestHit && !busy);
       if (shouldAttack) {
         const target = game.heroTarget;
         if (target) hero.placement.rotation.y = Math.atan2(hero.placement.position.x-target[0],hero.placement.position.z-target[1]);

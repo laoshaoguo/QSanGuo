@@ -1018,6 +1018,12 @@ dialog p {
 .hero-pad[data-hero="zhang"] .hero-pad-crest {
   background: linear-gradient(135deg, #f08a4a 0%, #b4481c 100%);
 }
+.hero-pad[data-hero="sunjian"] .hero-pad-crest { background: linear-gradient(135deg, #e2584a 0%, #8e241c 100%); }
+.hero-pad[data-hero="zhaoyun"] .hero-pad-crest { background: linear-gradient(135deg, #e8eef8 0%, #7f93b5 100%); color: #243044; }
+.hero-pad[data-hero="huangzhong"] .hero-pad-crest { background: linear-gradient(135deg, #e0b15a 0%, #8a5a18 100%); }
+.hero-pad[data-hero="xingbao"] .hero-pad-crest { background: linear-gradient(135deg, #5dbe78 0%, #2c4a38 100%); }
+.hero-pad[data-hero="zhuge"] .hero-pad-crest { background: linear-gradient(135deg, #f4f0e4 0%, #8d8674 100%); color: #2c281c; }
+.guest-fab { background: linear-gradient(180deg, #fff4d2, #f0c56a); }
 
 
 .chibi-zhang.is-locked image,
@@ -2474,10 +2480,16 @@ dialog p {
   background: var(--q-cream);
   border: 2px solid #fff;
   box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+  z-index: 1;
 }
 #unit-liu { color: #174c8c; background: #e1eeff; border-color: #fff; }
 #unit-guan { color: #11643b; background: #dbf8e8; border-color: #fff; }
 #unit-zhang { color: #8a3a0e; background: #ffe9d1; border-color: #fff; }
+#unit-sunjian { color: #8e241c; background: #ffe4de; border-color: #fff; }
+#unit-zhaoyun { color: #243044; background: #eef3fb; border-color: #fff; }
+#unit-huangzhong { color: #6a4310; background: #ffefd0; border-color: #fff; }
+#unit-xingbao { color: #1d4a30; background: #e3f6e8; border-color: #fff; }
+#unit-zhuge { color: #3a3428; background: #f7f1e2; border-color: #fff; }
 
 #message {
   left: 10px;
