@@ -16262,37 +16262,37 @@ void main(){
       this.shadows.count = shadowCount;
       this.shadows.instanceMatrix.needsUpdate = true;
       const shots = new Set(game2.shots);
-      for (const [shot, model] of this.particles) if (!shots.has(shot)) {
+      for (const [shot2, model] of this.particles) if (!shots.has(shot2)) {
         this.world.remove(model);
-        this.particles.delete(shot);
-        if (game2.time - shot.time >= shot.duration * 0.8) this.fx.impact(shot.type, shot.tx, shot.tz);
+        this.particles.delete(shot2);
+        if (game2.time - shot2.time >= shot2.duration * 0.8) this.fx.impact(shot2.type, shot2.tx, shot2.tz);
       }
-      for (const shot of shots) {
-        if (!this.particles.has(shot)) {
-          const mesh2 = this.makeShot(shot.type);
-          this.particles.set(shot, mesh2);
+      for (const shot2 of shots) {
+        if (!this.particles.has(shot2)) {
+          const mesh2 = this.makeShot(shot2.type);
+          this.particles.set(shot2, mesh2);
           this.world.add(mesh2);
         }
-        const model = this.particles.get(shot);
-        const p2 = Math.min(1, (game2.time - shot.time) / shot.duration);
-        const arc = { fire: 1.9, ice: 0.04, lightning: 0.05, hero: 0.42, arrow: 0.5 }[shot.type] ?? 0.36;
-        const y0 = { fire: 1.2, ice: 0.28, lightning: 1.45, hero: 0.95, arrow: 1.05 }[shot.type] ?? 1;
-        const y1 = { fire: 0.72, ice: 0.18, lightning: 1.2, hero: 0.58, arrow: 0.5 }[shot.type] ?? 0.6;
-        const at2 = (q) => this.tmp.p.set(Qn.lerp(shot.x, shot.tx, q), Qn.lerp(y0, y1, q) + Math.sin(q * Math.PI) * arc, Qn.lerp(shot.z, shot.tz, q));
+        const model = this.particles.get(shot2);
+        const p2 = Math.min(1, (game2.time - shot2.time) / shot2.duration);
+        const arc = { fire: 1.9, ice: 0.04, lightning: 0.05, hero: 0.42, arrow: 0.5 }[shot2.type] ?? 0.36;
+        const y0 = { fire: 1.2, ice: 0.28, lightning: 1.45, hero: 0.95, arrow: 1.05 }[shot2.type] ?? 1;
+        const y1 = { fire: 0.72, ice: 0.18, lightning: 1.2, hero: 0.58, arrow: 0.5 }[shot2.type] ?? 0.6;
+        const at2 = (q) => this.tmp.p.set(Qn.lerp(shot2.x, shot2.tx, q), Qn.lerp(y0, y1, q) + Math.sin(q * Math.PI) * arc, Qn.lerp(shot2.z, shot2.tz, q));
         const next = at2(Math.min(1, p2 + 0.05)).clone();
         model.position.copy(at2(p2));
-        if (shot.type === "fire") model.rotation.set(this.clock * 6, this.clock * 4, 0);
-        else if (shot.type === "ice") {
+        if (shot2.type === "fire") model.rotation.set(this.clock * 6, this.clock * 4, 0);
+        else if (shot2.type === "ice") {
           const pulse = 1 + 0.08 * Math.sin(this.clock * 16);
           model.rotation.set(-Math.PI / 2, 0, 0);
           model.scale.setScalar(pulse);
-        } else if (shot.type === "hero") {
+        } else if (shot2.type === "hero") {
           model.rotation.set(0, Math.atan2(next.x - model.position.x, next.z - model.position.z), 0);
           if (model.userData.spin) model.userData.spin.rotation.y = this.clock * 14;
         } else model.lookAt(next);
         if (dt2 > 0) {
-          this.fx.trail(shot.type, model.position.x, model.position.y, model.position.z);
-          if (shot.type !== "arrow") this.fx.trail(shot.type, model.position.x, model.position.y, model.position.z);
+          this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
+          if (shot2.type !== "arrow") this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
         }
       }
       const chosen = game2.towers?.find((t2) => t2.pad === game2.selectedPad);
@@ -16456,14 +16456,17 @@ void main(){
       muted() {
         return muted;
       },
-      toggle() {
-        muted = !muted;
+      setMuted(value) {
+        muted = !!value;
         try {
           globalThis.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
         } catch {
         }
         if (master) master.gain.value = muted ? 0 : 0.8;
         return muted;
+      },
+      toggle() {
+        return this.setMuted(!muted);
       },
       shot() {
         beep(420, 0.08, "square", 0.05);
@@ -16474,8 +16477,23 @@ void main(){
       leak() {
         beep(110, 0.16, "sawtooth", 0.06);
       },
+      skill() {
+        beep(880, 0.16, "sawtooth", 0.07);
+      },
+      order() {
+        beep(523, 0.12, "square", 0.08);
+      },
+      roar() {
+        beep(82, 0.28, "sawtooth", 0.08);
+      },
       win() {
         beep(660, 0.18, "sine", 0.07);
+      },
+      victory() {
+        beep(784, 0.2, "triangle", 0.08);
+      },
+      defeat() {
+        beep(196, 0.24, "sine", 0.08);
       },
       tap() {
         beep(520, 0.05, "sine", 0.04);
@@ -16483,9 +16501,158 @@ void main(){
     };
   }
 
+  // ../../agent/repos/QSanGuo/minigame/src/progression.js
+  var retreatTasks = [
+    ["clears", "\u901A\u5173\u6218\u5F79\u4E00\u5173", 1, 25],
+    ["kills", "\u51FB\u8D25\u654C\u519B", 100, 20],
+    ["skills", "\u547D\u4E2D\u654C\u519B\u7684\u9752\u9F99\u65A9", 3, 15],
+    ["upgrades", "\u5347\u7EA7\u519B\u68B0", 5, 15],
+    ["daily", "\u5B8C\u6210\u6BCF\u65E5\u6311\u6218", 1, 25]
+  ];
+  var loginRewards = [[500, 0], [120, 2], [150, 4], [220, 2], [200, 5], [300, 5], [500, 8]];
+  var heroNames = ["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"];
+  var chestRewards = [[30, 120, 2], [60, 220, 4], [100, 400, 7]];
+  function seasonPrize(rank) {
+    if (!Number.isInteger(rank) || rank < 1) return null;
+    if (rank <= 3) return { coins: 600, shards: 4 };
+    if (rank <= 10) return { coins: 400, shards: 3 };
+    if (rank <= 100) return { coins: 250, shards: 2 };
+    return { coins: 120, shards: 1 };
+  }
+  function createProgression(storage2, key, today) {
+    let memory;
+    const fresh = () => ({
+      coins: 0,
+      shards: [0, 0, 0],
+      loginDay: 0,
+      lastClaim: "",
+      heroes: heroNames.map(() => ({ level: 1, gear: 0, skill: 0 })),
+      bestWave: 0,
+      day: "",
+      counts: {},
+      chests: []
+    });
+    function read() {
+      let saved = memory;
+      try {
+        saved = JSON.parse(storage2()?.getItem(key)) || memory;
+      } catch {
+      }
+      const state = saved || fresh();
+      const day = today();
+      if (state.day !== day) Object.assign(state, { day, counts: {}, chests: [] });
+      if (!Array.isArray(state.heroes) || state.heroes.length < 3) state.heroes = fresh().heroes;
+      if (!Array.isArray(state.shards) || state.shards.length < 3) state.shards = [0, 0, 0];
+      if (!Array.isArray(state.chests)) state.chests = [];
+      if (!state.counts || typeof state.counts !== "object") state.counts = {};
+      return state;
+    }
+    function change(edit) {
+      const state = read();
+      if (!edit(state)) return false;
+      memory = state;
+      try {
+        storage2()?.setItem(key, JSON.stringify(state));
+      } catch {
+      }
+      return true;
+    }
+    const activity = (state) => retreatTasks.reduce((sum, [id2, , target, points]) => sum + ((state.counts[id2] || 0) >= target ? points : 0), 0);
+    function grant(state, coins, shards, hero) {
+      state.coins += coins;
+      state.shards[hero] += shards;
+    }
+    return {
+      read,
+      activity,
+      track(id2, amount = 1) {
+        const task = retreatTasks.find(([name]) => name === id2);
+        if (!task) return;
+        change((state) => {
+          const prior = state.counts[id2] || 0;
+          if (prior >= task[2]) return false;
+          state.counts[id2] = Math.min(task[2], prior + amount);
+          return true;
+        });
+      },
+      login() {
+        return change((state) => {
+          if (state.lastClaim >= state.day || state.loginDay >= loginRewards.length) return false;
+          grant(state, ...loginRewards[state.loginDay], state.loginDay % 3);
+          state.loginDay++;
+          state.lastClaim = state.day;
+          return true;
+        });
+      },
+      chest(index) {
+        const reward2 = chestRewards[index];
+        return change((state) => {
+          if (!reward2 || state.chests.includes(index) || activity(state) < reward2[0]) return false;
+          grant(state, reward2[1], reward2[2], index);
+          state.chests.push(index);
+          return true;
+        });
+      },
+      upgrade(index, kind) {
+        return change((state) => {
+          const hero = state.heroes[index];
+          if (!hero) return false;
+          if (kind === "level" && hero.level < 10 && state.coins >= hero.level * 100) {
+            state.coins -= hero.level * 100;
+            hero.level++;
+            return true;
+          }
+          if (kind === "gear" && hero.gear < 3 && state.coins >= (hero.gear + 1) * 250) {
+            state.coins -= (hero.gear + 1) * 250;
+            hero.gear++;
+            return true;
+          }
+          if (kind === "skill" && hero.skill < 3 && state.shards[index] >= (hero.skill + 1) * 3) {
+            state.shards[index] -= (hero.skill + 1) * 3;
+            hero.skill++;
+            return true;
+          }
+          return false;
+        });
+      },
+      claimSeason(week, rank) {
+        const prize = seasonPrize(rank);
+        if (!prize || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return false;
+        return change((state) => {
+          if (state.lastSeason && state.lastSeason >= week) return false;
+          state.coins += prize.coins;
+          state.shards = state.shards.map((amount) => amount + prize.shards);
+          state.lastSeason = week;
+          return true;
+        });
+      },
+      claimDaily(date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ""))) return false;
+        let hero = -1;
+        const ok = change((state) => {
+          if (state.dailyPaid === date) return false;
+          if (!Array.isArray(state.shards) || state.shards.length < 3) state.shards = [0, 0, 0];
+          const [year, month, day] = date.split("-").map(Number);
+          hero = Math.floor(Date.UTC(year, month - 1, day) / 864e5) % 3;
+          state.coins += 180;
+          state.shards[hero] += 1;
+          state.dailyPaid = date;
+          return true;
+        });
+        return ok ? hero : false;
+      },
+      recordWave(wave) {
+        change((state) => {
+          if (wave <= state.bestWave) return false;
+          state.bestWave = wave;
+          return true;
+        });
+      }
+    };
+  }
+
   // ../../agent/repos/QSanGuo/minigame/src/platform.js
   var REWARDED_AD_UNIT_ID = "adunit-placeholder-rewarded-test";
-  var INTERSTITIAL_AD_UNIT_ID = "adunit-placeholder-interstitial-test";
   var storage = () => globalThis.localStorage;
   function readJSON(key, fallback) {
     try {
@@ -16503,25 +16670,58 @@ void main(){
     }
   }
   function todayKey() {
-    const d2 = /* @__PURE__ */ new Date();
-    const p2 = (n) => String(n).padStart(2, "0");
-    return d2.getFullYear() + "-" + p2(d2.getMonth() + 1) + "-" + p2(d2.getDate());
+    return new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10);
+  }
+  var RANK_API = "https://mengjiang-friend-rank-api.serenecharm3.chatgpt.site/api";
+  function rankRequest(path2, options = {}) {
+    const url = RANK_API + path2;
+    const body = options.body;
+    if (typeof fetch === "function" && !globalThis.__MG?.isWx) {
+      const controller = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = setTimeout(() => controller && controller.abort(), 9e3);
+      return fetch(url, {
+        method: options.method || "GET",
+        body,
+        signal: controller ? controller.signal : void 0,
+        headers: body ? { "content-type": "application/json" } : void 0
+      }).then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "\u6392\u884C\u699C\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528");
+        return data;
+      }).finally(() => clearTimeout(timer));
+    }
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("\u8054\u7F51\u6392\u884C\u6682\u65F6\u4E0D\u53EF\u7528")), 9e3);
+      try {
+        wx.request({
+          url,
+          method: options.method || "GET",
+          data: body ? JSON.parse(body) : void 0,
+          header: body ? { "content-type": "application/json" } : {},
+          success(res) {
+            clearTimeout(timer);
+            const data = res.data && typeof res.data === "object" ? res.data : {};
+            if (res.statusCode >= 400) reject(new Error(data.error || "\u6392\u884C\u699C\u670D\u52A1\u6682\u65F6\u4E0D\u53EF\u7528"));
+            else resolve(data);
+          },
+          fail() {
+            clearTimeout(timer);
+            reject(new Error("\u65E0\u6CD5\u8FDE\u63A5\u8054\u7F51\u6392\u884C\u699C\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC"));
+          }
+        });
+      } catch (err) {
+        clearTimeout(timer);
+        reject(err);
+      }
+    });
   }
   var rewarded;
-  var interstitial;
   function rewardedAd() {
     if (!rewarded) {
       rewarded = wx.createRewardedVideoAd({ adUnitId: REWARDED_AD_UNIT_ID });
       rewarded.onError((err) => console.warn("rewarded ad placeholder error", err));
     }
     return rewarded;
-  }
-  function interstitialAd() {
-    if (!interstitial) {
-      interstitial = wx.createInterstitialAd({ adUnitId: INTERSTITIAL_AD_UNIT_ID });
-      interstitial.onError((err) => console.warn("interstitial ad placeholder error", err));
-    }
-    return interstitial;
   }
   function showRewarded() {
     const ad2 = rewardedAd();
@@ -16533,11 +16733,6 @@ void main(){
       ad2.onClose(onClose);
       ad2.show().catch(() => ad2.load().then(() => ad2.show()).catch(() => resolve(false)));
     });
-  }
-  function showInterstitial() {
-    const ad2 = interstitialAd();
-    return ad2.show().catch(() => ad2.load().then(() => ad2.show()).catch(() => {
-    }));
   }
   function shareGame(title) {
     return new Promise((resolve) => {
@@ -16592,17 +16787,75 @@ void main(){
   var audio = createMiniAudio();
   bindShare();
   var levels = ["\u6843\u56ED\u8D77\u5175", "\u6DBF\u90E1\u4FDD\u536B", "\u51B3\u6218\u5F20\u89D2", "\u6C5C\u6C34\u622A\u51FB", "\u864E\u7262\u7834\u9635", "\u6D1B\u9633\u62A4\u9001", "\u5B98\u6E21\u524D\u54E8", "\u4E4C\u5DE2\u591C\u88AD", "\u8D64\u58C1\u51B3\u6218", "\u846D\u840C\u5173", "\u5B9A\u519B\u5C71", "\u6C49\u4E2D\u51B3\u6218", "\u7307\u4EAD\u5E03\u9632", "\u706B\u70E7\u8FDE\u8425", "\u767D\u5E1D\u9000\u5B88", "\u8857\u4EAD\u5E03\u9635", "\u7941\u5C71\u5BF9\u5CD9", "\u4E94\u4E08\u539F"];
+  var chapters = ["\u9EC4\u5DFE\u4E4B\u4E71", "\u8BA8\u8463\u52E4\u738B", "\u7FA4\u96C4\u4E89\u950B", "\u6C49\u4E2D\u4E89\u593A", "\u5937\u9675\u93D6\u5175", "\u5317\u4F10\u7941\u5C71"];
+  var chapterTags = ["\u9EC4\u5DFE\u4E4B\u4E71 \xB7 \u6DBF\u90E1\u8D77\u5175", "\u8BA8\u8463\u52E4\u738B \xB7 \u5173\u9698\u93D6\u6218", "\u7FA4\u96C4\u4E89\u950B \xB7 \u51B3\u6218\u5343\u91CC", "\u6C49\u4E2D\u4E89\u593A \xB7 \u5317\u4F10\u524D\u54E8", "\u5937\u9675\u93D6\u5175 \xB7 \u8FDE\u8425\u706B\u8D77", "\u5317\u4F10\u7941\u5C71 \xB7 \u9647\u53F3\u5BF9\u5CD9"];
+  var chapterShort = ["\u9EC4\u5DFE", "\u8BA8\u8463", "\u7FA4\u96C4", "\u6C49\u4E2D", "\u5937\u9675", "\u5317\u4F10"];
+  var homeMoods = ["\u9EA6\u6D6A\u91D1\u9EC4", "\u5C18\u571F\u653B\u57CE", "\u66AE\u8272\u8FDE\u8425", "\u5C71\u96FE\u6808\u9053", "\u8FDE\u8425\u706B\u8D77", "\u7941\u5C71\u98DE\u96EA"];
+  var difficulties = [
+    { name: "\u666E\u901A", hp: 1, speed: 1, interval: 1 },
+    { name: "\u56F0\u96BE", hp: 1.25, speed: 1.08, interval: 0.9 },
+    { name: "\u5669\u68A6", hp: 1.55, speed: 1.16, interval: 0.78 }
+  ];
+  var dailyRules = [
+    { name: "\u9EC4\u5DFE\u6025\u88AD", description: "\u654C\u519B\u884C\u519B\u901F\u5EA6\u63D0\u9AD8 20%\uFF0C\u521D\u59CB\u519B\u9977 380\u3002", speed: 1.2, hp: 1, gold: 380, durability: 20 },
+    { name: "\u7CBE\u9510\u538B\u5883", description: "\u654C\u519B\u751F\u547D\u63D0\u9AD8 25%\uFF0C\u521D\u59CB\u519B\u9977 460\u3002", speed: 1, hp: 1.25, gold: 460, durability: 20 },
+    { name: "\u5B64\u57CE\u6C42\u63F4", description: "\u57CE\u5BE8\u8010\u4E45\u964D\u81F3 14\uFF0C\u654C\u519B\u751F\u547D\u63D0\u9AD8 10%\uFF0C\u521D\u59CB\u519B\u9977 500\u3002", speed: 1, hp: 1.1, gold: 500, durability: 14 }
+  ];
   var chapterPack = ["", "chapter2", "chapter3", "chapter4", "chapter5", "chapter6"];
   var chapterPrefix2 = ["hj", "td", "qx", "hz", "yl", "bf"];
-  var heroNames = { liu: "\u5218\u5907", guan: "\u5173\u7FBD", zhang: "\u5F20\u98DE", sunjian: "\u5B59\u575A", zhaoyun: "\u8D75\u4E91", huangzhong: "\u9EC4\u5FE0", xingbao: "\u5173\u5174\xB7\u5F20\u82DE", zhuge: "\u8BF8\u845B\u4EAE" };
-  var heroCosts = { liu: 0, zhang: 12, guan: 20, sunjian: 16, zhaoyun: 24, huangzhong: 28, xingbao: 32, zhuge: 36 };
+  var heroNames2 = { liu: "\u5218\u5907", guan: "\u5173\u7FBD", zhang: "\u5F20\u98DE", sunjian: "\u5B59\u575A", zhaoyun: "\u8D75\u4E91", huangzhong: "\u9EC4\u5FE0", xingbao: "\u5173\u5174\xB7\u5F20\u82DE", zhuge: "\u8BF8\u845B\u4EAE" };
+  var heroRoles = { liu: "\u4EC1\u5FB7\u9F13\u821E \xB7 \u96C6\u706B\u4EE4", guan: "\u9752\u9F99\u65A9 \xB7 \u4E3B\u5C06", zhang: "\u71D5\u4EBA\u6012\u543C \xB7 \u5148\u950B", sunjian: "\u731B\u864E\u7A81\u88AD \xB7 \u5BA2\u5C06", zhaoyun: "\u4E03\u8FDB\u4E03\u51FA \xB7 \u67AA\u9635", huangzhong: "\u767E\u6B65\u7A7F\u6768 \xB7 \u8FDC\u5C04", xingbao: "\u5C06\u95E8\u5408\u51FB \xB7 \u53CC\u74A7", zhuge: "\u516B\u9635\u56FE \xB7 \u8C0B\u4E3B" };
+  var featuredHeroes = {
+    sunjian: { chapter: 1, cost: 16, skill: "\u731B\u864E\u7A81\u88AD", blurb: "\u8BA8\u8463\u5BA2\u5C06\u3002\u672C\u7AE0\u53EF\u514D\u8D39\u4E0A\u9635\uFF1B16 \u679A\u4E49\u519B\u4EE4\uFF0C\u6216\u672C\u7AE0\u4E09\u5173\u90FD\u6253\u51FA\u4E09\u661F\uFF0C\u5373\u53EF\u6C38\u4E45\u89E3\u9501\u3002" },
+    zhaoyun: { chapter: 2, cost: 24, skill: "\u4E03\u8FDB\u4E03\u51FA", blurb: "\u7FA4\u96C4\u63F4\u5C06\u3002\u672C\u7AE0\u53EF\u514D\u8D39\u4E0A\u9635\uFF1B24 \u679A\u4E49\u519B\u4EE4\uFF0C\u6216\u672C\u7AE0\u4E09\u5173\u90FD\u6253\u51FA\u4E09\u661F\uFF0C\u5373\u53EF\u6C38\u4E45\u89E3\u9501\u3002" },
+    huangzhong: { chapter: 3, cost: 28, skill: "\u767E\u6B65\u7A7F\u6768", blurb: "\u6C49\u4E2D\u8001\u5C06\u3002\u672C\u7AE0\u53EF\u514D\u8D39\u4E0A\u9635\uFF1B28 \u679A\u4E49\u519B\u4EE4\uFF0C\u6216\u672C\u7AE0\u4E09\u5173\u90FD\u6253\u51FA\u4E09\u661F\uFF0C\u5373\u53EF\u6C38\u4E45\u89E3\u9501\u3002" },
+    xingbao: { chapter: 4, cost: 32, skill: "\u5C06\u95E8\u5408\u51FB", blurb: "\u5937\u9675\u53CC\u74A7\u3002\u672C\u7AE0\u53EF\u514D\u8D39\u4E0A\u9635\uFF1B32 \u679A\u4E49\u519B\u4EE4\uFF0C\u6216\u672C\u7AE0\u4E09\u5173\u90FD\u6253\u51FA\u4E09\u661F\uFF0C\u5373\u53EF\u6C38\u4E45\u89E3\u9501\u3002" },
+    zhuge: { chapter: 5, cost: 36, skill: "\u516B\u9635\u56FE", blurb: "\u5317\u4F10\u519B\u5E08\u3002\u672C\u7AE0\u53EF\u514D\u8D39\u4E0A\u9635\uFF1B36 \u679A\u4E49\u519B\u4EE4\uFF0C\u6216\u672C\u7AE0\u4E09\u5173\u90FD\u6253\u51FA\u4E09\u661F\uFF0C\u5373\u53EF\u6C38\u4E45\u89E3\u9501\u3002" }
+  };
   var allHeroes = ["liu", "guan", "zhang", "sunjian", "zhaoyun", "huangzhong", "xingbao", "zhuge"];
+  var slotNames = ["\u57CE\u95E8", "\u8981\u9053", "\u8F6C\u89D2"];
+  var slotPosts2 = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
+  var heroCosts = { liu: 0, zhang: 12, guan: 20, sunjian: 16, zhaoyun: 24, huangzhong: 28, xingbao: 32, zhuge: 36 };
   var towers = {
     arrow: { name: "\u5F13\u5F29\u7BAD\u697C", cost: 80, range: 2.7, damage: 16, delay: 0.65 },
     fire: { name: "\u9739\u96F3\u6295\u77F3\u8F66", cost: 110, range: 2.4, damage: 24, delay: 1.1 },
     ice: { name: "\u6218\u9F13\u8425\u5BE8", cost: 110, range: 2.6, damage: 11, delay: 0.8 },
     lightning: { name: "\u8BF8\u845B\u8FDE\u5F29\u53F0", cost: 140, range: 2.8, damage: 25, delay: 1.2 }
   };
+  var towerIcon = { arrow: "\u{1F3F9}", fire: "\u{1FAA8}", ice: "\u{1F941}", lightning: "\u26A1" };
+  var chapterKindNames = [
+    { normal: "\u9EC4\u5DFE\u6B65\u5352", fast: "\u9EC4\u5DFE\u5FEB\u5175", armor: "\u9EC4\u5DFE\u529B\u58EB", boss: "\u5F20\u89D2" },
+    { normal: "\u897F\u51C9\u6B65\u5352", fast: "\u897F\u51C9\u94C1\u9A91", armor: "\u8463\u5353\u7532\u58EB", boss: "\u8463\u5353" },
+    { normal: "\u8BF8\u4FAF\u77DB\u5175", fast: "\u8BF8\u4FAF\u5F13\u624B", armor: "\u8BF8\u4FAF\u76FE\u536B", boss: "\u8881\u7ECD" },
+    { normal: "\u66F9\u519B\u77DB\u5175", fast: "\u66F9\u519B\u8F7B\u9A91", armor: "\u66F9\u519B\u76FE\u5175", boss: "\u590F\u4FAF\u6E0A" },
+    { normal: "\u5434\u519B\u8239\u5175", fast: "\u5434\u519B\u706B\u5175", armor: "\u5434\u519B\u76FE\u536B", boss: "\u9646\u900A" },
+    { normal: "\u9B4F\u519B\u77DB\u5175", fast: "\u9B4F\u519B\u5F29\u624B", armor: "\u9B4F\u519B\u91CD\u7532", boss: "\u53F8\u9A6C\u61FF" }
+  ];
+  var supplyOptions = [
+    ["\u7CAE\u8F66\u5230\u8D26", "\u519B\u9977 +80", () => {
+      gainGold(80);
+    }],
+    ["\u64C2\u9F13\u52A9\u6218", "\u4E0B\u4E00\u6CE2\u519B\u68B0\u4F24\u5BB3 +30%", () => {
+      game.volley = 1.3;
+    }],
+    ["\u62A2\u4FEE\u57CE\u95E8", "\u6062\u590D 4 \u8010\u4E45", () => {
+      game.hp = Math.min(20, game.hp + 4);
+    }]
+  ];
+  var boons = [
+    ["\u519B\u68B0\u4F24\u5BB3 +15%", () => {
+      game.towerDamage *= 1.15;
+    }],
+    ["\u57CE\u5BE8\u6062\u590D 5 \u8010\u4E45", () => {
+      game.hp = Math.min(20, game.hp + 5);
+    }],
+    ["\u9752\u9F99\u65A9\u51B7\u5374\u7F29\u77ED 2 \u79D2", () => {
+      game.quickSkill = Math.min(10, game.quickSkill + 2);
+    }],
+    ["\u83B7\u5F97 180 \u519B\u9977", () => {
+      gainGold(180);
+    }]
+  ];
   var segments = path.slice(1).map(([x, z], i) => {
     const [sx, sz] = path[i];
     const dx = x - sx, dz = z - sz;
@@ -16611,21 +16864,48 @@ void main(){
   var totalLength = segments.reduce((s, seg) => s + seg.length, 0);
   var ROSTER_KEY = "mengjiang_v26_roster";
   var STARS_KEY = "mengjiang_v22_stars";
+  var HINT_KEY = "mengjiang_v25_hint";
+  var GIFT_KEY = "mengjiang_v25_chapter_gift";
+  var NAME_KEY = "mengjiang_v24_player_name";
+  var ID_KEY = "mengjiang_v24_player_id";
+  var DAILY_BEST_KEY = "mengjiang_v24_daily_personal_best";
+  var progression = createProgression(() => globalThis.localStorage, "mengjiang_v25_camp", todayKey);
   function defaultRoster() {
     return { unlocked: { liu: true, guan: false, zhang: false }, slots: ["liu", null, null], tokens: 0, likes: 0, shares: 0, ads: 0, dailyToken: "", likesDay: "", sharesDay: "", adsDay: "" };
   }
   function loadRoster() {
     const saved = readJSON(ROSTER_KEY, null);
     if (!saved || typeof saved !== "object") return defaultRoster();
-    const base = defaultRoster();
-    const unlocked = { ...base.unlocked, ...saved.unlocked || {}, liu: true };
-    return { ...base, ...saved, unlocked, tokens: Math.max(0, Number(saved.tokens) || 0) };
+    const unlocked = { liu: true, guan: !!saved.unlocked?.guan, zhang: !!saved.unlocked?.zhang };
+    for (const kind of Object.keys(featuredHeroes)) unlocked[kind] = !!saved.unlocked?.[kind];
+    const slots = [0, 1, 2].map((i) => {
+      const kind = saved.slots?.[i];
+      return unlocked[kind] || featuredHeroes[kind] ? kind : null;
+    });
+    if (!slots.includes("liu")) {
+      const empty = slots.indexOf(null);
+      slots[empty < 0 ? 0 : empty] = "liu";
+    }
+    return {
+      unlocked,
+      slots,
+      tokens: Math.max(0, Number(saved.tokens) || 0),
+      likes: Math.max(0, Number(saved.likes) || 0),
+      shares: Math.max(0, Number(saved.shares) || 0),
+      ads: Math.max(0, Number(saved.ads) || 0),
+      dailyToken: typeof saved.dailyToken === "string" ? saved.dailyToken : "",
+      likesDay: typeof saved.likesDay === "string" ? saved.likesDay : "",
+      sharesDay: typeof saved.sharesDay === "string" ? saved.sharesDay : "",
+      adsDay: typeof saved.adsDay === "string" ? saved.adsDay : ""
+    };
   }
   var roster = loadRoster();
   var stars = readJSON(STARS_KEY, Array(levels.length).fill(0));
   if (!Array.isArray(stars) || stars.length !== levels.length) stars = Array(levels.length).fill(0);
+  stars = stars.map((n) => Number.isInteger(n) ? Math.max(0, Math.min(3, n)) : 0);
   var portraits = {};
   var hits = [];
+  var pops = [];
   var screenName = "home";
   var message = "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
   var field = null;
@@ -16633,13 +16913,26 @@ void main(){
   var battleReady = false;
   var adOverlay = null;
   var selectedTower = "arrow";
+  var pageScroll = 0;
+  var slotPick = -1;
+  var reward = null;
+  var boonChoices = null;
+  var rankMode = "campaign";
+  var rankState = { loading: false, error: "", title: "", entries: [], personal: null, week: "", closed: false };
+  var nextPurse = 0;
+  var drag = null;
   var game = {
     level: 0,
+    difficulty: 0,
     stars,
     nextId: 0,
     time: 0,
     selected: "arrow",
     selectedPad: -1,
+    daily: false,
+    dailyRule: null,
+    dailyDate: null,
+    endless: false,
     hp: 20,
     gold: 400,
     wave: 0,
@@ -16661,23 +16954,201 @@ void main(){
     slots: roster.slots,
     speed: 1,
     spawning: 0,
-    spawnClock: 0
+    spawnClock: 0,
+    kills: 0,
+    combo: 0,
+    comboUntil: 0,
+    volley: 1,
+    claimedWave: 0,
+    pendingBoon: false,
+    towerDamage: 1,
+    quickSkill: 0,
+    guestCooldown: 0,
+    guestAttack: 0,
+    heroCooldown: 0,
+    roarCooldown: 0,
+    earned: 0,
+    revived: false,
+    goldDoubled: false,
+    heroTraining: [{ level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }]
   };
   function saveRoster() {
     writeJSON(ROSTER_KEY, roster);
   }
+  function saveStars() {
+    writeJSON(STARS_KEY, stars);
+    game.stars = stars;
+  }
+  function campaignMode() {
+    return !game.daily && !game.endless;
+  }
+  function rules() {
+    return difficulties[campaignMode() ? game.difficulty : 0];
+  }
   function chapterOf(level) {
     return Math.min(5, Math.floor(level / 3));
   }
-  function spriteRootsForLoaded() {
+  function currentChapter() {
+    return campaignMode() ? chapterOf(game.level) : 0;
+  }
+  function campaignWaves(level) {
+    const scaled = 5 + Math.floor(level / 3);
+    return level < 12 ? scaled : Math.min(9, scaled);
+  }
+  function waveLimit() {
+    return game.endless ? Infinity : game.daily ? 5 : campaignWaves(game.level);
+  }
+  function frontierLevel() {
+    const firstOpen = stars.findIndex((s, i) => !s && (i === 0 || stars[i - 1] > 0));
+    return firstOpen >= 0 ? firstOpen : levels.length - 1;
+  }
+  function heroGrowthPoints() {
+    return Math.min(9, stars.reduce((total, n) => total + n, 0));
+  }
+  function heroDeployed(kind) {
+    return roster.slots.includes(kind);
+  }
+  function heroPost(kind) {
+    const slot = roster.slots.indexOf(kind);
+    return slot < 0 ? null : slotPosts2[slot];
+  }
+  function heroReady(kind) {
+    if (!kind) return false;
+    if (roster.unlocked[kind]) return true;
+    const feat = featuredHeroes[kind];
+    return !!(feat && campaignMode() && currentChapter() === feat.chapter);
+  }
+  function syncRoster() {
+    game.slots = [...roster.slots];
+    game.unlocked = { ...roster.unlocked };
+  }
+  function pruneFeaturedSlots() {
+    let changed = false;
+    roster.slots = roster.slots.map((kind) => {
+      if (kind && !heroReady(kind)) {
+        changed = true;
+        return null;
+      }
+      return kind;
+    });
+    if (!roster.slots.includes("liu")) {
+      const empty = roster.slots.indexOf(null);
+      roster.slots[empty < 0 ? 0 : empty] = "liu";
+      changed = true;
+    }
+    if (changed) saveRoster();
+    syncRoster();
+  }
+  function firstSession() {
+    try {
+      return globalThis.localStorage.getItem(HINT_KEY) !== "1";
+    } catch {
+      return false;
+    }
+  }
+  function markFirstSession() {
+    try {
+      globalThis.localStorage.setItem(HINT_KEY, "1");
+    } catch {
+    }
+  }
+  function placementLine() {
+    if (game.daily) return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218";
+    if (firstSession()) return heroDeployed("guan") ? "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u4E09\u6CE2\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u7136\u540E\u70B9\u9752\u9F99\u65A9\u3002" : "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u6843\u56ED\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u5218\u5907\u4F1A\u4E0B\u4EE4\u96C6\u706B\u3002";
+    if (campaignMode() && (stars[game.level] || 0) < 3) return "\u672C\u5173\u4E09\u661F\uFF1A\u5B88\u57CE\u540E\u8010\u4E45\u7559\u5230 16\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
+    return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
+  }
+  function starScore() {
+    return game.hp >= 16 ? 3 : game.hp >= 9 ? 2 : 1;
+  }
+  function starGoalLine(score) {
+    if (score >= 3) return "\u4E09\u661F\u8FBE\u6210\uFF1A\u8010\u4E45\u7559\u5230\u4E86 16\u3002";
+    if (score === 2) return "\u4E8C\u661F\u3002\u518D\u6218\u5E76\u628A\u8010\u4E45\u7559\u5230 16\uFF0C\u5C31\u80FD\u62FF\u4E09\u661F\u3002";
+    return "\u4E00\u661F\u3002\u8010\u4E45\u7559\u5230 9 \u62FF\u4E8C\u661F\uFF0C\u7559\u5230 16 \u62FF\u4E09\u661F\u3002";
+  }
+  function nextRewardLine() {
+    const save = progression.read();
+    const claimed = save.lastClaim >= save.day || save.loginDay >= 7;
+    const streak = claimed ? "\u7B7E\u5230 " + Math.min(7, save.loginDay) + "/7" : "\u4ECA\u65E5\u53EF\u7B7E\u5230 \xB7 " + save.loginDay + "/7";
+    if (!stars.some(Boolean)) return "\u9996\u6218\uFF1A\u5B88\u4F4F\u6843\u56ED\u62FF\u7B2C\u4E00\u661F \xB7 " + streak;
+    if (!roster.unlocked.zhang) return "\u5F20\u98DE\u8FD8\u5DEE " + Math.max(0, heroCosts.zhang - roster.tokens) + " \u679A\u4E49\u519B\u4EE4 \xB7 " + streak;
+    if (!roster.unlocked.guan) return "\u5173\u7FBD\u8FD8\u5DEE " + Math.max(0, heroCosts.guan - roster.tokens) + " \u679A\u4E49\u519B\u4EE4 \xB7 " + streak;
+    const nextFeat = Object.keys(featuredHeroes).find((kind) => !roster.unlocked[kind]);
+    if (nextFeat) return heroNames2[nextFeat] + "\u8FD8\u5DEE " + Math.max(0, heroCosts[nextFeat] - roster.tokens) + " \u679A\u4E49\u519B\u4EE4 \xB7 " + streak;
+    const short = stars.findIndex((n) => n > 0 && n < 3);
+    if (short >= 0) return levels[short] + " \u8FD8\u5DEE\u4E09\u661F \xB7 " + streak;
+    return "\u540D\u5C06\u5DF2\u9F50 \xB7 " + streak;
+  }
+  function heroDamage(amount) {
+    const guan = game.heroTraining[1];
+    const bonus = (guan.level - 1) * 0.025 + guan.gear * 0.04 + (amount === 130 ? guan.skill * 0.08 : 0);
+    return Math.round(amount * (1 + (game.daily ? 0 : heroGrowthPoints() * 0.04) + bonus));
+  }
+  function dailyRuleFor(day = todayKey()) {
+    const [year, month, date] = day.split("-").map(Number);
+    const index = Math.floor(Date.UTC(year, month - 1, date) / 864e5) % dailyRules.length;
+    return dailyRules[index];
+  }
+  function getPlayerId() {
+    try {
+      let id2 = globalThis.localStorage.getItem(ID_KEY);
+      if (!id2) {
+        id2 = Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+        globalThis.localStorage.setItem(ID_KEY, id2);
+      }
+      return id2;
+    } catch {
+      return "previewplayer000000000000000001";
+    }
+  }
+  function getPlayerName() {
+    const fallback = "\u4E49\u519B-" + getPlayerId().replace(/[^a-z0-9]/ig, "").slice(-4).toUpperCase();
+    let saved = "";
+    try {
+      saved = globalThis.localStorage.getItem(NAME_KEY) || "";
+    } catch {
+    }
+    return (saved || fallback).replace(/[<>]/g, "").trim().slice(0, 12) || fallback;
+  }
+  function setPlayerName(name) {
+    const clean = String(name || "").replace(/[<>]/g, "").trim().slice(0, 12) || getPlayerName();
+    try {
+      globalThis.localStorage.setItem(NAME_KEY, clean);
+    } catch {
+    }
+    return clean;
+  }
+  function gainGold(amount) {
+    game.gold += amount;
+    game.earned = (game.earned || 0) + amount;
+  }
+  function stageLabel() {
+    if (game.daily) return "\u6BCF\u65E5\u6311\u6218 \xB7 " + (game.dailyRule?.name || "\u4ECA\u65E5");
+    if (game.endless) return "\u65E0\u5C3D\u5B88\u57CE";
+    return "\u7B2C" + (game.level + 1) + "\u5173 \xB7 " + levels[game.level];
+  }
+  function chapterGiftAmount() {
+    if (game.daily || game.endless || game.level % 3 !== 2) return 0;
+    const claimed = readJSON(GIFT_KEY, []);
+    return Array.isArray(claimed) && claimed.includes(Math.floor(game.level / 3)) ? 0 : 120;
+  }
+  function takeChapterGift() {
+    const amount = chapterGiftAmount();
+    if (!amount) return 0;
+    const claimed = readJSON(GIFT_KEY, []);
+    claimed.push(Math.floor(game.level / 3));
+    writeJSON(GIFT_KEY, claimed);
+    return amount;
+  }
+  function spriteRootsForChapter(chapter) {
     const roots = {};
     for (const kind of allHeroes.concat(["normal", "fast", "armor", "boss"])) roots[kind] = "./subpackages/battle/sprites/";
     for (const role of ["normal", "fast", "armor", "elite", "boss"]) roots["hj-" + role] = "./subpackages/battle/sprites/";
-    for (let c2 = 1; c2 < 6; c2++) {
-      const pack = chapterPack[c2];
-      const prefix = chapterPrefix2[c2];
-      roots["__pack_" + pack] = "./subpackages/" + pack + "/sprites/";
-      void prefix;
+    if (chapter > 0) {
+      const prefix = chapterPrefix2[chapter];
+      for (const role of ["normal", "fast", "armor", "elite", "boss"]) {
+        roots[prefix + "-" + role] = "./subpackages/" + chapterPack[chapter] + "/sprites/";
+      }
     }
     return roots;
   }
@@ -16730,22 +17201,15 @@ void main(){
     ctx.fillStyle = grad;
     ctx.fill();
   }
-  function heroMaxScroll() {
-    const contentBottom = 306 + allHeroes.length * 116 + 28;
-    return Math.max(0, contentBottom - H + 16);
-  }
   var FONT = '"WenQuanYi Micro Hei", "PingFang SC", sans-serif';
   var EMOJI = '"Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
-  var chapterShort = ["\u9EC4\u5DFE", "\u8BA8\u8463", "\u7FA4\u96C4", "\u6C49\u4E2D", "\u5937\u9675", "\u5317\u4F10"];
-  var heroScroll = 0;
-  var drag = null;
   function text(str, x, y2, size, color, align, weight) {
     ctx.fillStyle = color || "#173a2f";
     ctx.font = (weight || 700) + " " + size + "px " + FONT;
     if (weight === "bold") ctx.font = "bold " + size + "px " + FONT;
     ctx.textAlign = align || "left";
     ctx.textBaseline = "middle";
-    ctx.fillText(str, x, y2);
+    ctx.fillText(String(str), x, y2);
   }
   function strokeRound(x, y2, w, h2, r, color, width) {
     ctx.strokeStyle = color;
@@ -16764,6 +17228,47 @@ void main(){
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(glyph, x, y2);
+  }
+  function wrapText(str, x, y2, max, size, color) {
+    ctx.font = "500 " + size + "px " + FONT;
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let line = "";
+    let yy = y2;
+    for (const ch2 of String(str)) {
+      if (ctx.measureText(line + ch2).width > max) {
+        ctx.fillText(line, x, yy);
+        line = ch2;
+        yy += size + 6;
+      } else line += ch2;
+    }
+    if (line) ctx.fillText(line, x, yy);
+    return yy;
+  }
+  function wrapTextTight(str, x, y2, max, size, color) {
+    ctx.font = "500 " + size + "px " + FONT;
+    const lines = [];
+    let line = "";
+    for (const ch2 of String(str)) {
+      if (line && ctx.measureText(line + ch2).width > max) {
+        lines.push(line);
+        line = ch2;
+      } else line += ch2;
+    }
+    if (line) lines.push(line);
+    if (lines.length > 1 && lines[lines.length - 1].length <= 2) {
+      lines[lines.length - 2] += lines.pop();
+    }
+    ctx.fillStyle = color;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    let yy = y2;
+    for (const item of lines) {
+      ctx.fillText(item, x, yy);
+      yy += size + 6;
+    }
+    return yy - (size + 6);
   }
   function homeLayout() {
     const short = H <= 700;
@@ -16876,22 +17381,52 @@ void main(){
       inset: 12
     };
   }
-  function grantToken(kind) {
-    const day = todayKey();
-    const dayKey = kind + "Day";
-    if (roster[dayKey] === day) {
-      message = "\u4ECA\u65E5\u8FD9\u9879\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86";
+  function scrollLimit(contentBottom) {
+    return Math.max(0, contentBottom - H + 16);
+  }
+  function heroMaxScroll() {
+    return scrollLimit(430 + allHeroes.length * 168 + 48);
+  }
+  function collectClaimed(kind) {
+    return roster[kind + "Day"] === todayKey();
+  }
+  function grantCollect(kind) {
+    const names = { likes: "\u70B9\u8D5E", shares: "\u5206\u4EAB", ads: "\u770B\u5E7F\u544A" };
+    if (collectClaimed(kind)) {
+      message = "\u4ECA\u65E5" + names[kind] + "\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86\u3002";
       return false;
     }
-    roster[dayKey] = day;
+    roster[kind + "Day"] = todayKey();
+    roster.tokens += 1;
     roster[kind] = (roster[kind] || 0) + 1;
+    saveRoster();
+    message = names[kind] + "\u5DF2\u8BB0\u4E0B\uFF0C\u4E49\u519B\u4EE4 +1\u3002\u73B0\u5728\u6709 " + roster.tokens + " \u679A\u3002";
+    return true;
+  }
+  function grantDailyToken() {
+    const day = todayKey();
+    if (roster.dailyToken === day) return false;
+    roster.dailyToken = day;
     roster.tokens += 1;
     saveRoster();
-    message = "\u4E49\u519B\u4EE4 +1\uFF0C\u73B0\u5728\u6709 " + roster.tokens + " \u679A";
+    return true;
+  }
+  function checkIn() {
+    if (!progression.login()) {
+      message = "\u4ECA\u65E5\u7B7E\u5230\u5DF2\u7ECF\u9886\u8FC7\u4E86\u3002";
+      return false;
+    }
+    grantDailyToken();
+    message = "\u6BCF\u65E5\u7B7E\u5230\u5B8C\u6210\uFF0C\u94DC\u94B1\u5DF2\u5165\u8D26\uFF0C\u4E49\u519B\u4EE4 +1\u3002\u73B0\u5728\u6709 " + roster.tokens + " \u679A\u3002";
     return true;
   }
   async function onShare() {
     audio.tap();
+    if (collectClaimed("shares")) {
+      message = "\u4ECA\u65E5\u5206\u4EAB\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86\u3002";
+      draw();
+      return;
+    }
     globalThis.__MG_SHARE_CONFIRMED = false;
     if (!globalThis.__MG.isWx) {
       adOverlay = { kind: "share", title: "\u5206\u4EAB\uFF08\u9884\u89C8\uFF09", body: "\u786E\u8BA4\u5206\u4EAB\u540E\u53D1\u653E 1 \u679A\u4E49\u519B\u4EE4\u3002\u6B63\u5F0F\u73AF\u5883\u8D70 wx.shareAppMessage\u3002" };
@@ -16899,33 +17434,91 @@ void main(){
       return;
     }
     const ok = await shareGame("\u840C\u5C06\u5B88\u4E09\u56FD \xB7 \u6843\u56ED\u8D77\u5175");
-    if (ok) grantToken("shares");
+    if (ok) grantCollect("shares");
     else message = "\u5206\u4EAB\u672A\u5B8C\u6210\uFF0C\u4E49\u519B\u4EE4\u672A\u53D1\u653E";
     draw();
   }
-  async function onRewarded() {
+  async function onRewarded(kind) {
     audio.tap();
+    if (kind === "ads" && collectClaimed("ads")) {
+      message = "\u4ECA\u65E5\u770B\u5E7F\u544A\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86\u3002";
+      draw();
+      return;
+    }
     if (!globalThis.__MG.isWx) {
-      adOverlay = { kind: "rewarded", title: "\u6FC0\u52B1\u89C6\u9891 \xB7 \u6D4B\u8BD5\u5360\u4F4D", body: "\u5E7F\u544A\u4F4D " + REWARDED_AD_UNIT_ID + "\u3002\u770B\u5B8C\u624D\u53D1\u4E49\u519B\u4EE4\u3002" };
+      adOverlay = { kind: kind || "rewarded", title: "\u6FC0\u52B1\u89C6\u9891 \xB7 \u6D4B\u8BD5\u5360\u4F4D", body: "\u5E7F\u544A\u4F4D " + REWARDED_AD_UNIT_ID + "\u3002\u770B\u5B8C\u624D\u53D1\u5956\u52B1\u3002" };
       draw();
       return;
     }
     const ended = await showRewarded();
-    if (ended) grantToken("ads");
-    else message = "\u5E7F\u544A\u672A\u770B\u5B8C\uFF0C\u4E49\u519B\u4EE4\u672A\u53D1\u653E";
+    finishRewardAd(kind, ended);
     draw();
+  }
+  function finishRewardAd(kind, ended) {
+    if (!ended) {
+      message = "\u5E7F\u544A\u672A\u770B\u5B8C\uFF0C\u5956\u52B1\u672A\u53D1\u653E";
+      return;
+    }
+    if (kind === "ads") grantCollect("ads");
+    else if (kind === "revive") grantRevive();
+    else if (kind === "double") grantDouble();
   }
   function unlockHero(kind) {
     const cost = heroCosts[kind] || 0;
-    if (roster.unlocked[kind] || roster.tokens < cost) return;
+    if (kind === "liu" || roster.unlocked[kind] || roster.tokens < cost) return;
     roster.tokens -= cost;
     roster.unlocked[kind] = true;
     const empty = roster.slots.indexOf(null);
     if (empty >= 0) roster.slots[empty] = kind;
-    game.slots = roster.slots;
+    syncRoster();
     saveRoster();
-    message = heroNames[kind] + "\u5DF2\u51FA\u5C71";
+    message = heroNames2[kind] + "\u5DF2\u51FA\u5C71\u3002\u53EF\u5728\u6B66\u5C06\u69FD\u91CC\u8C03\u6574\u4E0A\u9635\u3002";
     audio.tap();
+  }
+  function assignSlot(slot, kind) {
+    if (kind && !heroReady(kind)) return;
+    const previous = roster.slots[slot];
+    const other = kind ? roster.slots.indexOf(kind) : -1;
+    roster.slots[slot] = kind || null;
+    if (other >= 0 && other !== slot) roster.slots[other] = previous;
+    if (!roster.slots.includes("liu") && roster.unlocked.liu) {
+      const empty = roster.slots.indexOf(null);
+      roster.slots[empty < 0 ? 0 : empty] = "liu";
+    }
+    saveRoster();
+    syncRoster();
+    slotPick = -1;
+  }
+  function unlockFeaturedByStars(level) {
+    const chapter = Math.floor(level / 3);
+    const kind = Object.keys(featuredHeroes).find((id2) => featuredHeroes[id2].chapter === chapter);
+    if (!kind || roster.unlocked[kind]) return;
+    const chapterStars = stars.slice(chapter * 3, chapter * 3 + 3);
+    if (chapterStars.length < 3 || chapterStars.some((n) => n < 3)) return;
+    roster.unlocked[kind] = true;
+    saveRoster();
+    message = heroNames2[kind] + "\u56E0\u672C\u7AE0\u4E09\u661F\u901A\u5173\uFF0C\u6C38\u4E45\u52A0\u5165\u4E49\u519B\u3002";
+  }
+  function drawHeader(title, back) {
+    ctx.fillStyle = "#0d1c18";
+    ctx.fillRect(0, 0, W, H);
+    fillRoundGrad(12, 14, 44, 36, 18, [[0, "#fff8e6"], [1, "#f3ddb0"]]);
+    strokeRound(12, 14, 44, 36, 18, "#e2bc72", 1.5);
+    text("\u2039", 34, 32, 24, "#6a4314", "center");
+    hit(12, 14, 44, 36, back);
+    text(title, W / 2, 32, 20, "#fff0bd", "center");
+  }
+  function beginScrollClip() {
+    pageScroll = Math.max(0, pageScroll);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 58, W, H - 58);
+    ctx.clip();
+    ctx.translate(0, -pageScroll);
+  }
+  function scrollHit(x, y2, w, h2, action) {
+    if (y2 + h2 < 58 + pageScroll || y2 > H + pageScroll) return;
+    hit(x, y2 - pageScroll, w, h2, action);
   }
   function drawHomeScene(x, y2, w, h2) {
     const sx = w / 360, sy = h2 / 176;
@@ -17056,6 +17649,12 @@ void main(){
     roundRect(x, y2, w, h2, 18);
     ctx.stroke();
   }
+  function openScreen(name) {
+    screenName = name;
+    pageScroll = 0;
+    slotPick = -1;
+    if (name === "rank") loadRanks(rankMode);
+  }
   function drawHome() {
     const L = homeLayout();
     const bg = ctx.createLinearGradient(0, 0, 0, H);
@@ -17064,17 +17663,19 @@ void main(){
     bg.addColorStop(1, "#0e241f");
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    const focus = Math.min(17, stars.findIndex((n) => !n) < 0 ? 17 : stars.findIndex((n) => !n));
-    game.level = Math.max(0, focus);
+    const focus = frontierLevel();
     const starsTotal = stars.reduce((a, b) => a + b, 0);
+    const cleared = stars.filter(Boolean).length;
+    const chapterIndex = chapterOf(focus);
+    const paid = progression.read().dailyPaid === todayKey();
     fillRound(L.pad, L.pad, 75.3, 26.3, 13, "#fff5d6");
     strokeRound(L.pad, L.pad, 75.3, 26.3, 13, "#e6b355", 2);
     icon("\u2B50", L.pad + 14, L.pad + 13.2, 13);
     text(starsTotal + " / 54", L.pad + 28, L.pad + 13.2, 12, "#9e4710");
-    fillRound(L.pad + 81.3, L.pad, 95.9, 26.3, 13, "#fff5d6");
-    strokeRound(L.pad + 81.3, L.pad, 95.9, 26.3, 13, "#e6b355", 2);
+    fillRound(L.pad + 81.3, L.pad, 108, 26.3, 13, "#fff5d6");
+    strokeRound(L.pad + 81.3, L.pad, 108, 26.3, 13, "#e6b355", 2);
     icon("\u2694\uFE0F", L.pad + 95.3, L.pad + 13.2, 13);
-    text("\u4F24\u5BB3 +0%", L.pad + 109, L.pad + 13.2, 12, "#9e4710");
+    text("\u4F24\u5BB3 +" + heroGrowthPoints() * 4 + "%", L.pad + 109, L.pad + 13.2, 12, "#9e4710");
     fillRound(W - L.pad - 77.8, L.pad, 77.8, 26.3, 13, "#d7fbe5");
     strokeRound(W - L.pad - 77.8, L.pad, 77.8, 26.3, 13, "#7cd9a2", 2);
     if (battleReady) {
@@ -17108,33 +17709,33 @@ void main(){
       ctx.fillText(g2, tx + tile / 2, L.titleY + L.titleH / 2);
       tx += tile + gap;
     }
-    text("\u5F53\u524D\u5173\u5361\uFF1A\u7B2C " + (game.level + 1) + " \u5173 \xB7 " + levels[game.level], W / 2, L.progressY, 12, "#6e4522", "center");
+    text("\u5F53\u524D\u5173\u5361\uFF1A\u7B2C " + (focus + 1) + " \u5173 \xB7 " + levels[focus], W / 2, L.progressY, 12, "#6e4522", "center");
     const chibiX = (W - L.chibiW) / 2;
     drawHomeScene(chibiX, L.chibiY, L.chibiW, L.chibiH);
     if (L.bubble) {
-      const speech = roster.unlocked.guan || roster.unlocked.zhang ? "\u201C\u9EC4\u5DFE\u4E4B\u4E71 \xB7 \u9EA6\u6D6A\u91D1\u9EC4\uFF0C\u524D\u5F80 " + levels[game.level] + "~\u201D" : "\u201C\u4E3B\u516C\uFF01\u5218\u5907\u5DF2\u6574\u88C5\u5F85\u53D1\uFF0C\u6536\u96C6\u4E49\u519B\u4EE4\u53EF\u8BF7\u5173\u7FBD\u3001\u5F20\u98DE\u51FA\u5C71~\u201D";
+      const speech = !roster.unlocked.guan && !roster.unlocked.zhang ? "\u201C\u4E3B\u516C\uFF01\u5218\u5907\u5DF2\u6574\u88C5\u5F85\u53D1\uFF0C\u6536\u96C6\u4E49\u519B\u4EE4\u53EF\u8BF7\u5173\u7FBD\u3001\u5F20\u98DE\u51FA\u5C71~\u201D" : "\u201C" + chapters[chapterIndex] + " \xB7 " + homeMoods[chapterIndex] + "\uFF0C\u524D\u5F80 " + levels[focus] + "~\u201D";
       fillRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, "#fff");
       strokeRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, "#e6b35c", 2);
       text(speech, W / 2, L.speechY + L.speechH / 2, W < 380 ? 10 : 11.5, "#5c3112", "center");
     }
     fillRound(stageX + 12, L.hookY, stageW - 24, L.hookH, 12, "#fff6df");
     strokeRound(stageX + 12, L.hookY, stageW - 24, L.hookH, 12, "#e2c27a", 1.5);
-    text("\u9996\u6218\uFF1A\u5B88\u4F4F\u6843\u56ED\u62FF\u7B2C\u4E00\u661F \xB7 \u4ECA\u65E5\u53EF\u7B7E\u5230 \xB7 0/7", W / 2, L.hookY + L.hookH / 2, L.short ? 11 : 12, "#6a3d12", "center");
+    text(nextRewardLine(), W / 2, L.hookY + L.hookH / 2, L.short ? 11 : 12, "#6a3d12", "center");
     hit(stageX + 12, L.hookY, stageW - 24, L.hookH, () => {
-      screenName = "heroes";
-      heroScroll = 0;
+      if (!roster.unlocked.zhang || !roster.unlocked.guan) openScreen("heroes");
+      else openScreen("camp");
     });
     fillRound(stageX + 12, L.playY, stageW - 24, L.playH, 24, "#a84e07");
     fillRoundGrad(stageX + 12, L.playY, stageW - 24, L.playH - 5, 22, [[0, "#ffe066"], [0.56, "#ffa826"], [1, "#ef7b16"]]);
     strokeRound(stageX + 12, L.playY, stageW - 24, L.playH - 5, 22, "#fff6c9", 2);
-    const playLabel = stars.some(Boolean) ? "\u7EE7\u7EED\u5B88\u57CE\uFF01" : "\u5F00\u59CB\u5B88\u57CE\uFF01";
+    const playLabel = cleared > 0 ? "\u7EE7\u7EED\u7B2C " + (focus + 1) + " \u5173 \xB7 " + levels[focus] : "\u5F00\u59CB\u5B88\u57CE\uFF01";
     ctx.font = "800 16px " + FONT;
     const playTextW = ctx.measureText(playLabel).width;
     const playIcon = 16;
     const playGroup = playIcon + 4 + playTextW;
     icon("\u2694\uFE0F", W / 2 - playGroup / 2 + playIcon / 2, L.playY + L.playH / 2 - 1, playIcon);
-    text(playLabel, W / 2 - playGroup / 2 + playIcon + 4, L.playY + L.playH / 2 - 1, 16, "#472004", "left", 800);
-    hit(stageX + 12, L.playY, stageW - 24, L.playH, () => enterBattle());
+    text(playLabel, W / 2 - playGroup / 2 + playIcon + 4, L.playY + L.playH / 2 - 1, playLabel.length > 10 ? 13 : 16, "#472004", "left", 800);
+    hit(stageX + 12, L.playY, stageW - 24, L.playH, () => startCampaign(focus));
     fillRound(stageX + 12, L.routeBtnY, stageW - 24, 44, 22, "#1d643f");
     fillRoundGrad(stageX + 12, L.routeBtnY, stageW - 24, 39, 20, [[0, "#58c78a"], [1, "#2f9660"]]);
     strokeRound(stageX + 12, L.routeBtnY, stageW - 24, 39, 20, "#b9f3cf", 2);
@@ -17146,9 +17747,7 @@ void main(){
     const routeGroup = routeIcon + 4 + routeTextW;
     icon("\u{1F5FA}\uFE0F", W / 2 - routeGroup / 2 + routeIcon / 2, L.routeBtnY + 21, routeIcon);
     text(routeLabel, W / 2 - routeGroup / 2 + routeIcon + 4, L.routeBtnY + 21, routeSize, "#fff", "left", 800);
-    hit(stageX + 12, L.routeBtnY, stageW - 24, 44, () => {
-      message = "\u5F81\u6218\u8DEF\u7EBF\u56FE\u7A0D\u540E\u5F00\u653E";
-    });
+    hit(stageX + 12, L.routeBtnY, stageW - 24, 44, () => openScreen("route"));
     fillRound(L.pad, L.routeY, W - L.pad * 2, L.routeH, 18, "#fff6e4");
     strokeRound(L.pad, L.routeY, W - L.pad * 2, L.routeH, 18, "#dda54e", 2.5);
     icon("\u{1F5FA}\uFE0F", L.pad + 18, L.headY, 14);
@@ -17156,6 +17755,7 @@ void main(){
     fillRound(W - L.pad - 96, L.headY - 22, 86, 44, 22, "#ffe6a8");
     strokeRound(W - L.pad - 96, L.headY - 22, 86, 44, 22, "#dfa244", 1.5);
     text("\u5168\u90E8 18 \u5173 \u203A", W - L.pad - 53, L.headY, 11.5, "#7a3f10", "center", 800);
+    hit(W - L.pad - 96, L.headY - 22, 86, 44, () => openScreen("route"));
     const gapC = 6;
     const cardW = (W - L.pad * 2 - 20 - gapC * 2) / 3;
     for (let c2 = 0; c2 < 6; c2++) {
@@ -17165,8 +17765,8 @@ void main(){
       const start = c2 * 3;
       const unlocked = start === 0 || stars[start - 1] > 0;
       const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
-      fillRound(cx, cy, cardW, L.cardH, 12, unlocked ? c2 === Math.floor(game.level / 3) ? "#ffe08a" : "#fff" : "#ede4d2");
-      strokeRound(cx, cy, cardW, L.cardH, 12, unlocked ? c2 === Math.floor(game.level / 3) ? "#ef9c24" : "#e7c27c" : "#cfc2ab", 2);
+      fillRound(cx, cy, cardW, L.cardH, 12, unlocked ? c2 === chapterIndex ? "#ffe08a" : "#fff" : "#ede4d2");
+      strokeRound(cx, cy, cardW, L.cardH, 12, unlocked ? c2 === chapterIndex ? "#ef9c24" : "#e7c27c" : "#cfc2ab", 2);
       ctx.fillStyle = unlocked ? "#d97a26" : "#988b76";
       ctx.beginPath();
       ctx.arc(cx + cardW / 2, cy + (L.short ? 12 : 14), 9, 0, Math.PI * 2);
@@ -17177,23 +17777,18 @@ void main(){
         if (unlocked) text("\u2605" + chapterStars + "/9", cx + cardW / 2, cy + 50, 10, "#a65c14", "center");
         else icon("\u{1F512}", cx + cardW / 2, cy + 50, 12);
       }
+      hit(cx, cy, cardW, L.cardH, () => openScreen("route"));
     }
     const modeGap = 7;
     const modeW = (W - L.pad * 2 - modeGap * 3) / 4;
     const modes = [
-      ["\u{1F4C5}", "\u6BCF\u65E5\u6311\u6218", "\u901A\u5173\u9886 180 \u94DC\u94B1", [[0, "#ffe5e3"], [1, "#ffc2bd"]], "#ffaaa3", "#6b1d1a", () => {
-        message = "\u6BCF\u65E5\u6311\u6218\u7A0D\u540E\u5F00\u653E";
-      }],
-      ["\u26FA", "\u4E49\u519B\u8425\u5730", "", [[0, "#defce9"], [1, "#b3f0cb"]], "#8fe0b1", "#134a2d", () => {
-        message = "\u4E49\u519B\u8425\u5730\u7A0D\u540E\u5F00\u653E";
-      }],
+      ["\u{1F4C5}", "\u6BCF\u65E5\u6311\u6218", paid ? "\u4ECA\u65E5\u5DF2\u5165\u8D26" : "\u901A\u5173\u9886 180 \u94DC\u94B1", [[0, "#ffe5e3"], [1, "#ffc2bd"]], "#ffaaa3", "#6b1d1a", () => openScreen("daily")],
+      ["\u26FA", "\u4E49\u519B\u8425\u5730", "", [[0, "#defce9"], [1, "#b3f0cb"]], "#8fe0b1", "#134a2d", () => openScreen("camp")],
       ["\u{1F3C6}", "\u6392\u884C\u699C", "", [[0, "#fff3cc"], [1, "#ffdf85"]], "#f5c65c", "#5e3606", () => {
-        message = "\u6392\u884C\u699C\u7A0D\u540E\u5F00\u653E";
+        rankMode = "campaign";
+        openScreen("rank");
       }],
-      ["\u2694\uFE0F", "\u6843\u56ED\u6B66\u5C06", "", [[0, "#efe4ff"], [1, "#d8c2ff"]], "#c3a4fa", "#381e66", () => {
-        screenName = "heroes";
-        heroScroll = 0;
-      }]
+      ["\u2694\uFE0F", "\u6843\u56ED\u6B66\u5C06", "", [[0, "#efe4ff"], [1, "#d8c2ff"]], "#c3a4fa", "#381e66", () => openScreen("heroes")]
     ];
     modes.forEach((m, i) => {
       const x = L.pad + i * (modeW + modeGap);
@@ -17205,94 +17800,434 @@ void main(){
       hit(x, L.modeY, modeW, L.modeH, m[6]);
     });
   }
+  function featuredSkillText(kind) {
+    return {
+      sunjian: "\u5BF9\u8EAB\u8FB9\u654C\u519B\u731B\u780D\u4E00\u5708\uFF0C\u9002\u5408\u5835\u4F4F\u8DEF\u53E3\u3002",
+      zhaoyun: "\u8FDE\u7EED\u523A\u51FB\u9644\u8FD1\u591A\u540D\u654C\u519B\uFF0C\u4E13\u6253\u51B2\u5728\u524D\u9762\u7684\u4EBA\u3002",
+      huangzhong: "\u5411\u8FDC\u5904\u8FDE\u5C04\uFF0C\u4F18\u5148\u6253\u8D70\u5F97\u6700\u8FDC\u7684\u654C\u519B\u3002",
+      xingbao: "\u4E24\u4EBA\u540C\u65F6\u51FA\u624B\uFF0C\u8FD1\u5904\u654C\u519B\u8FDE\u5403\u4E24\u4E0B\u3002",
+      zhuge: "\u5E03\u4E0B\u516B\u9635\uFF0C\u8303\u56F4\u5185\u654C\u519B\u51CF\u901F\u5E76\u53D7\u5230\u706B\u653B\u3002"
+    }[kind] || "";
+  }
   function drawHeroes() {
-    heroScroll = Math.max(0, Math.min(heroMaxScroll(), heroScroll));
-    ctx.fillStyle = "#0d1c18";
-    ctx.fillRect(0, 0, W, H);
-    fillRoundGrad(12, 14, 44, 36, 18, [[0, "#fff8e6"], [1, "#f3ddb0"]]);
-    strokeRound(12, 14, 44, 36, 18, "#e2bc72", 1.5);
-    text("\u2039", 34, 32, 24, "#6a4314", "center");
-    hit(12, 14, 44, 36, () => {
+    pageScroll = Math.max(0, Math.min(heroMaxScroll(), pageScroll));
+    drawHeader("\u6843\u56ED\u4E49\u519B", () => {
       screenName = "home";
     });
-    text("\u6843\u56ED\u4E49\u519B", W / 2, 32, 20, "#fff0bd", "center");
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0, 58, W, H - 58);
-    ctx.clip();
-    ctx.translate(0, -heroScroll);
+    beginScrollClip();
     fillRound(16, 66, W - 32, 36, 12, "rgba(223,176,92,.16)");
     text("\u4E49\u519B\u4EE4 " + roster.tokens + " \xB7 \u6BCF\u5929\u7B7E\u5230\u3001\u70B9\u8D5E\u3001\u5206\u4EAB\u3001\u770B\u5E7F\u544A\u5404 +1", 28, 84, 12, "#ffe9a8");
-    const actions = [
-      ["\u{1F44D}", "\u70B9\u8D5E +1", 16, () => grantToken("likes")],
-      ["\u{1F4E3}", "\u5206\u4EAB +1", 16 + (W - 48) / 3 + 8, () => onShare()],
-      ["\u{1F4FA}", "\u770B\u5E7F\u544A +1", 16 + 2 * ((W - 48) / 3 + 8), () => onRewarded()]
-    ];
     const aw = (W - 48) / 3;
-    actions.forEach((a, i) => {
+    const collect = [
+      ["\u{1F44D}", collectClaimed("likes") ? "\u4ECA\u65E5\u5DF2\u70B9\u8D5E" : "\u70B9\u8D5E +1", () => grantCollect("likes")],
+      ["\u{1F4E3}", collectClaimed("shares") ? "\u4ECA\u65E5\u5DF2\u5206\u4EAB" : "\u5206\u4EAB +1", () => onShare()],
+      ["\u{1F4FA}", collectClaimed("ads") ? "\u4ECA\u65E5\u5DF2\u770B\u5E7F\u544A" : "\u770B\u5E7F\u544A +1", () => onRewarded("ads")]
+    ];
+    collect.forEach((a, i) => {
       const x = 16 + i * (aw + 8);
       if (i === 2) fillRoundGrad(x, 112, aw, 44, 12, [[0, "#fae094"], [0.56, "#e4ac47"], [1, "#bc7e22"]]);
       else fillRoundGrad(x, 112, aw, 44, 12, [[0, "#2b4e43"], [1, "#1d382f"]]);
       icon(a[0], x + 16, 134, W < 380 ? 14 : 16);
-      text(a[1], x + aw / 2 + 8, 134, W < 380 ? 11 : 12, i === 2 ? "#3d2513" : "#fff0bd", "center");
-      hit(x, 112 - heroScroll, aw, 44, a[3]);
+      text(a[1], x + aw / 2 + 8, 134, W < 380 ? 10 : 12, i === 2 ? "#3d2513" : "#fff0bd", "center");
+      scrollHit(x, 112, aw, 44, a[2]);
     });
+    const claimed = progression.read().lastClaim >= todayKey() || progression.read().loginDay >= 7;
     fillRoundGrad(16, 166, W - 32, 44, 12, [[0, "#2b4e43"], [1, "#1d382f"]]);
     icon("\u{1F5D3}\uFE0F", 36, 188, 16);
-    text(roster.dailyToken === todayKey() ? "\u4ECA\u65E5\u5DF2\u7B7E\u5230" : "\u6BCF\u65E5\u7B7E\u5230 \xB7 \u94DC\u94B1 + \u4E49\u519B\u4EE4 +1", W / 2 + 8, 188, 13, "#fff0bd", "center");
-    hit(16, 166 - heroScroll, W - 32, 44, () => {
-      if (roster.dailyToken === todayKey()) message = "\u4ECA\u65E5\u5DF2\u7B7E\u5230";
-      else {
-        roster.dailyToken = todayKey();
-        roster.tokens += 1;
-        saveRoster();
-        message = "\u7B7E\u5230\u6210\u529F\uFF0C\u4E49\u519B\u4EE4 +1";
-      }
-    });
+    text(claimed ? "\u4ECA\u65E5\u5DF2\u7B7E\u5230" : "\u6BCF\u65E5\u7B7E\u5230 \xB7 \u94DC\u94B1 + \u4E49\u519B\u4EE4 +1", W / 2 + 8, 188, 13, "#fff0bd", "center");
+    scrollHit(16, 166, W - 32, 44, () => checkIn());
     text("\u5F00\u5C40\u53EA\u6709\u5218\u5907\u3002\u5F20\u98DE 12 \u679A\uFF0C\u7EA6 3 \u5929\uFF1B\u5173\u7FBD 20 \u679A\uFF0C\u7EA6 5 \u5929\u3002", 20, 226, 11, "#b9ccc2");
     const slotW = (W - 48) / 3;
-    ["\u57CE\u95E8", "\u8981\u9053", "\u8F6C\u89D2"].forEach((name, i) => {
+    slotNames.forEach((name, i) => {
       const x = 16 + i * (slotW + 8);
       fillRound(x, 242, slotW, 52, 10, "rgba(10,21,18,.62)");
       text(name, x + 10, 258, 12, "#fff0bd");
       const kind = roster.slots[i];
-      text(kind ? heroNames[kind] : "\u7A7A\u4F4D", x + 10, 278, 12, "#f7eed6");
+      text(kind ? heroNames2[kind] : "\u7A7A\u4F4D", x + 10, 278, 12, "#f7eed6");
+      scrollHit(x, 242, slotW, 52, () => {
+        slotPick = i;
+      });
     });
-    let y2 = 306;
+    let y2 = 310;
     for (const kind of allHeroes) {
-      fillRound(16, y2, W - 32, 108, 12, "rgba(10,21,18,.72)");
+      const cardH = 156;
+      fillRound(16, y2, W - 32, cardH, 12, "rgba(10,21,18,.72)");
       const img = portraits[kind];
-      const locked = !roster.unlocked[kind];
+      const locked = !roster.unlocked[kind] && !heroReady(kind);
       if (img) {
         ctx.save();
         if (locked) {
           ctx.globalAlpha = 0.7;
           ctx.filter = "grayscale(0.85)";
         }
-        drawSprite(img, 24, y2 + 12, 64, 78);
+        drawSprite(img, 24, y2 + 28, 64, 78);
         ctx.restore();
       }
-      if (locked) icon("\u{1F512}", 56, y2 + 52, 18);
-      const state = roster.unlocked[kind] ? " \xB7 \u5DF2\u89E3\u9501" : " \xB7 \u672A\u89E3\u9501";
-      text(heroNames[kind] + state, 100, y2 + 22, 14, "#fff0bd");
-      text(kind === "liu" ? "\u5F00\u5C40\u5373\u53EF\u4E0A\u9635\uFF0C\u5750\u9547\u57CE\u95E8\u3002" : "\u89E3\u9501\u9700\u8981 " + heroCosts[kind] + " \u679A\u4E49\u519B\u4EE4", 100, y2 + 44, 11, "#b9ccc2");
-      text(kind === "liu" ? "\u6280\u80FD \xB7 \u96C6\u706B\u4EE4" : kind === "guan" ? "\u6280\u80FD \xB7 \u9752\u9F99\u65A9" : kind === "zhang" ? "\u6280\u80FD \xB7 \u71D5\u4EBA\u6012\u543C" : "\u6280\u80FD \xB7 \u5BA2\u5C06\u6280", 100, y2 + 64, 11, "#ffe9a8");
-      if (locked) {
+      if (locked) icon("\u{1F512}", 56, y2 + 68, 18);
+      const guest = featuredHeroes[kind] && !roster.unlocked[kind] && heroReady(kind);
+      const state = roster.unlocked[kind] ? heroDeployed(kind) ? " \xB7 \u5DF2\u4E0A\u9635" : " \xB7 \u5F85\u547D" : guest ? " \xB7 \u672C\u7AE0\u5BA2\u5C06" : " \xB7 \u672A\u89E3\u9501";
+      text(heroNames2[kind] + " \xB7 " + heroRoles[kind] + state, 100, y2 + 16, 12, "#fff0bd");
+      const blurb = kind === "liu" ? "\u5F00\u5C40\u5373\u53EF\u4E0A\u9635\uFF0C\u5750\u9547\u57CE\u95E8\u3002" : kind === "guan" ? "20 \u679A\u4E49\u519B\u4EE4\u89E3\u9501\uFF0C\u7EA6 5 \u5929\u3002\u4E0A\u9635\u540E\u53EF\u653E\u9752\u9F99\u65A9\u3002" : kind === "zhang" ? "12 \u679A\u4E49\u519B\u4EE4\u89E3\u9501\uFF0C\u7EA6 3 \u5929\u3002\u4E0A\u9635\u540E\u6012\u543C\u51CF\u901F\u3002" : featuredHeroes[kind].blurb;
+      const blurbEnd = wrapTextTight(blurb, 100, y2 + 36, W - 132, 11, "#b9ccc2");
+      const skill = kind === "liu" ? "\u6280\u80FD \xB7 \u96C6\u706B\u4EE4\uFF1A\u4E0B\u4EE4\u540E\uFF0C\u80FD\u6253\u5230\u7684\u519B\u68B0\u96C6\u706B\u9760\u8FD1\u57CE\u95E8\u7684\u654C\u519B 4 \u79D2\u3002" : kind === "guan" ? "\u6280\u80FD \xB7 \u9752\u9F99\u65A9\uFF1A\u5BF9\u5468\u8EAB\u8981\u9053\u5927\u8303\u56F4\u654C\u519B\u9020\u6210\u7206\u53D1\u4F24\u5BB3\u3002" : kind === "zhang" ? "\u6280\u80FD \xB7 \u71D5\u4EBA\u6012\u543C\uFF1A\u5468\u671F\u6027\u5A01\u6151\uFF0C\u51CF\u7F13\u9644\u8FD1\u654C\u519B\u63A8\u8FDB\u3002" : "\u6280\u80FD \xB7 " + featuredHeroes[kind].skill + "\uFF1A" + featuredSkillText(kind);
+      wrapTextTight(skill, 100, blurbEnd + 18, W - 132, 11, "#ffe9a8");
+      if (!roster.unlocked[kind] && kind !== "liu") {
         const can = roster.tokens >= heroCosts[kind];
-        if (can) fillRoundGrad(100, y2 + 76, W - 132, 24, 8, [[0, "#2b4e43"], [1, "#1d382f"]]);
-        else fillRound(100, y2 + 76, W - 132, 24, 8, "#3a4038");
-        text(can ? "\u6D88\u8017 " + heroCosts[kind] + " \u4E49\u519B\u4EE4\u89E3\u9501" : "\u8FD8\u5DEE " + (heroCosts[kind] - roster.tokens) + " \u679A\u4E49\u519B\u4EE4", 100 + (W - 132) / 2, y2 + 88, 11, "#fff", "center");
-        if (can) hit(100, y2 + 76 - heroScroll, W - 132, 24, () => unlockHero(kind));
+        const by = y2 + cardH - 28;
+        if (can) fillRoundGrad(100, by, W - 132, 22, 8, [[0, "#fae094"], [1, "#bc7e22"]]);
+        else fillRound(100, by, W - 132, 22, 8, "#3a4038");
+        text(can ? "\u6D88\u8017 " + heroCosts[kind] + " \u4E49\u519B\u4EE4\u89E3\u9501" : "\u8FD8\u5DEE " + (heroCosts[kind] - roster.tokens) + " \u679A\u4E49\u519B\u4EE4", 100 + (W - 132) / 2, by + 11, 11, can ? "#3d2513" : "#fff", "center");
+        if (can) scrollHit(100, by, W - 132, 22, () => unlockHero(kind));
       }
-      y2 += 116;
+      y2 += cardH + 8;
     }
-    text(message, W / 2, y2 + 8, 12, "#ffe9a8", "center");
+    text("\u4E49\u519B\u58F0\u671B " + heroGrowthPoints() + " / 9 \u661F \xB7 \u6B66\u5C06\u4F24\u5BB3 +" + heroGrowthPoints() * 4 + "%", 20, y2 + 8, 12, "#ffe9a8");
+    text("\u661F\u7EA7\u7D2F\u79EF\u4E3A\u4E49\u519B\u58F0\u671B\uFF0C\u6BCF\u9897\u661F\u8BA9\u6B66\u5C06\u4F24\u5BB3\u63D0\u5347 4%\u3002", 20, y2 + 28, 11, "#b9ccc2");
+    text(message, W / 2, y2 + 50, 12, "#ffe9a8", "center");
+    ctx.restore();
+    if (slotPick >= 0) drawSlotPicker();
+  }
+  function drawSlotPicker() {
+    ctx.fillStyle = "rgba(8,16,14,.72)";
+    ctx.fillRect(0, 0, W, H);
+    fillRound(24, 120, W - 48, 520, 18, "#143028");
+    text(slotNames[slotPick] + " \xB7 \u9009\u62E9\u6B66\u5C06", W / 2, 150, 16, "#fff0bd", "center");
+    hit(24, 120, W - 48, 40, () => {
+    });
+    const choices = [null, ...allHeroes];
+    choices.forEach((kind, i) => {
+      const y2 = 176 + i * 46;
+      const ready = !kind || heroReady(kind);
+      fillRound(40, y2, W - 80, 40, 10, ready ? "#1d3d32" : "#24302c");
+      const guest = kind && featuredHeroes[kind] && !roster.unlocked[kind] && heroReady(kind);
+      text(!kind ? "\u7A7A\u4F4D" : heroNames2[kind] + (ready ? guest ? " \xB7 \u672C\u7AE0\u5BA2\u5C06" : "" : " \xB7 \u672A\u89E3\u9501"), W / 2, y2 + 20, 13, ready ? "#fff0bd" : "#8aa399", "center");
+      if (ready) hit(40, y2, W - 80, 40, () => assignSlot(slotPick, kind));
+    });
+    hit(0, 0, W, 120, () => {
+      slotPick = -1;
+    });
+    hit(0, 640, W, H - 640, () => {
+      slotPick = -1;
+    });
+  }
+  function drawRoute() {
+    const contentBottom = 180 + chapters.length * 220;
+    pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
+    drawHeader("\u4E5D\u5DDE\u5F81\u6218\u8DEF\u7EBF\u56FE", () => {
+      screenName = "home";
+    });
+    beginScrollClip();
+    const cleared = stars.filter(Boolean).length;
+    const starsTotal = stars.reduce((a, b) => a + b, 0);
+    text("\u5DF2\u5F81\u670D " + cleared + " / 18 \u5173 \xB7 \u7D2F\u8BA1\u661F\u7EA7 " + starsTotal + " / 54 \u2605", 20, 78, 13, "#ffe9a8");
+    text("\u5F53\u524D\u96BE\u5EA6\uFF1A" + rules().name, 20, 100, 12, "#b9ccc2");
+    difficulties.forEach((diff, i) => {
+      const x = 16 + i * ((W - 48) / 3 + 8);
+      const w = (W - 48) / 3;
+      if (game.difficulty === i) fillRoundGrad(x, 116, w, 32, 10, [[0, "#ffe066"], [1, "#ef7b16"]]);
+      else fillRound(x, 116, w, 32, 10, "#1d3d32");
+      text(diff.name, x + w / 2, 132, 13, game.difficulty === i ? "#472004" : "#fff0bd", "center");
+      scrollHit(x, 116, w, 32, () => {
+        game.difficulty = i;
+        message = "\u6218\u5F79\u96BE\u5EA6\uFF1A" + diff.name;
+      });
+    });
+    let y2 = 164;
+    chapters.forEach((chapterName, c2) => {
+      const start = c2 * 3;
+      const unlocked = start === 0 || stars[start - 1] > 0;
+      const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
+      fillRound(16, y2, W - 32, 196, 14, unlocked ? "rgba(255,246,228,.08)" : "rgba(255,255,255,.04)");
+      text("\u7B2C " + (c2 + 1) + " \u7AE0  " + chapterName, 28, y2 + 20, 14, "#fff0bd");
+      text(chapterTags[c2] + " \xB7 \u6BCF\u5173 " + campaignWaves(start) + " \u6CE2", 28, y2 + 40, 11, "#b9ccc2");
+      text(unlocked ? "\u2605 " + chapterStars + " / 9" : "\u5F85\u89E3\u9501", W - 28, y2 + 20, 12, "#ffe9a8", "right");
+      for (let offset = 0; offset < 3; offset++) {
+        const idx = start + offset;
+        const locked = idx > 0 && !stars[idx - 1];
+        const ny = y2 + 56 + offset * 44;
+        fillRound(28, ny, W - 56, 40, 10, locked ? "#2c3834" : idx === game.level && campaignMode() ? "#3a2a12" : "#1d3d32");
+        const starText = stars[idx] ? "\u2605".repeat(stars[idx]) + "\u2606".repeat(3 - stars[idx]) : locked ? "\u9700\u524D\u5173\u901A\u5173" : "\u53EF\u51FA\u6218";
+        text("\u7B2C " + (idx + 1) + " \u5173  " + levels[idx], 40, ny + 14, 12, locked ? "#d5e4dc" : "#fff0bd");
+        text(starText, W - 40, ny + 26, 11, "#ffe9a8", "right");
+        if (!locked) scrollHit(28, ny, W - 56, 40, () => startCampaign(idx));
+      }
+      y2 += 208;
+    });
+    ctx.restore();
+  }
+  function drawDaily() {
+    drawHeader("\u6BCF\u65E5\u6311\u6218", () => {
+      screenName = "home";
+    });
+    const day = todayKey();
+    const rule = dailyRuleFor(day);
+    let best = 0;
+    try {
+      best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + "_" + day) || 0);
+    } catch {
+    }
+    const paid = progression.read().dailyPaid === day;
+    fillRound(16, 70, W - 32, 250, 16, "rgba(255,246,228,.08)");
+    text("\u6311\u6218\u65E5\u671F\uFF1A" + day, 32, 96, 14, "#fff0bd");
+    text("\u4ECA\u65E5\u8BCD\u6761\uFF1A" + rule.name, 32, 124, 14, "#fff0bd");
+    wrapText(rule.description, 32, 152, W - 64, 13, "#b9ccc2");
+    text(best ? "\u672C\u8BBE\u5907\u4ECA\u65E5\u6700\u4F73\uFF1A" + best + " \u5206" : "\u672C\u8BBE\u5907\u4ECA\u65E5\u6700\u4F73\uFF1A\u5C1A\u672A\u901A\u5173", 32, 196, 13, "#ffe9a8");
+    wrapText(paid ? "\u4ECA\u65E5\u5956\u52B1\u5DF2\u5165\u8D26\u519B\u8425\u3002\u660E\u5929\u901A\u5173\u8FD8\u80FD\u518D\u9886 180 \u94DC\u94B1\u548C\u4E00\u679A\u788E\u7247\u3002" : "\u901A\u5173\u4E00\u6B21\uFF0C\u519B\u8425\u5165\u8D26 180 \u94DC\u94B1\u548C\u4E00\u679A\u6B66\u5C06\u788E\u7247\u3002\u5956\u52B1\u8BB0\u5728\u8FD9\u53F0\u8BBE\u5907\u4E0A\uFF0C\u660E\u5929\u8FD8\u80FD\u518D\u9886\u3002", 32, 228, W - 64, 12, "#b9ccc2");
+    text("\u6392\u884C\u699C\u6635\u79F0\uFF1A" + getPlayerName(), 32, 292, 13, "#fff0bd");
+    fillRound(W - 120, 276, 88, 32, 10, "#1d3d32");
+    text("\u6539\u540D", W - 76, 292, 12, "#fff0bd", "center");
+    hit(W - 120, 276, 88, 32, () => editName());
+    wrapText("\u901A\u5173\u540E\u81EA\u52A8\u66F4\u65B0\u8054\u7F51\u6392\u884C\u3002\u603B\u699C\u6309\u901A\u5173\u5173\u5361\u3001\u661F\u7EA7\u548C\u519B\u529F\u6392\u5E8F\uFF1B\u6BCF\u65E5\u699C\u6309\u5F53\u5929\u6311\u6218\u5206\u6570\u6392\u5E8F\u3002", 20, 340, W - 40, 12, "#b9ccc2");
+    fillRoundGrad(16, 400, W - 32, 48, 16, [[0, "#ffe066"], [0.56, "#ffa826"], [1, "#ef7b16"]]);
+    text("\u5F00\u59CB\u4ECA\u65E5\u6311\u6218", W / 2, 424, 16, "#472004", "center");
+    hit(16, 400, W - 32, 48, () => startDaily());
+    fillRound(16, 460, W - 32, 44, 14, "#1d3d32");
+    text("\u67E5\u770B\u4ECA\u65E5\u6392\u884C", W / 2, 482, 15, "#fff0bd", "center");
+    hit(16, 460, W - 32, 44, () => {
+      rankMode = "daily";
+      openScreen("rank");
+    });
+    text(message, W / 2, 530, 12, "#ffe9a8", "center");
+  }
+  function editName() {
+    const current = getPlayerName();
+    if (typeof wx !== "undefined" && wx.showKeyboard && globalThis.__MG.isWx) {
+      wx.showKeyboard({ defaultValue: current, maxLength: 12, confirmType: "done" });
+      wx.onKeyboardConfirm && wx.onKeyboardConfirm((res) => {
+        setPlayerName(res.value);
+        draw();
+      });
+      return;
+    }
+    const next = typeof prompt === "function" ? prompt("\u6392\u884C\u699C\u6635\u79F0", current) : current;
+    if (next != null) setPlayerName(next);
+  }
+  function drawCamp() {
+    const save = progression.read();
+    const points = progression.activity(save);
+    const contentBottom = 980;
+    pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
+    drawHeader("\u4E49\u519B\u8425\u5730", () => {
+      screenName = "home";
+    });
+    beginScrollClip();
+    fillRound(16, 68, W - 32, 44, 12, "rgba(223,176,92,.16)");
+    text("\u519B\u8425\u94DC\u94B1", 28, 90, 13, "#ffe9a8");
+    text("\u{1FA99} " + save.coins, W - 28, 90, 16, "#fff0bd", "right");
+    text("\u4E03\u65E5\u7B7E\u5230  " + save.loginDay + " / 7 \u5929", 20, 132, 14, "#fff0bd");
+    text("\u6BCF\u5929\u9886\u4E00\u6863\u94DC\u94B1\uFF0C\u5E76\u9001 1 \u679A\u4E49\u519B\u4EE4\u3002\u6F0F\u7B7E\u4FDD\u7559\u8FDB\u5EA6\u3002", 20, 154, 11, "#b9ccc2");
+    const loginDone = save.lastClaim >= save.day || save.loginDay >= 7;
+    fillRoundGrad(16, 170, W - 32, 40, 12, [[0, "#2b4e43"], [1, "#1d382f"]]);
+    text(save.loginDay >= 7 ? "\u4E03\u65E5\u5956\u52B1\u9886\u5B8C" : loginDone ? "\u4ECA\u65E5\u5DF2\u9886" : "\u9886\u53D6\u7B2C " + (save.loginDay + 1) + " \u5929\u5956\u52B1 \xB7 \u4E49\u519B\u4EE4 +1", W / 2, 190, 13, "#fff0bd", "center");
+    if (!loginDone) scrollHit(16, 170, W - 32, 40, () => checkIn());
+    text("\u6BCF\u65E5\u4EFB\u52A1  " + points + " / 100 \u6D3B\u8DC3", 20, 232, 14, "#fff0bd");
+    fillRound(16, 248, W - 32, 10, 5, "#1d382f");
+    fillRound(16, 248, Math.max(8, (W - 32) * Math.min(100, points) / 100), 10, 5, "#e4ac47");
+    retreatTasks.forEach((task, i) => {
+      const cur = save.counts[task[0]] || 0;
+      const done = cur >= task[2];
+      text((done ? "\u2705 " : "\u2022 ") + task[1] + "  " + cur + "/" + task[2] + " \xB7 +" + task[3], 24, 278 + i * 22, 12, done ? "#b9f3cf" : "#f7eed6");
+    });
+    chestRewards.forEach((chest, i) => {
+      const x = 16 + i * ((W - 48) / 3 + 8);
+      const w = (W - 48) / 3;
+      const ready = points >= chest[0] && !save.chests.includes(i);
+      fillRound(x, 396, w, 40, 10, ready ? "#3a2a12" : "#24302c");
+      text(chest[0] + " \u6D3B\u8DC3 \xB7 " + (save.chests.includes(i) ? "\u5DF2\u9886" : "\u5B9D\u7BB1"), x + w / 2, 416, 11, "#fff0bd", "center");
+      if (ready) scrollHit(x, 396, w, 40, () => {
+        progression.chest(i);
+        message = "\u5B9D\u7BB1\u5DF2\u9886\u53D6";
+      });
+    });
+    text("\u6B66\u5C06\u517B\u6210", 20, 460, 14, "#fff0bd");
+    text("\u517B\u6210\u52A0\u6210\u4E8E\u4E0B\u4E00\u5C40\u6218\u5F79\u6216\u65E0\u5C3D\u5B88\u57CE\u751F\u6548\u3002", 20, 480, 11, "#b9ccc2");
+    save.heroes.forEach((hero, i) => {
+      const y2 = 500 + i * 118;
+      fillRound(16, y2, W - 32, 108, 12, "rgba(10,21,18,.72)");
+      text(heroNamesForCamp(i) + "  Lv." + hero.level + " \xB7 \u88C5\u5907 " + hero.gear + " \xB7 \u6280\u80FD " + hero.skill + " \xB7 \u788E\u7247 " + save.shards[i], 28, y2 + 18, 12, "#fff0bd");
+      const labels = [
+        [hero.level >= 10 ? "\u7B49\u7EA7\u6EE1" : "\u5347\u7EA7 " + hero.level * 100, "level", hero.level < 10 && save.coins >= hero.level * 100],
+        [hero.gear >= 3 ? "\u88C5\u5907\u6EE1" : "\u5F3A\u5316 " + (hero.gear + 1) * 250, "gear", hero.gear < 3 && save.coins >= (hero.gear + 1) * 250],
+        [hero.skill >= 3 ? "\u6280\u80FD\u6EE1" : "\u6280\u80FD " + (hero.skill + 1) * 3 + "\u788E\u7247", "skill", hero.skill < 3 && save.shards[i] >= (hero.skill + 1) * 3]
+      ];
+      labels.forEach((item, n) => {
+        const x = 28 + n * ((W - 72) / 3 + 6);
+        const w = (W - 72) / 3;
+        fillRound(x, y2 + 40, w, 48, 10, item[2] ? "#1d3d32" : "#24302c");
+        text(item[0], x + w / 2, y2 + 64, 11, "#fff0bd", "center");
+        if (item[2]) scrollHit(x, y2 + 40, w, 48, () => {
+          progression.upgrade(i, item[1]);
+          message = heroNamesForCamp(i) + "\u517B\u6210\u5DF2\u66F4\u65B0";
+        });
+      });
+    });
+    text("\u65E0\u5C3D\u5B88\u57CE  \u7EAA\u5F55 " + save.bestWave + " \u6CE2", 20, 868, 14, "#fff0bd");
+    fillRoundGrad(16, 888, W - 32, 44, 14, [[0, "#ffe066"], [1, "#ef7b16"]]);
+    text("\u5F00\u59CB\u65E0\u5C3D\u5B88\u57CE", W / 2, 910, 15, "#472004", "center");
+    scrollHit(16, 888, W - 32, 44, () => startEndless());
+    text(message, W / 2, 952, 12, "#ffe9a8", "center");
+    ctx.restore();
+  }
+  function heroNamesForCamp(i) {
+    return ["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"][i];
+  }
+  async function loadRanks(mode) {
+    rankMode = mode;
+    rankState = { loading: true, error: "", title: "\u6B63\u5728\u52A0\u8F7D\u8054\u7F51\u6392\u884C\u2026", entries: [], personal: null, week: "", closed: false };
+    draw();
+    try {
+      const weekly = mode === "weekly" || mode === "previous";
+      const query = mode === "daily" ? "?mode=daily&date=" + encodeURIComponent(todayKey()) : mode === "previous" ? "?mode=weekly&period=previous" : "?mode=" + mode;
+      const data = await rankRequest("/leaderboard" + query + (weekly ? "&playerId=" + encodeURIComponent(getPlayerId()) : ""));
+      rankState = {
+        loading: false,
+        error: "",
+        entries: data.entries || [],
+        personal: data.personal || null,
+        week: data.week || "",
+        closed: data.closed === true,
+        title: mode === "previous" ? "\u4E0A\u5468\u7ED3\u7B97" : mode === "weekly" ? "\u6BCF\u5468\u8D5B\u5B63 \xB7 \u7D2F\u8BA1\u6BCF\u65E5\u6311\u6218\u6700\u4F73\u5206" : mode === "daily" ? "\u6BCF\u65E5\u6311\u6218 \xB7 " + todayKey() : "\u95EF\u5173\u603B\u699C"
+      };
+      if (weekly && data.personal) rankState.title += " \xB7 \u6211\u7684\u7B2C " + data.personal.rank + " \u540D";
+    } catch (err) {
+      rankState = { loading: false, error: err && err.message === "Failed to fetch" ? "\u65E0\u6CD5\u8FDE\u63A5\u8054\u7F51\u6392\u884C\u699C\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC" : err && err.message || "\u8054\u7F51\u6392\u884C\u6682\u65F6\u4E0D\u53EF\u7528", title: "\u6392\u884C\u699C", entries: [], personal: null, week: "", closed: false };
+    }
+    if (screenName === "rank") draw();
+  }
+  function drawRank() {
+    const contentBottom = 180 + Math.max(1, rankState.entries.length) * 36 + (rankMode === "previous" ? 120 : 0);
+    pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
+    drawHeader("\u4E09\u56FD\u6392\u884C\u699C", () => {
+      screenName = "home";
+    });
+    const tabs = [["campaign", "\u95EF\u5173\u603B\u699C"], ["daily", "\u6BCF\u65E5\u6311\u6218"], ["weekly", "\u6BCF\u5468\u8D5B\u5B63"], ["previous", "\u4E0A\u5468\u7ED3\u7B97"]];
+    tabs.forEach((tab, i) => {
+      const w = (W - 40) / 4;
+      const x = 12 + i * (w + 4);
+      if (rankMode === tab[0]) fillRoundGrad(x, 62, w, 32, 10, [[0, "#ffe066"], [1, "#ef7b16"]]);
+      else fillRound(x, 62, w, 32, 10, "#1d3d32");
+      text(tab[1], x + w / 2, 78, 11, rankMode === tab[0] ? "#472004" : "#fff0bd", "center");
+      hit(x, 62, w, 32, () => loadRanks(tab[0]));
+    });
+    beginScrollClip();
+    text(rankState.loading ? "\u6B63\u5728\u52A0\u8F7D\u8054\u7F51\u6392\u884C\u2026" : rankState.error || rankState.title, 20, 116, 12, "#ffe9a8");
+    let y2 = 144;
+    if (rankMode === "previous") {
+      wrapText("\u524D 3 \u540D 600 \u94DC\u94B1\uFF0C\u524D 10 \u540D 400\uFF0C\u524D 100 \u540D 250\uFF0C\u5176\u4F59\u53C2\u8D5B\u8005 120\u3002\u4E09\u4F4D\u6B66\u5C06\u5404\u5F97\u788E\u7247\u3002\u5956\u52B1\u5728\u672C\u5468\u5185\u9886\u53D6\u3002", 20, y2, W - 40, 12, "#b9ccc2");
+      y2 += 48;
+      const prize = seasonPrize(rankState.personal && rankState.personal.rank);
+      if (prize) {
+        const claimed = (progression.read().lastSeason || "") >= rankState.week;
+        fillRound(16, y2, W - 32, 40, 12, claimed ? "#24302c" : "#3a2a12");
+        text(claimed ? "\u672C\u8BBE\u5907\u5DF2\u9886\u53D6" : "\u9886\u53D6 " + prize.coins + " \u94DC\u94B1 \xB7 \u6BCF\u5C06 " + prize.shards + " \u788E\u7247", W / 2, y2 + 20, 13, "#fff0bd", "center");
+        if (!claimed) scrollHit(16, y2, W - 32, 40, () => {
+          progression.claimSeason(rankState.week, rankState.personal.rank);
+          message = "\u4E0A\u5468\u8D5B\u5B63\u5956\u52B1\u5DF2\u9886\u53D6";
+        });
+        y2 += 52;
+      } else {
+        text("\u4E0A\u5468\u6CA1\u6709\u4F60\u7684\u6311\u6218\u6210\u7EE9\u3002\u5B8C\u6210\u672C\u5468\u6BCF\u65E5\u6311\u6218\uFF0C\u4E0B\u5468\u53EF\u6765\u9886\u53D6\u5956\u52B1\u3002", 20, y2, 12, "#b9ccc2");
+        y2 += 28;
+      }
+    }
+    if (!rankState.loading && !rankState.error && !rankState.entries.length) {
+      text(rankMode === "daily" ? "\u4ECA\u5929\u8FD8\u6CA1\u6709\u4EBA\u5B8C\u6210\u6311\u6218" : rankMode === "campaign" ? "\u6682\u65F6\u8FD8\u6CA1\u6709\u901A\u5173\u8BB0\u5F55" : "\u6682\u65E0\u6311\u6218\u6210\u7EE9", 20, y2, 13, "#b9ccc2");
+    }
+    rankState.entries.forEach((entry, index) => {
+      const line = rankMode === "weekly" || rankMode === "previous" ? entry.name + "  " + entry.score + " \u5206 \xB7 " + entry.days + " \u5929" : rankMode === "daily" ? index + 1 + ". " + entry.name + "  " + entry.score + " \u5206  \u57CE\u5BE8 " + entry.hp + "  " + entry.seconds + " \u79D2" : index + 1 + ". " + entry.name + "  \u901A\u5173\u7B2C " + entry.highest_level + " \u5173  " + entry.stars_total + " \u661F  \u519B\u529F " + entry.campaign_score;
+      text(line, 20, y2, 12, "#f7eed6");
+      y2 += 28;
+    });
+    text("\u6240\u6709\u73A9\u5BB6\u5171\u7528\u6392\u884C\u699C\uFF0C\u901A\u5173\u6210\u7EE9\u4F1A\u81EA\u52A8\u4E0A\u4F20\u3002", 20, y2 + 12, 11, "#8aa399");
     ctx.restore();
   }
   function battleBox() {
-    const top = 86;
-    const bottom = H <= 700 ? 268 : 286;
-    return { top, height: Math.max(160, H - top - bottom) };
+    return { top: 84, height: Math.max(160, H - 84 - 318) };
+  }
+  function kindNames() {
+    return chapterKindNames[campaignMode() ? currentChapter() : 0];
+  }
+  function waveSize(wave) {
+    if (game.endless) return Math.min(32, 7 + wave * 2);
+    return wave === waveLimit() ? 12 + game.level * 3 : 7 + wave * 2 + game.level * 2;
+  }
+  function enemyKind(wave, remaining) {
+    const bossWave = game.endless ? wave % 5 === 0 : wave === waveLimit();
+    const lateStage = campaignMode() ? game.level : 0;
+    if (lateStage >= 12) {
+      const finalBoss = bossWave && (remaining === 1 || lateStage === 14 && remaining === 8 || lateStage === 17 && (remaining === 10 || remaining === 20));
+      if (finalBoss) return "boss";
+      if (lateStage === 12 || lateStage === 15) return remaining % 2 === 0 ? "fast" : "normal";
+      if (lateStage === 13 || lateStage === 16) return remaining % 3 === 0 ? "fast" : "armor";
+      return remaining % 3 === 0 ? "fast" : remaining % 2 === 0 ? "armor" : "normal";
+    }
+    if (lateStage >= 9) {
+      const isLeader = bossWave && remaining === 1 || lateStage === 10 && wave % 2 === 0 && remaining === 4 || lateStage === 11 && bossWave && [9, 18].includes(remaining);
+      if (isLeader) return "boss";
+      if (lateStage === 9) return remaining % 3 === 0 ? "normal" : wave % 2 ? "fast" : "armor";
+      if (lateStage === 10) return remaining % 3 === 0 ? "normal" : "armor";
+      return remaining % 4 === 0 ? "normal" : remaining % 2 === 0 ? "armor" : "fast";
+    }
+    const boss = bossWave && (remaining === 1 || lateStage === 8 && remaining === 7);
+    const cavalry = [3, 7].includes(lateStage) || lateStage === 5 && wave % 2 === 1;
+    const armored = [4, 6, 8].includes(lateStage) || lateStage === 5 && wave % 2 === 0;
+    return boss ? "boss" : remaining % (armored ? 2 : 5) === 0 ? "armor" : remaining % (cavalry ? 2 : 3) === 0 ? "fast" : "normal";
+  }
+  function waveRoster(wave) {
+    const counts = { normal: 0, fast: 0, armor: 0, boss: 0 };
+    for (let remaining = waveSize(wave); remaining > 0; remaining--) counts[enemyKind(wave, remaining)]++;
+    return counts;
+  }
+  function rosterText(counts) {
+    const names = kindNames();
+    return Object.entries(counts).filter(([, n]) => n).map(([k, n]) => names[k] + " \xD7" + n).join("  ");
+  }
+  function wavePlan(counts) {
+    if (counts.boss) return { type: "lightning", cost: 140, tip: "\u7559\u9752\u9F99\u65A9\u6253\u9996\u9886\uFF0C\u8FDE\u5F29\u53F0\u80FD\u538B\u8840" };
+    if (counts.fast >= counts.armor && counts.fast >= 2) return { type: "ice", cost: 110, tip: "\u8F7B\u9A91\u4F1A\u5148\u5230\uFF0C\u6218\u9F13\u80FD\u622A\u4F4F" };
+    if (counts.armor >= 2) return { type: "fire", cost: 110, tip: "\u91CD\u7532\u539A\uFF0C\u6295\u77F3\u6E85\u5C04\u6BD4\u5F13\u5F29\u5212\u7B97" };
+    return { type: "arrow", cost: 80, tip: "\u6B65\u5352\u4E3A\u4E3B\uFF0C\u5F13\u5F29\u901F\u5C04\uFF0C\u519B\u9977\u53EF\u7559\u7ED9\u4E0B\u4E00\u6CE2" };
+  }
+  function supplyAvailable() {
+    return campaignMode() && !game.active && !game.ended && [2, 4].includes(game.wave) && game.claimedWave !== game.wave;
+  }
+  function pathEnemies() {
+    return game.enemies.filter((e) => e.hp > 0 && !e.leaked);
+  }
+  function orderedTarget() {
+    if (!(game.focusUntil > game.time)) return null;
+    const alive = game.enemies.find((e) => e.id === game.focusId && e.hp > 0 && !e.leaked);
+    if (alive) return alive;
+    let next = null;
+    for (const enemy of pathEnemies()) if (!next || enemy.d > next.d) next = enemy;
+    if (next) game.focusId = next.id;
+    return next;
+  }
+  function selectTarget(enemies, x, z, range, order) {
+    let best = null;
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.leaked || Math.hypot(e.pos[0] - x, e.pos[1] - z) >= range) continue;
+      if (!order || order === "auto") return e;
+      if (!best || (order === "heavy" ? e.hp > best.hp || e.hp === best.hp && e.d > best.d : e.d > best.d)) best = e;
+    }
+    return best;
+  }
+  function skillTargets() {
+    const post = heroPost("guan");
+    if (!post) return [];
+    return game.enemies.filter((e) => e.hp > 0 && !e.leaked && Math.hypot(e.pos[0] - post[0], e.pos[1] - post[1]) < 4.5);
+  }
+  function deployedFeatured() {
+    return roster.slots.find((kind) => featuredHeroes[kind] && heroReady(kind)) || null;
+  }
+  function featuredTargets(kind) {
+    const post = heroPost(kind);
+    if (!post) return [];
+    const range = kind === "huangzhong" ? 8.2 : kind === "zhaoyun" ? 5.4 : kind === "zhuge" ? 4.4 : 3.4;
+    let list = game.enemies.filter((e) => e.hp > 0 && !e.leaked && Math.hypot(e.pos[0] - post[0], e.pos[1] - post[1]) < range);
+    if (kind === "huangzhong") list = list.sort((a, b) => b.d - a.d).slice(0, 4);
+    if (kind === "zhaoyun") list = list.sort((a, b) => b.d - a.d).slice(0, 5);
+    return list;
   }
   function drawBattle() {
     const box2 = battleBox();
@@ -17313,42 +18248,10 @@ void main(){
         ctx.fillStyle = game.selectedPad === i ? "#f59e0b" : built ? "#166534" : "rgba(255,255,255,.85)";
         ctx.fill();
         text(built ? "Lv" + built.level : "+", sx, sy, 10, built ? "#fff" : "#173a2f", "center");
-        hit(sx - 16, sy - 16, 32, 32, () => {
-          game.selectedPad = i;
-          message = built ? "\u5DF2\u9009\u519B\u68B0\uFF0C\u53EF\u5347\u7EA7" : "\u5DF2\u9009\u5730\u57FA\uFF0C\u518D\u70B9\u4E0B\u65B9\u519B\u68B0";
-        });
+        hit(sx - 16, sy - 16, 32, 32, () => choosePad(i));
       });
-    } else {
-      text(loadingText || "\u6B63\u5728\u8F7D\u5165\u6218\u573A\u2026", W / 2, 320, 16, "#173a2f", "center");
-    }
-    fillRound(8, 10, W - 16, 36, 12, "#1d382f");
-    text("\u840C\u5C06\u5B88\u4E09\u56FD", 18, 28, 14, "#fff0bd");
-    fillRoundGrad(W - 148, 14, 40, 28, 8, [[0, "#3d4a38"], [1, "#243024"]]);
-    text("\u58F0", W - 128, 28, 12, "#fff2cf", "center");
-    hit(W - 148, 14, 40, 28, () => audio.toggle());
-    fillRoundGrad(W - 102, 14, 44, 28, 8, [[0, "#2b5043"], [1, "#1a352c"]]);
-    text("\u9996\u9875", W - 80, 28, 12, "#fff2cf", "center");
-    hit(W - 102, 14, 44, 28, () => leaveBattle());
-    fillRoundGrad(W - 52, 14, 44, 28, 8, [[0, "#53312b"], [1, "#371e1b"]]);
-    text("\u91CD\u5F00", W - 30, 28, 12, "#ffe8d2", "center");
-    hit(W - 52, 14, 44, 28, () => resetBattle());
-    const pillGap = 6;
-    const hpW = Math.min(78, W * 0.22);
-    const goldW = Math.min(100, W * 0.28);
-    const waveW = Math.min(118, W - 24 - hpW - goldW - pillGap * 2);
-    fillRound(12, 52, hpW, 28, 14, "#fff");
-    icon("\u2764\uFE0F", 26, 66, 13);
-    text(String(game.hp), 48, 66, 13, "#9f1239");
-    fillRound(12 + hpW + pillGap, 52, goldW, 28, 14, "#fff");
-    text("\u519B\u9977 " + game.gold, 12 + hpW + pillGap + goldW / 2, 66, 12, "#92400e", "center");
-    fillRound(12 + hpW + goldW + pillGap * 2, 52, waveW, 28, 14, "#fff");
-    icon("\u2694\uFE0F", 12 + hpW + goldW + pillGap * 2 + 14, 66, 13);
-    text("\u7B2C " + game.wave + " / 5 \u6CE2", 12 + hpW + goldW + pillGap * 2 + waveW / 2 + 6, 66, W < 380 ? 11 : 12, "#173a2f", "center");
-    if (field && battleReady) {
-      for (const kind of roster.slots) {
-        if (!kind) continue;
-        const post = kind === "liu" ? [4.55, -0.75] : kind === "guan" ? [-0.8, 1] : kind === "zhang" ? [-2.85, 3.35] : null;
-        if (!post) continue;
+      roster.slots.forEach((kind, slot) => {
+        const post = slotPosts2[slot];
         const [px, py] = field.project(post[0], 1.6, post[1]);
         let lx = px / 100 * W;
         let ly = box2.top + py / 100 * box2.height - 22;
@@ -17360,81 +18263,238 @@ void main(){
         }
         lx = Math.max(24, Math.min(W - 24, lx));
         ly = Math.max(box2.top + 14, ly);
-        fillRound(lx - 20, ly - 9, 40, 18, 9, "#fff8e6");
-        text(heroNames[kind], lx, ly, 11, "#173a2f", "center");
+        const label = kind ? heroNames2[kind] : slotNames[slot];
+        const lw = kind === "xingbao" ? 62 : 40;
+        fillRound(lx - lw / 2, ly - 9, lw, 18, 9, kind ? "#fff8e6" : "#e7f6d8");
+        text(label, lx, ly, 10, "#173a2f", "center");
+        hit(lx - lw / 2, ly - 12, lw, 24, () => {
+          screenName = "heroes";
+          pageScroll = 0;
+          slotPick = slot;
+        });
+      });
+      drawPops(box2);
+    } else {
+      text(loadingText || "\u6B63\u5728\u8F7D\u5165\u6218\u573A\u2026", W / 2, 320, 16, "#173a2f", "center");
+    }
+    fillRound(8, 8, W - 16, 34, 12, "#1d382f");
+    text(stageLabel(), 16, 25, 12, "#fff0bd");
+    fillRoundGrad(W - 148, 11, 40, 28, 8, [[0, "#3d4a38"], [1, "#243024"]]);
+    text(audio.muted() ? "\u9759" : "\u58F0", W - 128, 25, 12, "#fff2cf", "center");
+    hit(W - 148, 11, 40, 28, () => {
+      audio.toggle();
+      message = audio.muted() ? "\u58F0\u97F3\u5DF2\u5173\u95ED" : "\u58F0\u97F3\u5DF2\u6253\u5F00";
+    });
+    fillRoundGrad(W - 102, 11, 44, 28, 8, [[0, "#2b5043"], [1, "#1a352c"]]);
+    text("\u9996\u9875", W - 80, 25, 12, "#fff2cf", "center");
+    hit(W - 102, 11, 44, 28, () => leaveBattle());
+    fillRoundGrad(W - 52, 11, 44, 28, 8, [[0, "#53312b"], [1, "#371e1b"]]);
+    text("\u91CD\u5F00", W - 30, 25, 12, "#ffe8d2", "center");
+    hit(W - 52, 11, 44, 28, () => resetBattle());
+    const hpW = 72, goldW = 96;
+    fillRound(12, 48, hpW, 28, 14, "#fff");
+    icon("\u2764\uFE0F", 26, 62, 13);
+    text(String(game.hp), 48, 62, 13, "#9f1239");
+    fillRound(90, 48, goldW, 28, 14, "#fff");
+    text("\u519B\u9977 " + game.gold, 90 + goldW / 2, 62, 12, "#92400e", "center");
+    fillRound(192, 48, W - 204, 28, 14, "#fff");
+    const waveText = game.endless ? "\u7B2C " + Math.max(1, game.wave) + " \u6CE2" : "\u7B2C " + Math.max(1, game.wave) + " / " + waveLimit() + " \u6CE2";
+    text(waveText, 192 + (W - 204) / 2, 62, 12, "#173a2f", "center");
+    const panelY = box2.top + box2.height + 6;
+    const next = Math.min(waveLimit(), game.wave + 1);
+    let line = message;
+    if (!game.active && !game.ended && Number.isFinite(next)) {
+      const counts = waveRoster(next);
+      const plan = wavePlan(counts);
+      line = "\u65A5\u5019 \xB7 \u7B2C" + next + "\u6CE2 " + rosterText(counts) + "\u3002" + plan.tip;
+    }
+    wrapText(line, 12, panelY + 10, W - 24, 11, "#173a2f");
+    let y2 = panelY + 32;
+    if (supplyAvailable()) {
+      supplyOptions.forEach((opt, i) => {
+        const w = (W - 32) / 3;
+        const x = 12 + i * (w + 4);
+        const disabled = i === 2 && game.hp >= 20;
+        fillRound(x, y2, w, 28, 8, disabled ? "#e7e0d2" : "#fff6df");
+        text(opt[0], x + w / 2, y2 + 14, 11, "#6a3d12", "center");
+        if (!disabled) hit(x, y2, w, 28, () => claimSupply(i));
+      });
+      y2 += 32;
+    }
+    Object.keys(towers).forEach((kind, i) => {
+      const x = 12 + i % 2 * ((W - 32) / 2 + 8);
+      const ty = y2 + Math.floor(i / 2) * 36;
+      const tw = (W - 32) / 2;
+      if (selectedTower === kind) fillRoundGrad(x, ty, tw, 32, 10, [[0, "#fff3c4"], [1, "#ffd56a"]]);
+      else fillRound(x, ty, tw, 32, 10, "#fffdf6");
+      icon(towerIcon[kind], x + 16, ty + 16, 14);
+      text(towers[kind].name + " " + towers[kind].cost, x + tw / 2 + 8, ty + 16, 11, "#4a3014", "center");
+      hit(x, ty, tw, 32, () => buildOrSelect(kind));
+    });
+    y2 += 76;
+    const chosen = game.towers.find((t2) => t2.pad === game.selectedPad);
+    if (chosen) {
+      const orders = [["auto", "\u81EA\u52A8"], ["gate", "\u8FD1\u57CE"], ["heavy", "\u9AD8\u8840"]];
+      orders.forEach((item, i) => {
+        const w = (W - 32) / 3;
+        const x = 12 + i * (w + 4);
+        if ((chosen.order || "auto") === item[0]) fillRoundGrad(x, y2, w, 26, 8, [[0, "#fff3c4"], [1, "#ffd56a"]]);
+        else fillRound(x, y2, w, 26, 8, "#fffdf6");
+        text(item[1], x + w / 2, y2 + 13, 11, "#4a3014", "center");
+        hit(x, y2, w, 26, () => {
+          chosen.order = item[0];
+          message = "\u7784\u51C6\uFF1A" + item[1];
+        });
+      });
+      y2 += 30;
+    }
+    const actionW = (W - 36) / 4;
+    const actions = [
+      [game.ended ? "\u5DF2\u7ED3\u675F" : game.active ? "\u6218\u6597\u4E2D" : "\u8FCE\u6218", () => beginWave(), true],
+      [chosen && chosen.level < 3 ? "\u5347\u7EA7" + 70 * chosen.level : "\u5347\u7EA7", () => upgradeSelected(), false],
+      ["\u901F\u5EA6 \xD7" + game.speed, () => {
+        game.speed = game.speed === 1 ? 2 : 1;
+      }, false],
+      [game.paused ? "\u7EE7\u7EED" : "\u6682\u505C", () => togglePause(), false]
+    ];
+    actions.forEach((item, i) => {
+      const x = 12 + i * (actionW + 4);
+      if (item[2]) fillRoundGrad(x, y2, actionW, 36, 12, [[0, "#ffbd4a"], [1, "#ff7a1a"]]);
+      else fillRound(x, y2, actionW, 36, 12, "#fffdf6");
+      text(item[0], x + actionW / 2, y2 + 18, 12, item[2] ? "#fff" : "#3d2513", "center");
+      hit(x, y2, actionW, 36, item[1]);
+    });
+    const fabY = box2.top + box2.height - 34;
+    const focusing = game.focusUntil > game.time;
+    const fabs = [
+      [W - 46, "\u{1F6A9}", !heroDeployed("liu") ? "\u672A\u4E0A\u9635" : focusing ? "\u96C6\u706B\u4E2D" : game.focusCooldown > 0 ? Math.ceil(game.focusCooldown) + "\u79D2" : "\u96C6\u706B", [[0, "#e7f1ff"], [0.55, "#3d7fd1"], [1, "#1a3f73"]], () => castFocus()],
+      [W - 108, "\u{1F409}", !heroDeployed("guan") ? "\u672A\u4E0A\u9635" : game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + "\u79D2" : "\u9752\u9F99\u65A9", [[0, "#9dffd0"], [0.55, "#26a96c"], [1, "#0f5c3a"]], () => castSkill()]
+    ];
+    const guest = deployedFeatured();
+    if (guest) fabs.push([W - 170, "\u2694", game.guestCooldown > 0 ? Math.ceil(game.guestCooldown) + "\u79D2" : featuredHeroes[guest].skill.slice(0, 2), [[0, "#ffe7c2"], [0.55, "#d97706"], [1, "#7c2d12"]], () => castGuest()]);
+    for (const fab of fabs) {
+      fillCircleGrad(fab[0], fabY, 24, fab[3]);
+      icon(fab[1], fab[0], fabY - 6, 13);
+      text(fab[2], fab[0], fabY + 12, 9, "#fff", "center");
+      hit(fab[0] - 26, fabY - 26, 52, 52, fab[4]);
+    }
+    if (game.paused) {
+      ctx.fillStyle = "rgba(15,23,42,.35)";
+      ctx.fillRect(0, box2.top, W, box2.height);
+      text("\u6218\u6597\u5DF2\u6682\u505C", W / 2, box2.top + box2.height / 2, 22, "#fff", "center");
+    }
+    if (reward) drawReward();
+    if (boonChoices) drawBoon();
+  }
+  function drawPops(box2) {
+    const now = performance.now();
+    for (let i = pops.length - 1; i >= 0; i--) {
+      const pop = pops[i];
+      if (pop.until < now) {
+        pops.splice(i, 1);
+        continue;
+      }
+      const age = 1 - (pop.until - now) / 900;
+      const py = pop.y - age * 18;
+      const size = pop.big ? 20 : 16;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#173a2f";
+      ctx.font = "800 " + size + "px " + FONT;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.strokeText(pop.text, pop.x, py);
+      text(pop.text, pop.x, py, size, pop.color, "center", 800);
+    }
+    void box2;
+  }
+  function pushPop(x, z, label, color, big) {
+    if (!field) return;
+    const box2 = battleBox();
+    const [px, py] = field.project(x, 1.4, z);
+    pops.push({ x: px / 100 * W, y: box2.top + py / 100 * box2.height, text: label, color, big, until: performance.now() + 2400 });
+  }
+  function drawReward() {
+    ctx.fillStyle = "rgba(8,16,14,.62)";
+    ctx.fillRect(0, 0, W, H);
+    fillRound(20, 150, W - 40, 460, 18, "#fff8ea");
+    fillRoundGrad(28, 162, 44, 36, 18, [[0, "#fff8e6"], [1, "#f3ddb0"]]);
+    text("\u2039", 50, 180, 22, "#6a4314", "center");
+    hit(28, 162, 44, 36, () => {
+      reward = null;
+    });
+    text(reward.mode === "revive" ? "\u57CE\u5BE8\u5931\u5B88" : "\u5B88\u57CE\u6210\u529F", W / 2, 180, 20, "#173a2f", "center");
+    if (reward.mode === "revive") {
+      wrapText("\u770B\u4E00\u6B21\u5E7F\u544A\uFF0C\u53EF\u4EE5\u590D\u6D3B\u4E00\u6B21\uFF1A\u8010\u4E45\u56DE\u5230 8\uFF0C\u8FD9\u4E00\u6CE2\u91CD\u65B0\u518D\u5B88\u3002\u6BCF\u5173\u53EA\u80FD\u590D\u6D3B\u4E00\u6B21\u3002", 40, 230, W - 80, 14, "#3f3a32");
+      fillRoundGrad(40, 340, W - 80, 46, 14, [[0, "#ffe066"], [1, "#ef7b16"]]);
+      text("\u770B\u5E7F\u544A \xB7 \u590D\u6D3B\u4E00\u6B21", W / 2, 363, 15, "#472004", "center");
+      hit(40, 340, W - 80, 46, () => onRewarded("revive"));
+      fillRound(40, 400, W - 80, 42, 12, "#efe4cc");
+      text("\u5148\u4E0D\u590D\u6D3B", W / 2, 421, 14, "#173a2f", "center");
+      hit(40, 400, W - 80, 42, () => {
+        reward = null;
+      });
+    } else {
+      text(reward.detail || "", W / 2, 220, 18, "#b45309", "center");
+      wrapText(reward.body, 40, 256, W - 80, 13, "#3f3a32");
+      const bonus = game.earned || 0;
+      fillRoundGrad(40, 360, W - 80, 42, 12, [[0, "#ffe066"], [1, "#ef7b16"]]);
+      text(bonus > 0 && !game.goldDoubled ? "\u770B\u5E7F\u544A\u7FFB\u500D" : "\u5DF2\u7FFB\u500D", W / 2, 381, 14, "#472004", "center");
+      if (bonus > 0 && !game.goldDoubled) hit(40, 360, W - 80, 42, () => onRewarded("double"));
+      fillRound(40, 412, W - 80, 40, 12, "#1d3d32");
+      text("\u5206\u4EAB\u6218\u679C", W / 2, 432, 14, "#fff0bd", "center");
+      hit(40, 412, W - 80, 40, () => shareResult());
+      const hasNext = !game.daily && !game.endless && game.level < levels.length - 1;
+      fillRoundGrad(40, 462, W - 80, 42, 12, [[0, "#58c78a"], [1, "#2f9660"]]);
+      text(hasNext ? "\u4E0B\u4E00\u5173 \xB7 " + levels[game.level + 1] : "\u5B8C\u6210", W / 2, 483, 14, "#fff", "center");
+      hit(40, 462, W - 80, 42, () => {
+        if (hasNext) startNextStage();
+        else {
+          reward = null;
+          screenName = "home";
+        }
+      });
+      if (!game.daily && !game.endless && starScore() < 3) {
+        fillRound(40, 514, W - 80, 40, 12, "#efe4cc");
+        text("\u518D\u6218\u51B2\u661F", W / 2, 534, 14, "#173a2f", "center");
+        hit(40, 514, W - 80, 40, () => {
+          reward = null;
+          resetBattle();
+        });
       }
     }
-    const panelY = box2.top + box2.height + (H <= 700 ? 14 : 8);
-    text(message, 16, panelY, 12, "#173a2f");
-    const kinds = Object.keys(towers);
-    const towerIcon = { arrow: "\u{1F3F9}", fire: "\u{1FAA8}", ice: "\u{1F941}", lightning: "\u26A1" };
-    kinds.forEach((kind, i) => {
-      const x = 12 + i % 2 * ((W - 32) / 2 + 8);
-      const y2 = panelY + 16 + Math.floor(i / 2) * 52;
-      const tw = (W - 32) / 2;
-      if (selectedTower === kind) fillRoundGrad(x, y2, tw, 44, 12, [[0, "#fff3c4"], [1, "#ffd56a"]]);
-      else fillRound(x, y2, tw, 44, 12, "#fffdf6");
-      strokeRound(x, y2, tw, 44, 12, selectedTower === kind ? "#ffffff" : "#ead7a6", 2);
-      icon(towerIcon[kind], x + 18, y2 + 22, 16);
-      text(towers[kind].name + " " + towers[kind].cost, x + tw / 2 + 8, y2 + 22, 12, "#4a3014", "center");
-      hit(x, y2, tw, 44, () => buildOrSelect(kind));
+  }
+  function drawBoon() {
+    ctx.fillStyle = "rgba(8,16,14,.62)";
+    ctx.fillRect(0, 0, W, H);
+    fillRound(24, 240, W - 48, 220, 18, "#fff8ea");
+    text("\u5B88\u57CE\u5F3A\u5316 \xB7 \u4EFB\u9009\u5176\u4E00", W / 2, 274, 16, "#173a2f", "center");
+    boonChoices.forEach((choice, i) => {
+      const y2 = 310 + i * 64;
+      fillRoundGrad(44, y2, W - 88, 52, 12, [[0, "#ffe066"], [1, "#ef7b16"]]);
+      text(choice[0], W / 2, y2 + 26, 14, "#472004", "center");
+      hit(44, y2, W - 88, 52, () => {
+        choice[1]();
+        game.pendingBoon = false;
+        boonChoices = null;
+        message = choice[0];
+      });
     });
-    const actionY = panelY + 124;
-    const actionGap = 8;
-    const actionW = (W - 24 - actionGap * 2) / 3;
-    fillRoundGrad(12, actionY, actionW, 44, 14, [[0, "#ffbd4a"], [1, "#ff7a1a"]]);
-    strokeRound(12, actionY, actionW, 44, 14, "#ffe6ad", 2);
-    text(game.active ? "\u4EA4\u6218\u4E2D" : "\u8FCE\u6218", 12 + actionW / 2, actionY + 22, 16, "#fff", "center");
-    hit(12, actionY, actionW, 44, () => beginWave());
-    fillRound(12 + actionW + actionGap, actionY, actionW, 44, 14, "#fffdf6");
-    strokeRound(12 + actionW + actionGap, actionY, actionW, 44, 14, "#ead7a6", 2);
-    text("\u5347\u7EA7", 12 + actionW + actionGap + actionW / 2, actionY + 22, 16, "#3d2513", "center");
-    hit(12 + actionW + actionGap, actionY, actionW, 44, () => upgradeSelected());
-    fillRound(12 + (actionW + actionGap) * 2, actionY, actionW, 44, 14, "#fffdf6");
-    strokeRound(12 + (actionW + actionGap) * 2, actionY, actionW, 44, 14, "#ead7a6", 2);
-    text("\u91CD\u5F00", 12 + (actionW + actionGap) * 2 + actionW / 2, actionY + 22, 16, "#3d2513", "center");
-    hit(12 + (actionW + actionGap) * 2, actionY, actionW, 44, () => resetBattle());
-    const fabY = Math.min(H - 64, actionY + 52);
-    fillCircleGrad(40, fabY + 28, 28, [[0, "#e7f1ff"], [0.55, "#3d7fd1"], [1, "#1a3f73"]]);
-    icon("\u{1F6A9}", 40, fabY + 20, 16);
-    text("\u96C6\u706B", 40, fabY + 42, 10, "#fff", "center");
-    hit(12, fabY, 56, 56, () => castFocus());
-    fillCircleGrad(104, fabY + 28, 28, [[0, "#9dffd0"], [0.55, "#26a96c"], [1, "#0f5c3a"]]);
-    icon("\u{1F409}", 104, fabY + 20, 16);
-    text(roster.slots.includes("guan") ? "\u9752\u9F99\u65A9" : "\u672A\u4E0A\u9635", 104, fabY + 42, 10, "#fff", "center");
-    fillRound(W - 150, fabY + 10, 138, 36, 12, "#fff7ed");
-    text("\u4E49\u519B\u4EE4 " + roster.tokens, W - 81, fabY + 28, 12, "#9a3412", "center");
   }
   function drawAd() {
     if (!adOverlay && !globalThis.__MG_AD) return;
     const overlay = adOverlay || { title: "\u6D4B\u8BD5\u5E7F\u544A", body: String(globalThis.__MG_AD && globalThis.__MG_AD.adUnitId) };
     ctx.fillStyle = "rgba(15,23,42,.72)";
     ctx.fillRect(0, 0, W, H);
-    fillRound(28, 250, 334, 280, 20, "#fff");
+    fillRound(28, 250, W - 56, 280, 20, "#fff");
     text(overlay.title, W / 2, 290, 18, "#173a2f", "center");
-    wrapText(overlay.body, 52, 330, 286, 16, "#44403c");
+    wrapText(overlay.body, 52, 330, W - 104, 15, "#44403c");
     text("PLACEHOLDER", W / 2, 400, 12, "#b45309", "center");
-    fillRound(52, 440, 130, 44, 14, "#d6d3d1");
-    text("\u5173\u95ED", 117, 462, 15, "#173a2f", "center");
-    hit(52, 440, 130, 44, () => finishOverlay(false));
-    fillRound(208, 440, 130, 44, 14, "#ea580c");
-    text(overlay.kind === "share" ? "\u786E\u8BA4\u5206\u4EAB" : "\u770B\u5B8C", 273, 462, 15, "#fff", "center");
-    hit(208, 440, 130, 44, () => finishOverlay(true));
-  }
-  function wrapText(str, x, y2, max, size, color) {
-    ctx.font = "500 " + size + 'px "WenQuanYi Micro Hei", sans-serif';
-    ctx.fillStyle = color;
-    ctx.textAlign = "left";
-    let line = "";
-    let yy = y2;
-    for (const ch2 of str) {
-      if (ctx.measureText(line + ch2).width > max) {
-        ctx.fillText(line, x, yy);
-        line = ch2;
-        yy += size + 6;
-      } else line += ch2;
-    }
-    if (line) ctx.fillText(line, x, yy);
+    fillRound(52, 440, 120, 44, 14, "#d6d3d1");
+    text("\u5173\u95ED", 112, 462, 15, "#173a2f", "center");
+    hit(52, 440, 120, 44, () => finishOverlay(false));
+    fillRound(W - 172, 440, 120, 44, 14, "#ea580c");
+    text(overlay.kind === "share" ? "\u786E\u8BA4\u5206\u4EAB" : "\u770B\u5B8C", W - 112, 462, 15, "#fff", "center");
+    hit(W - 172, 440, 120, 44, () => finishOverlay(true));
   }
   function finishOverlay(ok) {
     const kind = adOverlay && adOverlay.kind;
@@ -17442,224 +18502,499 @@ void main(){
     if (globalThis.__MG_FINISH_AD) globalThis.__MG_FINISH_AD(ok);
     if (kind === "share" && ok) {
       globalThis.__MG_SHARE_CONFIRMED = true;
-      grantToken("shares");
-    } else if (kind === "rewarded" && ok) grantToken("ads");
-    else if (kind) message = kind === "share" ? "\u5206\u4EAB\u672A\u5B8C\u6210\uFF0C\u4E49\u519B\u4EE4\u672A\u53D1\u653E" : "\u5E7F\u544A\u672A\u770B\u5B8C\uFF0C\u4E49\u519B\u4EE4\u672A\u53D1\u653E";
+      grantCollect("shares");
+    } else if (kind === "ads" || kind === "rewarded") finishRewardAd("ads", ok);
+    else if (kind === "revive" || kind === "double") finishRewardAd(kind, ok);
+    else if (kind) message = kind === "share" ? "\u5206\u4EAB\u672A\u5B8C\u6210\uFF0C\u4E49\u519B\u4EE4\u672A\u53D1\u653E" : "\u5E7F\u544A\u672A\u770B\u5B8C\uFF0C\u5956\u52B1\u672A\u53D1\u653E";
     draw();
   }
   function draw() {
     hits.length = 0;
     if (screenName === "home") drawHome();
     else if (screenName === "heroes") drawHeroes();
+    else if (screenName === "route") drawRoute();
+    else if (screenName === "daily") drawDaily();
+    else if (screenName === "camp") drawCamp();
+    else if (screenName === "rank") drawRank();
     else drawBattle();
     drawAd();
+  }
+  function choosePad(i) {
+    if (game.ended) return;
+    game.selectedPad = i;
+    const built = game.towers.find((t2) => t2.pad === i);
+    message = built ? towers[built.type].name + " Lv." + built.level + "\uFF0C\u53EF\u5347\u7EA7\u6216\u6539\u7784\u51C6" : "\u5DF2\u9009\u5730\u57FA\uFF0C\u518D\u70B9\u4E0B\u65B9\u519B\u68B0\u5EFA\u9020";
   }
   function buildOrSelect(kind) {
     selectedTower = kind;
     game.selected = kind;
-    if (game.selectedPad < 0) {
-      message = "\u5148\u70B9\u5730\u56FE\u4E0A\u7684\u5730\u57FA";
+    const pad = game.selectedPad;
+    if (pad < 0) {
+      message = "\u5148\u70B9\u5730\u56FE\u4E0A\u7684\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
       return;
     }
-    if (game.towers.some((t2) => t2.pad === game.selectedPad)) {
-      message = "\u8FD9\u5757\u5730\u57FA\u5DF2\u6709\u519B\u68B0";
+    if (game.towers.some((t2) => t2.pad === pad)) {
+      message = "\u8FD9\u5757\u5730\u57FA\u5DF2\u6709\u519B\u68B0\u3002\u5148\u70B9\u7A7A\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
       return;
     }
     const def = towers[kind];
     if (game.gold < def.cost) {
-      message = "\u519B\u9977\u4E0D\u8DB3";
+      message = "\u519B\u9977\u4E0D\u8DB3\uFF0C\u9700\u8981 " + def.cost + " \u519B\u9977";
       return;
     }
     game.gold -= def.cost;
-    game.towers.push({ pad: game.selectedPad, type: kind, level: 1, cool: 0, lastFire: -10, target: null });
+    game.towers.push({ pad, type: kind, level: 1, cool: 0, lastFire: -10, target: null, order: "auto" });
     message = "\u5DF2\u5EFA\u9020 " + def.name;
+    markFirstSession();
     audio.tap();
   }
   function upgradeSelected() {
     const tower = game.towers.find((t2) => t2.pad === game.selectedPad);
-    if (!tower) {
+    if (!tower || tower.level >= 3 || game.ended) {
       message = "\u5148\u70B9\u4E00\u5EA7\u5DF2\u5EFA\u519B\u68B0";
       return;
     }
-    const cost = 40 * tower.level;
+    const cost = 70 * tower.level;
     if (game.gold < cost) {
-      message = "\u519B\u9977\u4E0D\u8DB3\uFF0C\u5347\u7EA7\u9700\u8981 " + cost;
+      message = "\u5347\u7EA7\u9700\u8981 " + cost + " \u519B\u9977";
       return;
     }
     game.gold -= cost;
-    tower.level += 1;
-    message = towers[tower.type].name + " \u5347\u5230 " + tower.level + " \u7EA7";
+    tower.level++;
+    progression.track("upgrades");
+    message = towers[tower.type].name + "\u5DF2\u5347\u7EA7\u81F3 Lv." + tower.level;
+  }
+  function claimSupply(i) {
+    if (!supplyAvailable() || i === 2 && game.hp === 20) return;
+    supplyOptions[i][2]();
+    game.claimedWave = game.wave;
+    message = supplyOptions[i][0] + "\uFF1A" + supplyOptions[i][1];
+  }
+  function togglePause() {
+    if (game.ended) return;
+    game.paused = !game.paused;
+    message = game.paused ? "\u6218\u6597\u5DF2\u6682\u505C" : "\u7EE7\u7EED\u5B88\u57CE\uFF01";
   }
   function castFocus() {
-    if (game.focusCooldown > 0 || !game.enemies.length) {
-      message = "\u96C6\u706B\u4EE4\u5C1A\u672A\u5C31\u7EEA";
+    if (!heroDeployed("liu") || game.focusCooldown > 0 || game.paused || game.ended) return;
+    const waiting = pathEnemies();
+    if (!waiting.length) {
+      message = "\u8DEF\u4E0A\u6CA1\u6709\u654C\u519B\u3002\u7B49\u4ED6\u4EEC\u51FA\u73B0\u518D\u4E0B\u96C6\u706B\u4EE4\uFF0C\u51B7\u5374\u8FD8\u5728\u3002";
       return;
     }
-    const target = game.enemies[0];
-    game.focusId = target.id;
+    let front = waiting[0];
+    for (const enemy of waiting) if (enemy.d > front.d) front = enemy;
+    game.focusId = front.id;
     game.focusUntil = game.time + 4;
-    game.focusCooldown = 12;
-    game.fx.push({ t: "focus" });
-    message = "\u96C6\u706B\u4EE4\uFF1A\u519B\u68B0\u96C6\u706B\u6700\u8FD1\u7684\u654C\u519B";
+    game.focusCooldown = 14;
+    game.fx.push({ t: "order", x: front.pos[0], z: front.pos[1] });
+    audio.order();
+    message = "\u5218\u5907\u4E0B\u4EE4\u96C6\u706B\u9760\u8FD1\u57CE\u95E8\u7684\u654C\u519B\uFF0C\u80FD\u6253\u5230\u7684\u519B\u68B0\u8F6C\u5411 4 \u79D2\u3002";
   }
-  function beginWave() {
-    if (game.active || game.ended || game.wave >= 5) return;
-    game.wave += 1;
-    game.spawning = 7 + game.wave * 2;
-    game.spawnClock = 0;
-    game.active = true;
-    message = "\u7B2C " + game.wave + " \u6CE2\u6765\u88AD";
-    audio.tap();
+  function castSkill() {
+    if (!heroDeployed("guan") || game.skillCooldown > 0 || game.paused || game.ended) return;
+    const targets = skillTargets();
+    if (!targets.length) {
+      message = "\u9752\u9F99\u65A9\u5708\u91CC\u6CA1\u6709\u654C\u519B\u3002\u7B49\u4ED6\u4EEC\u8D70\u8FDB\u5173\u7FBD\u8EAB\u8FB9\uFF0C\u51B7\u5374\u8FD8\u5728\u3002";
+      return;
+    }
+    game.skillCooldown = 20 - game.quickSkill;
+    game.heroStrike = game.time;
+    const post = heroPost("guan");
+    game.fx.push({ t: "skill", x: post[0], z: post[1], radius: 4.5 });
+    audio.skill();
+    for (const enemy of targets) {
+      damage(enemy, heroDamage(130), "skill");
+      shot(post[0], post[1], enemy, "hero", true);
+    }
+    progression.track("skills");
+    message = "\u9752\u9F99\u65A9\u51FB\u4E2D " + targets.length + " \u540D\uFF0C\u51B7\u5374 " + Math.ceil(game.skillCooldown) + " \u79D2";
+  }
+  function castGuest() {
+    const kind = deployedFeatured();
+    if (!kind || game.guestCooldown > 0 || game.paused || game.ended) return;
+    const targets = featuredTargets(kind);
+    if (!targets.length) {
+      message = featuredHeroes[kind].skill + "\u8303\u56F4\u5185\u6CA1\u6709\u654C\u519B\u3002\u51B7\u5374\u8FD8\u5728\u3002";
+      return;
+    }
+    const post = heroPost(kind);
+    game.guestCooldown = kind === "zhuge" ? 16 : kind === "huangzhong" ? 12 : 13;
+    game.guestStrike = game.time;
+    game.fx.push({ t: "skill", x: post[0], z: post[1], radius: kind === "huangzhong" ? 8 : 4 });
+    audio.skill();
+    for (const enemy of targets) {
+      if (kind === "zhuge") enemy.slow = Math.max(enemy.slow, 2.6);
+      const amount = kind === "sunjian" ? 78 : kind === "zhaoyun" ? 52 : kind === "huangzhong" ? 86 : kind === "xingbao" ? 46 : 42;
+      damage(enemy, heroDamage(amount), "skill");
+      if (kind === "xingbao") damage(enemy, heroDamage(34), "skill");
+      shot(post[0], post[1], enemy, "hero", true);
+    }
+    progression.track("skills");
+    message = heroNames2[kind] + "\u4F7F\u51FA" + featuredHeroes[kind].skill + "\uFF0C\u51FB\u4E2D " + targets.length + " \u540D";
   }
   function resetBattle() {
+    const training = progression.read().heroes;
+    game.heroTraining = game.daily ? training.map(() => ({ level: 1, gear: 0, skill: 0 })) : training;
+    const liu = game.heroTraining[0];
+    syncRoster();
     Object.assign(game, {
-      time: 0,
-      hp: 20,
-      gold: 400,
-      wave: 0,
-      active: false,
-      ended: false,
-      paused: false,
+      towers: [],
       enemies: [],
       fallen: [],
       shots: [],
-      towers: [],
-      fx: [],
       selectedPad: -1,
+      gold: game.daily && game.dailyRule ? game.dailyRule.gold : 400,
+      hp: game.daily && game.dailyRule ? game.dailyRule.durability : 20,
+      wave: 0,
+      spawning: 0,
+      kills: 0,
+      dailyStartedAt: null,
+      levelStartedAt: null,
+      spawnClock: 0,
+      active: false,
+      ended: false,
+      paused: false,
+      speed: 1,
       skillCooldown: 0,
       focusCooldown: 0,
       focusUntil: 0,
-      spawning: 0,
+      focusId: null,
+      heroCooldown: 0,
+      roarCooldown: 0,
+      heroStrike: -100,
+      combo: 0,
+      comboUntil: 0,
+      volley: 1,
+      claimedWave: 0,
+      roarUntil: 0,
+      pendingBoon: false,
+      towerDamage: 1,
+      quickSkill: 0,
+      guestCooldown: 0,
+      guestStrike: -100,
+      guestAttack: 0,
+      fx: [],
+      earned: 0,
+      revived: false,
+      goldDoubled: false,
+      time: 0,
       nextId: 0
     });
-    message = "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
+    pruneFeaturedSlots();
+    reward = null;
+    boonChoices = null;
+    pops.length = 0;
+    if (campaignMode() && game.level >= 9) game.gold += 100;
+    game.gold += (liu.level - 1) * 5 + liu.gear * 10 + liu.skill * 15;
+    if (nextPurse) game.gold += nextPurse;
+    nextPurse = 0;
+    message = placementLine();
+  }
+  function beginWave() {
+    if (game.active || game.ended || game.paused || game.wave >= waveLimit() || game.pendingBoon) return;
+    if (game.wave === 0) game.levelStartedAt = game.time;
+    if (game.daily && game.wave === 0) game.dailyStartedAt = game.time;
+    game.wave++;
+    game.spawning = waveSize(game.wave);
+    game.spawnClock = 0;
+    game.active = true;
+    game.fx.push({ t: "wave", wave: game.wave, boss: game.endless ? game.wave % 5 === 0 : game.wave === waveLimit() });
+    const arrived = waveRoster(game.wave);
+    message = "\u7B2C " + game.wave + " \u6CE2\uFF1A" + rosterText(arrived) + "\u3002" + wavePlan(arrived).tip;
+    audio.tap();
   }
   function spawn() {
-    const kind = game.spawning === 1 && game.wave === 5 ? "boss" : game.spawning % 3 === 0 ? "fast" : "normal";
-    const max = kind === "boss" ? 440 : kind === "fast" ? 42 : 65;
-    game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite: false });
+    const kind = enemyKind(game.wave, game.spawning);
+    const growth = game.endless ? 1 + (game.wave - 1) * 0.12 : 1 + game.level * 0.22;
+    const leaderScale = campaignMode() && game.level >= 10 && kind === "boss" ? 0.85 : 1;
+    const bossBase = game.endless ? 720 : 440;
+    let max = (kind === "boss" ? bossBase : { armor: 115, fast: 42, normal: 65 }[kind]) * leaderScale * growth * rules().hp * (game.daily ? game.dailyRule.hp : 1);
+    const elite = campaignMode() && game.level >= 9 && kind !== "boss" && game.spawning % 4 === 0;
+    if (elite) max = Math.round(max * 1.45);
+    game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite });
   }
   function move(enemy, dt2) {
     if (enemy.leaked) return game.time < enemy.leakUntil;
     enemy.slow = Math.max(0, enemy.slow - dt2);
-    const speed = { boss: 0.52, fast: 1.6, armor: 0.75, normal: 1 }[enemy.kind] || 1;
-    enemy.d += dt2 * speed * (enemy.slow > 0 ? 0.45 : 1);
+    const speed = { boss: 0.52, fast: 1.6, armor: 0.75, normal: 1 }[enemy.kind];
+    const fireRush = campaignMode() && game.level >= 12 && game.level <= 14 && enemy.d > totalLength * 0.34 && enemy.d < totalLength * 0.68 ? 1.32 : 1;
+    enemy.d += dt2 * speed * fireRush * rules().speed * (game.daily ? game.dailyRule.speed : 1) * (enemy.slow > 0 ? 0.45 : 1);
     if (enemy.d >= totalLength) {
+      enemy.d = totalLength;
+      enemy.pos = [...path[path.length - 1]];
+      enemy.heading = segments[segments.length - 1].heading;
       enemy.leaked = true;
       enemy.leakUntil = game.time + 0.68;
-      enemy.pos = [...path[path.length - 1]];
       game.hp = Math.max(0, game.hp - (enemy.kind === "boss" ? 7 : 1));
-      audio.leak();
+      audio.leak(enemy.kind === "boss");
+      game.fx.push({ t: "leak", x: enemy.pos[0], z: enemy.pos[1], boss: enemy.kind === "boss" });
       return true;
     }
     let remaining = enemy.d;
-    for (const seg of segments) {
-      if (remaining <= seg.length) {
-        const p2 = remaining / seg.length;
-        enemy.pos = [seg.sx + seg.dx * p2, seg.sz + seg.dz * p2];
-        enemy.heading = seg.heading;
+    for (const segment of segments) {
+      if (remaining <= segment.length) {
+        const portion = remaining / segment.length;
+        enemy.pos = [segment.sx + segment.dx * portion, segment.sz + segment.dz * portion];
+        enemy.heading = segment.heading;
         break;
       }
-      remaining -= seg.length;
+      remaining -= segment.length;
     }
     return true;
   }
+  function damage(enemy, amount, src = "tower") {
+    if (enemy.hp <= 0) return;
+    if (enemy.elite && enemy.slow <= 0) amount = Math.max(1, Math.round(amount * (game.level >= 15 ? 0.6 : 0.7)));
+    enemy.hitAt = game.time;
+    enemy.hp = Math.max(0, enemy.hp - amount);
+    const kill = enemy.hp === 0;
+    let combo = 0;
+    if (kill) {
+      combo = game.time < (game.comboUntil || 0) ? (game.combo || 0) + 1 : 1;
+      game.combo = combo;
+      game.comboUntil = game.time + 1.7;
+    }
+    const gold = enemy.kind === "boss" ? 180 : enemy.elite ? 22 : 12;
+    game.fx.push({ t: "hit", x: enemy.pos[0], z: enemy.pos[1], amount, src, kind: enemy.kind, kill, boss: enemy.kind === "boss", gold, combo });
+    pushPop(enemy.pos[0], enemy.pos[1], String(Math.round(amount)), "#fff7d6", false);
+    if (src !== "skill") audio.hit();
+    if (kill) {
+      game.kills = (game.kills || 0) + 1;
+      progression.track("kills");
+      gainGold(gold);
+      pushPop(enemy.pos[0], enemy.pos[1] + 0.4, "+" + gold + (combo > 1 ? "  " + combo + "\u8FDE" : ""), "#ffe08a", true);
+      game.fallen.push({ ...enemy, expires: game.time + 1.05 });
+    }
+  }
+  function shot(x, z, enemy, type) {
+    const flight = { fire: 0.58, arrow: 0.44, lightning: 0.28, ice: 0.42, hero: 0.36 };
+    game.shots.push({ x, z, tx: enemy.pos[0], tz: enemy.pos[1], type, time: game.time, duration: flight[type] || 0.3 });
+    audio.shot();
+  }
+  function heroAttack(enemy, amount) {
+    const post = heroPost("guan") || heroPost(deployedFeatured());
+    if (!post) return;
+    damage(enemy, heroDamage(amount), "hero");
+    shot(post[0], post[1], enemy, "hero");
+  }
   function update(dt2) {
-    if (!game.active || game.paused || game.ended) return;
+    if (dt2 <= 0 || game.paused || game.ended) return;
     game.time += dt2;
+    game.skillCooldown = Math.max(0, game.skillCooldown - dt2);
+    game.guestCooldown = Math.max(0, (game.guestCooldown || 0) - dt2);
     game.focusCooldown = Math.max(0, game.focusCooldown - dt2);
     if (game.focusUntil && game.time >= game.focusUntil) {
       game.focusUntil = 0;
       game.focusId = null;
     }
-    if (game.spawning > 0) {
-      game.spawnClock -= dt2;
-      if (game.spawnClock <= 0) {
-        spawn();
-        game.spawning -= 1;
-        game.spawnClock = 0.7;
-      }
-    }
     game.fallen = game.fallen.filter((e) => e.expires > game.time);
     game.shots = game.shots.filter((s) => game.time - s.time < s.duration);
     game.enemies = game.enemies.filter((e) => e.hp > 0 && move(e, dt2));
     if (game.hp <= 0) {
-      game.ended = true;
-      game.active = false;
-      message = "\u57CE\u5BE8\u5931\u5B88";
+      Object.assign(game, { ended: true, active: false, spawning: 0, enemies: [] });
+      game.fx.push({ t: "defeat" });
+      audio.defeat();
+      message = "\u57CE\u5BE8\u5931\u5B88\uFF0C\u70B9\u51FB\u91CD\u5F00\u672C\u5173\u518D\u6311\u6218";
+      if (!game.revived) reward = { mode: "revive" };
       return;
     }
     for (const tower of game.towers) {
       tower.cool -= dt2;
       if (tower.cool > 0) continue;
-      const [x, z] = pads[tower.pad];
-      const def = towers[tower.type];
-      let best = null, bestD = def.range;
-      const marked = game.focusUntil > game.time && game.enemies.find((e) => e.id === game.focusId);
-      for (const enemy of game.enemies) {
-        const d2 = Math.hypot(enemy.pos[0] - x, enemy.pos[1] - z);
-        if (marked && enemy === marked && d2 < def.range) {
-          best = enemy;
-          break;
-        }
-        if (d2 < bestD) {
-          best = enemy;
-          bestD = d2;
+      const [x, z] = pads[tower.pad], def = towers[tower.type];
+      const marked = orderedTarget();
+      const enemy = marked && Math.hypot(marked.pos[0] - x, marked.pos[1] - z) < def.range ? marked : selectTarget(game.enemies, x, z, def.range, tower.order);
+      if (!enemy) continue;
+      const amount = def.damage * (1 + 0.6 * (tower.level - 1)) * game.towerDamage * game.volley;
+      damage(enemy, amount);
+      if (tower.type === "ice") enemy.slow = 1.5;
+      if (tower.type === "fire") {
+        for (const near of game.enemies) {
+          if (near !== enemy && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < 0.8) damage(near, Math.round(amount * 0.35));
         }
       }
-      if (!best) continue;
-      tower.cool = def.delay;
+      shot(x, z, enemy, tower.type);
       tower.lastFire = game.time;
-      best.hp = Math.max(0, best.hp - def.damage * (1 + 0.6 * (tower.level - 1)));
-      best.hitAt = game.time;
-      if (tower.type === "ice") best.slow = 1.5;
-      game.shots.push({ x, z, tx: best.pos[0], tz: best.pos[1], type: tower.type, time: game.time, duration: 0.4 });
-      game.fx.push({ t: "hit", x: best.pos[0], z: best.pos[1], amount: def.damage, kind: best.kind, kill: best.hp === 0 });
-      audio.shot();
-      if (best.hp === 0) {
-        game.gold += best.kind === "boss" ? 180 : 12;
-        game.fallen.push({ ...best, expires: game.time + 1.05 });
-        audio.hit();
+      tower.target = [...enemy.pos];
+      tower.cool = def.delay;
+    }
+    game.heroCooldown -= dt2;
+    if (game.heroCooldown <= 0) {
+      const post = heroPost("guan");
+      if (post) {
+        const enemy = game.enemies.find((e) => e.hp > 0 && Math.hypot(e.pos[0] - post[0], e.pos[1] - post[1]) < 2.2);
+        if (enemy) {
+          game.heroStrike = game.time;
+          heroAttack(enemy, 20);
+          game.heroCooldown = 0.8;
+        }
+      }
+    }
+    const guestKind = deployedFeatured();
+    if (guestKind) {
+      game.guestAttack = (game.guestAttack || 0) - dt2;
+      if (game.guestAttack <= 0) {
+        const post = heroPost(guestKind);
+        if (post) {
+          const reach = guestKind === "huangzhong" ? 6.4 : 2.4;
+          const enemy = game.enemies.find((e) => e.hp > 0 && Math.hypot(e.pos[0] - post[0], e.pos[1] - post[1]) < reach);
+          if (enemy) {
+            game.guestStrike = game.time;
+            heroAttack(enemy, guestKind === "xingbao" ? 16 : 14);
+            if (guestKind === "xingbao") heroAttack(enemy, 12);
+            game.guestAttack = guestKind === "huangzhong" ? 1.15 : 1.35;
+          }
+        }
+      }
+    }
+    game.roarCooldown -= dt2;
+    if (game.roarCooldown <= 0) {
+      const roarPost = heroPost("zhang");
+      if (!roarPost) game.roarCooldown = 1;
+      else {
+        const inRange = game.enemies.filter((e) => e.hp > 0 && Math.hypot(e.pos[0] - roarPost[0], e.pos[1] - roarPost[1]) < 4);
+        if (inRange.length) {
+          const zhang = game.heroTraining[2];
+          for (const enemy of inRange) enemy.slow = Math.max(enemy.slow, 1.8 + zhang.skill * 0.2 + zhang.gear * 0.1);
+          game.roarCooldown = 12 - (zhang.level - 1) * 0.3;
+          game.roarUntil = game.time + 1;
+          game.fx.push({ t: "roar", x: roarPost[0], z: roarPost[1], radius: 4 });
+          audio.roar();
+        }
       }
     }
     game.enemies = game.enemies.filter((e) => e.hp > 0);
-    if (game.active && game.spawning <= 0 && game.enemies.length === 0) {
-      game.active = false;
-      if (game.wave >= 5) {
-        game.ended = true;
-        stars[game.level] = Math.max(stars[game.level] || 0, game.hp >= 16 ? 3 : game.hp >= 8 ? 2 : 1);
-        writeJSON(STARS_KEY, stars);
-        message = "\u5B88\u4F4F\u4E86 " + levels[game.level];
-        audio.win();
-        showInterstitial();
-      } else message = "\u8FD9\u4E00\u6CE2\u5B88\u4F4F\u4E86\uFF0C\u7EE7\u7EED\u8FCE\u6218";
+    if (game.active) {
+      game.spawnClock -= dt2;
+      if (game.spawning > 0 && game.spawnClock <= 0) {
+        spawn();
+        game.spawning--;
+        const packed = game.wave <= 2 && game.spawning >= waveSize(game.wave) - 3;
+        game.spawnClock = (packed ? 0.4 : 0.82) * rules().interval * (campaignMode() && game.level === 7 ? 0.78 : 1);
+      }
+      if (!game.spawning && !game.enemies.length) {
+        game.active = false;
+        game.volley = 1;
+        if (game.endless) {
+          progression.recordWave(game.wave);
+          message = "\u7B2C " + game.wave + " \u6CE2\u5B88\u4F4F\u4E86\uFF01";
+          if (game.wave % 3 === 0) offerBoon();
+        } else if (game.wave === waveLimit()) finishStage();
+        else message = "\u7B2C " + game.wave + " \u6CE2\u5B88\u4F4F\u4E86\uFF01\u53EF\u5347\u7EA7\u519B\u68B0\uFF0C\u518D\u8FCE\u6218";
+      }
     }
   }
+  function finishStage() {
+    game.ended = true;
+    const score = starScore();
+    game.fx.push({ t: "victory", stars: "\u2605".repeat(score) + "\u2606".repeat(3 - score) });
+    audio.victory();
+    if (game.daily) {
+      progression.track("daily");
+      const seconds = Math.round(game.time - (game.dailyStartedAt ?? game.time));
+      const points = Math.max(0, game.hp * 100 + game.kills * 20 + Math.max(0, 1800 - seconds) * 3);
+      const hero = progression.claimDaily(game.dailyDate);
+      const tokenNote = hero !== false && grantDailyToken() ? "\u3001\u4E49\u519B\u4EE4 +1" : "";
+      const payout = hero === false ? "\u4ECA\u65E5\u94DC\u94B1\u5DF2\u5165\u8D26" : "\u519B\u8425\u5165\u8D26 180 \u94DC\u94B1\u3001" + ["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"][hero] + "\u788E\u7247 \xD71" + tokenNote;
+      message = "\u6BCF\u65E5\u6311\u6218\u5B8C\u6210\uFF01" + points + " \u5206 \xB7 " + payout;
+      const bestKey = DAILY_BEST_KEY + "_" + game.dailyDate;
+      let previous = 0;
+      try {
+        previous = Number(globalThis.localStorage.getItem(bestKey) || 0);
+      } catch {
+      }
+      if (points >= previous) {
+        try {
+          globalThis.localStorage.setItem(bestKey, String(points));
+        } catch {
+        }
+        rankRequest("/daily-score", { method: "POST", body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {
+        });
+      }
+      reward = { mode: "win", detail: points + " \u5206", body: stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + (game.earned || 0) + " \u519B\u9977\u3002\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" };
+    } else {
+      progression.track("clears");
+      stars[game.level] = Math.max(stars[game.level] || 0, score);
+      saveStars();
+      unlockFeaturedByStars(game.level);
+      const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
+      message = levels[game.level] + "\u80DC\u5229\uFF01" + "\u2605".repeat(score) + "\u2606".repeat(3 - score);
+      const starsTotal = stars.reduce((sum, n) => sum + n, 0);
+      rankRequest("/progress", { method: "POST", body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {
+      });
+      const gift = chapterGiftAmount();
+      reward = {
+        mode: "win",
+        detail: "\u2605".repeat(score) + "\u2606".repeat(3 - score),
+        body: stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + (game.earned || 0) + " \u519B\u9977\u3002" + starGoalLine(score) + "\u7FFB\u500D\u7684\u519B\u9977\u4F1A\u5E26\u5230\u4E0B\u4E00\u5173\u3002" + (gift ? "\u672C\u7AE0\u7B2C\u4E00\u6B21\u5B88\u4E0B\uFF0C\u989D\u5916 " + gift + " \u519B\u9977\u4E00\u8D77\u5E26\u53BB\u3002" : "")
+      };
+    }
+  }
+  function offerBoon() {
+    game.pendingBoon = true;
+    const first = Math.floor(Math.random() * boons.length);
+    const second = (first + 1 + Math.floor(Math.random() * (boons.length - 1))) % boons.length;
+    boonChoices = [boons[first], boons[second]];
+  }
+  function grantRevive() {
+    if (game.revived || !game.ended) return;
+    game.revived = true;
+    game.ended = false;
+    game.active = false;
+    game.paused = false;
+    game.hp = 8;
+    game.spawning = 0;
+    game.enemies = [];
+    game.wave = Math.max(0, game.wave - 1);
+    reward = null;
+    message = "\u770B\u5B8C\u5E7F\u544A\uFF0C\u8010\u4E45\u56DE\u5230 8\u3002\u518D\u5B88\u8FD9\u4E00\u6CE2\u3002";
+  }
+  function grantDouble() {
+    if (game.goldDoubled || !(game.earned > 0)) return;
+    game.gold += game.earned;
+    game.goldDoubled = true;
+    message = "\u770B\u5B8C\u5E7F\u544A\uFF0C\u672C\u5173\u519B\u9977\u7FFB\u500D\uFF0C\u989D\u5916\u5165\u8D26 " + game.earned + "\u3002";
+  }
+  async function shareResult() {
+    const detail = reward && reward.detail || "";
+    if (!globalThis.__MG.isWx) {
+      adOverlay = { kind: "result-share", title: "\u5206\u4EAB\u6218\u679C\uFF08\u9884\u89C8\uFF09", body: "\u840C\u5C06\u5B88\u4E09\u56FD \xB7 " + stageLabel() + " " + detail };
+      draw();
+      return;
+    }
+    await shareGame("\u840C\u5C06\u5B88\u4E09\u56FD \xB7 " + stageLabel() + " " + detail);
+  }
+  function startNextStage() {
+    if (game.daily || game.endless || game.level >= levels.length - 1) {
+      reward = null;
+      return;
+    }
+    nextPurse = (game.goldDoubled ? game.earned || 0 : 0) + takeChapterGift();
+    game.level += 1;
+    game.daily = false;
+    game.endless = false;
+    reward = null;
+    enterBattle();
+  }
   function loadSubpackage(name) {
+    if (!name) return Promise.resolve();
     return new Promise((resolve, reject) => {
       wx.loadSubpackage({ name, success: resolve, fail: reject });
     });
   }
   var fieldLoad = null;
   async function ensureField() {
-    if (field && battleReady) return;
-    if (fieldLoad) return fieldLoad;
+    const chapter = currentChapter();
+    if (field && battleReady && field.chapter === chapter) return;
+    if (fieldLoad) await fieldLoad;
     fieldLoad = (async () => {
       await loadSubpackage("battle");
-      const chapter = chapterOf(game.level);
       if (chapter > 0) await loadSubpackage(chapterPack[chapter]);
       globalThis.__MG_ASSET_ROOT = "./subpackages/battle/assets/";
-      const roots = spriteRootsForLoaded();
-      if (chapter > 0) {
-        const prefix = chapterPrefix2[chapter];
-        for (const role of ["normal", "fast", "armor", "elite", "boss"]) {
-          roots[prefix + "-" + role] = "./subpackages/" + chapterPack[chapter] + "/sprites/";
-        }
-      }
-      globalThis.__MG_SPRITE_ROOTS = roots;
+      globalThis.__MG_SPRITE_ROOTS = spriteRootsForChapter(chapter);
       if (!field) {
         loadingText = "\u6B63\u5728\u8F7D\u5165\u4E09\u7EF4\u6218\u573A\u2026";
-        if (screenName === "battle") draw();
         const buttons = pads.map(() => {
           const node = document.createElement("button");
           node.hidden = false;
@@ -17676,7 +19011,6 @@ void main(){
         field = new Battlefield(glCanvas, buttons, []);
         await field.load((n, total) => {
           loadingText = "\u8F7D\u5165\u6A21\u578B " + n + " / " + total;
-          if (screenName === "battle") draw();
         });
         battleReady = true;
       }
@@ -17689,17 +19023,17 @@ void main(){
       fieldLoad = null;
       throw err;
     }
+    fieldLoad = null;
   }
   async function enterBattle() {
     screenName = "battle";
     resetBattle();
-    game.slots = roster.slots;
     loadingText = "\u6B63\u5728\u8F7D\u5165\u5206\u5305\u2026";
     draw();
     try {
       await ensureField();
       loadingText = "";
-      message = "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
+      message = placementLine();
     } catch (err) {
       console.error(err);
       loadingText = "\u6218\u573A\u8F7D\u5165\u5931\u8D25";
@@ -17708,9 +19042,31 @@ void main(){
     }
     draw();
   }
+  function startCampaign(level) {
+    game.daily = false;
+    game.dailyRule = null;
+    game.dailyDate = null;
+    game.endless = false;
+    game.level = level;
+    enterBattle();
+  }
+  function startDaily() {
+    game.endless = false;
+    game.daily = true;
+    game.dailyDate = todayKey();
+    game.dailyRule = dailyRuleFor(game.dailyDate);
+    game.level = 2;
+    enterBattle();
+  }
+  function startEndless() {
+    game.endless = true;
+    game.daily = false;
+    game.level = 0;
+    enterBattle();
+  }
   function leaveBattle() {
     screenName = "home";
-    showInterstitial();
+    reward = null;
     draw();
   }
   function onTap(x, y2) {
@@ -17727,23 +19083,42 @@ void main(){
   function canvasPoint(clientX, clientY) {
     if (globalThis.__MG.isWx) return { x: clientX, y: clientY };
     const rect = screen.getBoundingClientRect();
-    return {
-      x: (clientX - rect.left) * (W / rect.width),
-      y: (clientY - rect.top) * (H / rect.height)
-    };
+    return { x: (clientX - rect.left) * (W / rect.width), y: (clientY - rect.top) * (H / rect.height) };
+  }
+  function scrollableScreen() {
+    return screenName === "heroes" || screenName === "route" || screenName === "camp" || screenName === "rank";
   }
   function beginDrag(clientX, clientY) {
     const point = canvasPoint(clientX, clientY);
-    drag = { x: point.x, y: point.y, scroll: heroScroll, moved: false, scrollable: screenName === "heroes" && point.y >= 58 };
+    const box2 = battleBox();
+    drag = {
+      x: point.x,
+      y: point.y,
+      scroll: pageScroll,
+      moved: false,
+      scrollable: scrollableScreen() && point.y >= 58 && slotPick < 0 && !reward && !boonChoices,
+      rotate: screenName === "battle" && point.y >= box2.top && point.y <= box2.top + box2.height && !reward && !boonChoices,
+      angle: field ? field.angle : 0
+    };
   }
   function moveDrag(clientX, clientY) {
-    if (!drag || !drag.scrollable) return;
+    if (!drag) return;
     const point = canvasPoint(clientX, clientY);
-    const dy = drag.y - point.y;
-    if (Math.abs(dy) > 6) drag.moved = true;
-    if (!drag.moved) return;
-    heroScroll = Math.max(0, Math.min(heroMaxScroll(), drag.scroll + dy));
-    draw();
+    if (drag.scrollable) {
+      const dy = drag.y - point.y;
+      if (Math.abs(dy) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      pageScroll = Math.max(0, drag.scroll + dy);
+      draw();
+      return;
+    }
+    if (drag.rotate && field) {
+      const dx = point.x - drag.x;
+      if (Math.abs(dx) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      field.angle = drag.angle - dx * 6e-3;
+      draw();
+    }
   }
   function endDrag(clientX, clientY) {
     if (!drag) return;
@@ -17778,9 +19153,9 @@ void main(){
   }
   var last = performance.now();
   function frame(now) {
-    const dt2 = Math.min(0.05, Math.max(0, (now - last) / 1e3));
+    const raw = Math.min(0.05, Math.max(0, (now - last) / 1e3));
     last = now;
-    if (screenName === "battle") update(dt2);
+    if (screenName === "battle" && !reward && !boonChoices) update(raw * game.speed);
     draw();
     requestAnimationFrame(frame);
   }
@@ -17795,33 +19170,106 @@ void main(){
       return battleReady;
     },
     openHeroes() {
-      screenName = "heroes";
-      heroScroll = 0;
-      draw();
-    },
-    scrollHeroesToEnd() {
-      screenName = "heroes";
-      heroScroll = heroMaxScroll();
+      openScreen("heroes");
       draw();
     },
     openHome() {
       screenName = "home";
       draw();
     },
-    enterBattle,
-    beginWave,
-    buildFirst() {
-      game.selectedPad = 0;
-      buildOrSelect("arrow");
+    openRoute() {
+      openScreen("route");
       draw();
     },
-    grantPreviewTokens(n) {
-      roster.tokens = n;
-      saveRoster();
+    openDaily() {
+      openScreen("daily");
       draw();
+    },
+    openCamp() {
+      openScreen("camp");
+      draw();
+    },
+    openRank(mode) {
+      rankMode = mode || "campaign";
+      openScreen("rank");
+      draw();
+    },
+    scrollHeroesToEnd() {
+      screenName = "heroes";
+      pageScroll = heroMaxScroll();
+      draw();
+    },
+    scrollRouteToEnd() {
+      screenName = "route";
+      pageScroll = scrollLimit(180 + chapters.length * 220);
+      draw();
+    },
+    enterBattle,
+    startCampaign,
+    beginWave,
+    choosePad,
+    buildOrSelect,
+    togglePause,
+    previewWin() {
+      game.hp = 12;
+      game.earned = 240;
+      game.ended = true;
+      finishStage();
+      draw();
+    },
+    previewLose() {
+      game.hp = 0;
+      game.ended = true;
+      game.revived = false;
+      reward = { mode: "revive" };
+      draw();
+    },
+    previewSupply() {
+      game.wave = 2;
+      game.active = false;
+      game.ended = false;
+      game.claimedWave = 0;
+      game.daily = false;
+      game.endless = false;
+      draw();
+    },
+    previewBoon() {
+      offerBoon();
+      draw();
+    },
+    previewCombo() {
+      pushPop(-1.2, 0.4, "16", "#fff7d6", false);
+      pushPop(0.8, 1.6, "+12", "#ffe08a", true);
+      pushPop(1.6, 2.4, "3\u8FDE", "#fff4c2", true);
+      draw();
+    },
+    unlockPreview(level) {
+      for (let i = 0; i < level; i++) stars[i] = Math.max(stars[i] || 0, 1);
+      saveStars();
     },
     state() {
-      return { screen: screenName, tokens: roster.tokens, wave: game.wave, enemies: game.enemies.length, towers: game.towers.length, hp: game.hp, message, loadingText, battleReady, heroScroll, heroMaxScroll: heroMaxScroll() };
+      return {
+        screen: screenName,
+        tokens: roster.tokens,
+        wave: game.wave,
+        enemies: game.enemies.length,
+        towers: game.towers.length,
+        hp: game.hp,
+        gold: game.gold,
+        message,
+        loadingText,
+        battleReady,
+        heroScroll: pageScroll,
+        paused: game.paused,
+        speed: game.speed,
+        level: game.level,
+        daily: game.daily,
+        endless: game.endless,
+        reward: reward && reward.mode,
+        rankError: rankState.error,
+        rankCount: rankState.entries.length,
+        chapter: field ? field.chapter : -1
+      };
     }
   };
   bindInput();
@@ -17833,18 +19281,9 @@ void main(){
       console.error(err);
       globalThis.__MG_BATTLE_ERROR = String(err && (err.stack || err.message) || err);
     });
-    const shot = new URLSearchParams(location.search).get("shot");
-    if (shot === "heroes") {
-      screenName = "heroes";
-      draw();
-    } else if (shot === "battle") {
-      await enterBattle();
-      game.selectedPad = 2;
-      buildOrSelect("arrow");
-      game.selectedPad = 4;
-      buildOrSelect("fire");
-      beginWave();
-    }
+    const shot2 = new URLSearchParams(location.search).get("shot");
+    if (shot2 === "heroes") openScreen("heroes");
+    else if (shot2 === "battle") await enterBattle();
   }).catch((err) => {
     message = "\u7ACB\u7ED8\u8F7D\u5165\u5931\u8D25";
     globalThis.__MG_BOOT_ERROR = String(err && (err.stack || err.message) || err);

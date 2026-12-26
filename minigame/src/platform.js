@@ -20,9 +20,52 @@ export function writeJSON(key, value) {
 }
 
 export function todayKey() {
-  const d = new Date();
-  const p = n => String(n).padStart(2, '0');
-  return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  return new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10);
+}
+
+export const RANK_API = 'https://mengjiang-friend-rank-api.serenecharm3.chatgpt.site/api';
+
+export function rankRequest(path, options = {}) {
+  const url = RANK_API + path;
+  const body = options.body;
+  if (typeof fetch === 'function' && !globalThis.__MG?.isWx) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = setTimeout(() => controller && controller.abort(), 9000);
+    return fetch(url, {
+      method: options.method || 'GET',
+      body,
+      signal: controller ? controller.signal : undefined,
+      headers: body ? { 'content-type': 'application/json' } : undefined
+    }).then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || '排行榜服务暂时不可用');
+      return data;
+    }).finally(() => clearTimeout(timer));
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('联网排行暂时不可用')), 9000);
+    try {
+      wx.request({
+        url,
+        method: options.method || 'GET',
+        data: body ? JSON.parse(body) : undefined,
+        header: body ? { 'content-type': 'application/json' } : {},
+        success(res) {
+          clearTimeout(timer);
+          const data = res.data && typeof res.data === 'object' ? res.data : {};
+          if (res.statusCode >= 400) reject(new Error(data.error || '排行榜服务暂时不可用'));
+          else resolve(data);
+        },
+        fail() {
+          clearTimeout(timer);
+          reject(new Error('无法连接联网排行榜，请检查网络'));
+        }
+      });
+    } catch (err) {
+      clearTimeout(timer);
+      reject(err);
+    }
+  });
 }
 
 let rewarded;

@@ -48,16 +48,22 @@ export function createMiniAudio() {
   return {
     unlock,
     muted() { return muted; },
-    toggle() {
-      muted = !muted;
+    setMuted(value) {
+      muted = !!value;
       try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
       if (master) master.gain.value = muted ? 0 : 0.8;
       return muted;
     },
+    toggle() { return this.setMuted(!muted); },
     shot() { beep(420, 0.08, 'square', 0.05); },
     hit() { beep(180, 0.06, 'triangle', 0.05); },
     leak() { beep(110, 0.16, 'sawtooth', 0.06); },
+    skill() { beep(880, 0.16, 'sawtooth', 0.07); },
+    order() { beep(523, 0.12, 'square', 0.08); },
+    roar() { beep(82, 0.28, 'sawtooth', 0.08); },
     win() { beep(660, 0.18, 'sine', 0.07); },
+    victory() { beep(784, 0.2, 'triangle', 0.08); },
+    defeat() { beep(196, 0.24, 'sine', 0.08); },
     tap() { beep(520, 0.05, 'sine', 0.04); }
   };
 }
