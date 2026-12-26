@@ -57,17 +57,21 @@ export class SoftwareRenderer {
 
   prepare(mesh) {
     if (this.cache.has(mesh)) return this.cache.get(mesh);
-    const {geometry} = mesh, {position,uv} = geometry.attributes, {index} = geometry;
+    const {geometry} = mesh, {position,uv,color} = geometry.attributes, {index} = geometry;
     const groups = geometry.groups.length ? geometry.groups : [{start:0,count:index?.count||position.count,materialIndex:0}];
     const materials = Array.isArray(mesh.material) ? mesh.material:[mesh.material];
     const faces = [];
     for (const group of groups) {
       const material = materials[group.materialIndex] || materials[0];
-      const rgb = material.color.getHex(T.SRGBColorSpace);
+      const rgb = material.color ? material.color.getHex(T.SRGBColorSpace) : 0xffffff;
+      const mr = (rgb>>16)/255, mg = ((rgb>>8)&255)/255, mb = (rgb&255)/255;
       for (let i=group.start;i+2<group.start+group.count;i+=3) {
         const a=index ? index.getX(i):i, b=index ? index.getX(i+1):i+1, c=index ? index.getX(i+2):i+2;
         const tex = uv && material.map ? this.pixel(material.map,(uv.getX(a)+uv.getX(b)+uv.getX(c))/3,(uv.getY(a)+uv.getY(b)+uv.getY(c))/3):[255,255,255];
-        faces.push({a,b,c,r:(rgb>>16)*tex[0]/255,g:((rgb>>8)&255)*tex[1]/255,blue:(rgb&255)*tex[2]/255,
+        const vr = color ? (color.getX(a)+color.getX(b)+color.getX(c))/3 : 1;
+        const vg = color ? (color.getY(a)+color.getY(b)+color.getY(c))/3 : 1;
+        const vb = color ? (color.getZ(a)+color.getZ(b)+color.getZ(c))/3 : 1;
+        faces.push({a,b,c,r:mr*vr*tex[0],g:mg*vg*tex[1],blue:mb*vb*tex[2],
           unlit:material.isMeshBasicMaterial,double:material.side===T.DoubleSide});
       }
     }
@@ -87,7 +91,7 @@ export class SoftwareRenderer {
     for (let y=0;y<height;y++) this.colorBuffer.fill(this.sky[y],y*width,(y+1)*width);
     let meshes=0,triangles=0;
     scene.traverseVisible(mesh=>{
-      if (!mesh.isMesh) return;
+      if (!mesh.isMesh || mesh.isInstancedMesh || mesh.material?.isShaderMaterial) return;
       meshes++;
       const {faces,projected,world} = this.prepare(mesh);
       if (mesh.isSkinnedMesh) mesh.skeleton.update();
