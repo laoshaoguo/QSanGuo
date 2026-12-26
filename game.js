@@ -1,5 +1,5 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=23';
-import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.3';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=28';
+import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.4';
 import { createAudio } from './audio.js?v=1';
 
 const get = id => document.getElementById(id);
@@ -55,6 +55,52 @@ difficulty.setAttribute('aria-label','战役难度');
 difficulties.forEach(({name},i)=>difficulty.add(new Option('战役 · '+name,i)));
 get('campaignControls').prepend(difficulty);
 const game = {level:0,difficulty:0,stars:Array(levels.length).fill(0),nextId:0,time:0,selected:'arrow',daily:false,dailyRule:null,dailyDate:null};
+const rosterKey = qaMode ? 'mengjiang_v26_test_roster' : 'mengjiang_v26_roster';
+const heroNames = {liu:'刘备', guan:'关羽', zhang:'张飞'};
+const heroRoles = {liu:'仁德鼓舞 · 集火令', guan:'青龙斩 · 主将', zhang:'燕人怒吼 · 先锋'};
+const slotNames = ['城门', '要道', '转角'];
+const slotPosts = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
+function defaultRoster() {
+  return {unlocked:{liu:true,guan:false,zhang:false}, slots:['liu',null,null], tokens:0, likes:0, shares:0, ads:0, dailyToken:''};
+}
+function readRoster() {
+  if (qaMode) return {unlocked:{liu:true,guan:true,zhang:true}, slots:['liu','guan','zhang'], tokens:0, likes:0, shares:0, ads:0, dailyToken:''};
+  try {
+    const saved = JSON.parse(localStorage.getItem(rosterKey));
+    if (!saved || typeof saved !== 'object') return defaultRoster();
+    const unlocked = {liu:true, guan:!!saved.unlocked?.guan, zhang:!!saved.unlocked?.zhang};
+    const slots = [0,1,2].map(i => {
+      const kind = saved.slots?.[i];
+      return unlocked[kind] ? kind : null;
+    });
+    if (!slots.includes('liu') && unlocked.liu) {
+      const empty = slots.indexOf(null);
+      slots[empty < 0 ? 0 : empty] = 'liu';
+    }
+    return {
+      unlocked, slots,
+      tokens: Math.max(0, Number(saved.tokens)||0),
+      likes: Math.max(0, Number(saved.likes)||0),
+      shares: Math.max(0, Number(saved.shares)||0),
+      ads: Math.max(0, Number(saved.ads)||0),
+      dailyToken: typeof saved.dailyToken==='string' ? saved.dailyToken : ''
+    };
+  } catch { return defaultRoster(); }
+}
+let roster = readRoster();
+function saveRoster() {
+  if (qaMode) return;
+  try { localStorage.setItem(rosterKey, JSON.stringify(roster)); } catch {}
+}
+function heroDeployed(kind) { return roster.slots.includes(kind); }
+function heroPost(kind) {
+  const slot = roster.slots.indexOf(kind);
+  return slot < 0 ? null : slotPosts[slot];
+}
+function syncRoster() {
+  game.slots = [...roster.slots];
+  game.unlocked = {...roster.unlocked};
+}
 const campaignMode=()=>!game.daily&&!game.endless;
 const rules=()=>difficulties[campaignMode()?game.difficulty:0];
 difficulty.onchange=()=>{
@@ -104,7 +150,7 @@ function markFirstSession() {
 }
 function placementLine() {
   if (game.daily) return '布置军械，迎战今日挑战';
-  if (firstSession()) return '先放一座军械，再点青龙斩。';
+  if (firstSession()) return heroDeployed('guan') ? '先放一座军械，再点青龙斩。' : '先放一座军械，再迎战。刘备会下令集火。';
   return '选军械，再点地基布防';
 }
 
@@ -287,6 +333,129 @@ function refreshDailyChip() {
   if (line) line.textContent = paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。';
 }
 
+function paintHeroHome() {
+  for (const kind of ['liu','guan','zhang']) {
+    const node = document.querySelector('.chibi-'+kind);
+    if (!node) continue;
+    node.classList.toggle('is-locked', !roster.unlocked[kind]);
+    const lock = node.querySelector('.hero-lock');
+    if (lock) lock.style.display = roster.unlocked[kind] ? 'none' : '';
+  }
+  if (get('homeSpeech') && !roster.unlocked.guan && !roster.unlocked.zhang) {
+    get('homeSpeech').textContent = '“主公！刘备已整装待发，收集义军令可请关羽、张飞出山~”';
+  }
+}
+
+function grantCollect(kind) {
+  roster.tokens += 1;
+  roster[kind] = (roster[kind]||0) + 1;
+  saveRoster();
+  const names = {likes:'点赞', shares:'分享', ads:'看广告'};
+  say(names[kind]+'已记下，义军令 +1。现在有 '+roster.tokens+' 枚。');
+  paintHeroDialog();
+  paintHeroHome();
+}
+
+function unlockHero(kind) {
+  if (kind==='liu' || roster.unlocked[kind] || roster.tokens < 1) return;
+  roster.tokens -= 1;
+  roster.unlocked[kind] = true;
+  const empty = roster.slots.indexOf(null);
+  if (empty >= 0) roster.slots[empty] = kind;
+  saveRoster();
+  syncRoster();
+  say(heroNames[kind]+'已出山。可在武将槽里调整上阵。');
+  paintHeroDialog();
+  paintHeroHome();
+  ui();
+}
+
+function assignSlot(slot, kind) {
+  if (kind && !roster.unlocked[kind]) return;
+  const previous = roster.slots[slot];
+  const other = kind ? roster.slots.indexOf(kind) : -1;
+  roster.slots[slot] = kind || null;
+  if (other >= 0 && other !== slot) roster.slots[other] = previous;
+  if (!roster.slots.includes('liu') && roster.unlocked.liu) {
+    const empty = roster.slots.indexOf(null);
+    roster.slots[empty < 0 ? 0 : empty] = 'liu';
+  }
+  saveRoster();
+  syncRoster();
+  paintHeroDialog();
+  ui();
+}
+
+function paintHeroDialog() {
+  const tokens = get('heroTokens');
+  if (tokens) tokens.textContent = '义军令 '+roster.tokens+' · 点赞、分享、看广告、每日签到都会入账';
+  const checkin = get('heroCheckin');
+  if (checkin) {
+    const claimed = progression.read().lastClaim >= todayKey() || progression.read().loginDay >= 7;
+    checkin.disabled = claimed;
+    checkin.textContent = claimed ? '🗓️ 今日已签到' : '🗓️ 每日签到 · 铜钱 + 义军令 +1';
+  }
+  const slots = get('heroSlots');
+  if (slots) {
+    slots.replaceChildren();
+    roster.slots.forEach((kind, i) => {
+      const card = document.createElement('label');
+      card.className = 'hero-slot' + (kind ? ' is-filled' : '');
+      const title = document.createElement('strong');
+      title.textContent = slotNames[i];
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', slotNames[i]+'武将槽');
+      select.add(new Option('空位', ''));
+      for (const pick of ['liu', 'guan', 'zhang']) {
+        const option = new Option(heroNames[pick] + (roster.unlocked[pick] ? '' : ' · 未解锁'), pick);
+        option.disabled = !roster.unlocked[pick];
+        select.add(option);
+      }
+      select.value = kind || '';
+      select.onchange = () => assignSlot(i, select.value || null);
+      card.append(title, select);
+      slots.append(card);
+    });
+  }
+  const cards = get('heroCards');
+  if (cards) {
+    cards.replaceChildren();
+    for (const kind of ['liu','guan','zhang']) {
+      const card = document.createElement('div');
+      card.className = 'hero-card' + (roster.unlocked[kind] ? '' : ' is-locked');
+      const portrait = document.createElement('img');
+      portrait.src = './sprites/'+kind+'-front.png?v=4';
+      portrait.alt = heroNames[kind];
+      const copy = document.createElement('div');
+      const title = document.createElement('strong');
+      title.textContent = heroNames[kind]+' · '+heroRoles[kind]+(roster.unlocked[kind] ? (heroDeployed(kind) ? ' · 已上阵' : ' · 待命') : ' · 未解锁');
+      const blurb = document.createElement('p');
+      blurb.className = 'muted';
+      blurb.textContent = kind==='liu' ? '开局即可上阵，坐镇城门。' : kind==='guan' ? '1 枚义军令解锁，上阵后可放青龙斩。' : '1 枚义军令解锁，上阵后怒吼减速。';
+      copy.append(title, blurb);
+      const skill = document.createElement('p');
+      skill.className = 'hero-skill';
+      skill.textContent = kind==='liu'
+        ? '技能 · 集火令：下令后，能打到的军械集火靠近城门的敌军 4 秒。'
+        : kind==='guan'
+          ? '技能 · 青龙斩：对周身要道大范围敌军造成爆发伤害。'
+          : '技能 · 燕人怒吼：周期性威慑，减缓附近敌军推进。';
+      copy.append(skill);
+      if (!roster.unlocked[kind]) {
+        const unlock = document.createElement('button');
+        unlock.type = 'button';
+        unlock.className = 'btn-primary';
+        unlock.textContent = roster.tokens > 0 ? '消耗 1 义军令解锁' : '先收集义军令';
+        unlock.disabled = roster.tokens < 1;
+        unlock.onclick = () => unlockHero(kind);
+        copy.append(unlock);
+      }
+      card.append(portrait, copy);
+      cards.append(card);
+    }
+  }
+}
+
 function renderHome() {
   const starsTotal = game.stars.reduce((sum, n) => sum + n, 0);
   const cleared = game.stars.filter(Boolean).length;
@@ -301,6 +470,7 @@ function renderHome() {
   const stage = document.querySelector('.chibi-stage');
   if (stage) stage.dataset.chapter = String(chapterIndex);
   if (get('homeSpeech')) get('homeSpeech').textContent = `“${chapters[chapterIndex]} · ${homeMoods[chapterIndex]}，前往 ${levels[focus]}~”`;
+  paintHeroHome();
   const countLabel = campaignCountLabel();
   if (get('openRouteBtn')) get('openRouteBtn').textContent = '🗺️ 征战路线图（'+countLabel+'）';
   if (get('homeRouteMore')) get('homeRouteMore').textContent = '全部 '+levels.length+' 关 ›';
@@ -422,6 +592,25 @@ const padButtons = pads.map((_,i)=>{
   get('pads').append(button);
   return button;
 });
+const heroPadButtons = slotNames.map((name,i)=>{
+  const marker = document.createElement('div');
+  marker.className = 'hero-pad';
+  marker.dataset.slot = String(i);
+  marker.innerHTML = `<span class="hero-pad-crest" aria-hidden="true"><span class="hero-pad-glyph"></span></span><span class="hero-pad-banner">${name}</span>`;
+  get('heroPads').append(marker);
+  return marker;
+});
+function paintHeroPads() {
+  heroPadButtons.forEach((marker,i)=>{
+    const kind = roster.slots[i];
+    marker.classList.toggle('is-filled', !!kind);
+    marker.classList.toggle('is-empty', !kind);
+    marker.dataset.hero = kind || '';
+    const crest = marker.querySelector('.hero-pad-glyph');
+    crest.textContent = kind==='liu' ? '旗' : kind==='guan' ? '龙' : kind==='zhang' ? '虎' : '将';
+    marker.querySelector('.hero-pad-banner').textContent = kind ? heroNames[kind] : slotNames[i];
+  });
+}
 
 const targetOrder=document.createElement('select');
 targetOrder.id='targetOrder';
@@ -455,7 +644,9 @@ function planLine(plan) {
   return plan.tip+'（'+plan.cost+'，'+short+'）';
 }
 function skillTargets() {
-  const [sx,sz] = heroSpots.guan;
+  const post = heroPost('guan');
+  if (!post) return [];
+  const [sx,sz] = post;
   return game.enemies.filter(e=>e.hp>0 && !e.leaked && Math.hypot(e.pos[0]-sx,e.pos[1]-sz)<4.5);
 }
 function pathEnemies() {
@@ -512,17 +703,20 @@ function ui() {
   get('pause').disabled = game.ended;
   get('pause').textContent = game.paused ? '继续':'暂停';
   get('speed').textContent = '速度 ×'+game.speed;
-  get('skill').disabled = game.skillCooldown>0 || game.ended || game.paused;
-  const skillLabel = game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : (skillTargets().length ? '斩 '+skillTargets().length : '待命');
+  get('skill').disabled = !heroDeployed('guan') || game.skillCooldown>0 || game.ended || game.paused;
+  const skillLabel = !heroDeployed('guan') ? '未上阵' : game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : (skillTargets().length ? '斩 '+skillTargets().length : '待命');
   get('skill').querySelector('.fab-label').textContent = skillLabel;
   const orderButton = get('order');
   if (orderButton) {
     const focusing = game.focusUntil>game.time;
     const waiting = pathEnemies().length;
-    orderButton.disabled = game.focusCooldown>0 || game.ended || game.paused;
+    orderButton.disabled = !heroDeployed('liu') || game.focusCooldown>0 || game.ended || game.paused;
     orderButton.querySelector('.fab-label').textContent = game.ended ? '结束' : focusing ? '集火' : game.focusCooldown>0 ? Math.ceil(game.focusCooldown)+' 秒' : waiting ? '令 '+waiting : '待命';
   }
   get('heroGrowth').textContent = '义军声望 '+heroGrowthPoints()+' / 9 星 · 武将伤害 +'+heroGrowthPoints()*4+'%';
+  paintHeroHome();
+  paintHeroPads();
+  if (get('heroDialog')?.open) paintHeroDialog();
   get('reset').textContent=game.daily?'重开挑战':'重开本关';
   for (const [i,button] of padButtons.entries()) {
     const built = game.towers.find(t=>t.pad===i);
@@ -539,6 +733,7 @@ function reset() {
   const training = progression.read().heroes;
   game.heroTraining = (game.daily || qaMode) ? training.map(()=>({level:1,gear:0,skill:0})) : training;
   const liu = game.heroTraining[0];
+  syncRoster();
   Object.assign(game,{towers:[],enemies:[],fallen:[],shots:[],selectedPad:-1,gold:game.daily&&game.dailyRule?game.dailyRule.gold:400,hp:game.daily&&game.dailyRule?game.dailyRule.durability:20,wave:0,spawning:0,kills:0,dailyStartedAt:null,
     spawnClock:0,active:false,ended:false,paused:false,speed:1,skillCooldown:0,focusCooldown:0,focusUntil:0,focusId:null,heroCooldown:0,roarCooldown:0,heroStrike:-100,heroTarget:null,
     volley:1,claimedWave:0,roarUntil:0,pendingBoon:false,towerDamage:1,quickSkill:0,fx:[],earned:0,revived:false,goldDoubled:false});
@@ -674,8 +869,10 @@ function shot(x,z,enemy,type,silent) {
 }
 
 function heroAttack(enemy,amount,src='hero') {
+  const post = heroPost('guan');
+  if (!post) return;
   damage(enemy,heroDamage(amount),src);
-  shot(heroSpots.guan[0],heroSpots.guan[1],enemy,'hero');
+  shot(post[0],post[1],enemy,'hero');
   game.heroTarget = [...enemy.pos];
 }
 
@@ -722,17 +919,23 @@ function update(dt) {
   }
   game.heroCooldown -= dt;
   if (game.heroCooldown<=0) {
-    const [gx,gz] = heroSpots.guan;
-    const enemy = game.enemies.find(e=>e.hp>0 && Math.hypot(e.pos[0]-gx,e.pos[1]-gz)<2.2);
-    if (enemy) {
-      game.heroStrike = game.time;
-      heroAttack(enemy,20);
-      game.heroCooldown = .8;
+    const post = heroPost('guan');
+    if (post) {
+      const [gx,gz] = post;
+      const enemy = game.enemies.find(e=>e.hp>0 && Math.hypot(e.pos[0]-gx,e.pos[1]-gz)<2.2);
+      if (enemy) {
+        game.heroStrike = game.time;
+        heroAttack(enemy,20);
+        game.heroCooldown = .8;
+      }
     }
   }
   game.roarCooldown -= dt;
   if (game.roarCooldown<=0) {
-    const [roarX,roarZ] = heroSpots.zhang;
+    const roarPost = heroPost('zhang');
+    if (!roarPost) { game.roarCooldown = 1; }
+    else {
+    const [roarX,roarZ] = roarPost;
     const inRange=game.enemies.filter(e=>e.hp>0 && Math.hypot(e.pos[0]-roarX,e.pos[1]-roarZ)<4);
     if (inRange.length) {
       const zhang = game.heroTraining[2];
@@ -741,6 +944,7 @@ function update(dt) {
       game.roarUntil=game.time+1;
       emit({t:'roar',x:roarX,z:roarZ,radius:4});
       audio.roar();
+    }
     }
   }
   game.enemies = game.enemies.filter(e=>e.hp>0);
@@ -771,7 +975,8 @@ function update(dt) {
           let name=(get('dailyName').value||'义军').trim().slice(0,12)||'义军';
           try { localStorage.setItem(playerNameKey,name); } catch {}
           const hero = qaMode ? false : progression.claimDaily(game.dailyDate);
-          const payout = qaMode ? '' : hero===false ? '今日铜钱已入账' : `军营入账 180 铜钱、${['刘备','关羽','张飞'][hero]}碎片 ×1`;
+          const tokenNote = !qaMode && hero!==false && grantDailyToken() ? '、义军令 +1' : '';
+          const payout = qaMode ? '' : hero===false ? '今日铜钱已入账' : `军营入账 180 铜钱、${['刘备','关羽','张飞'][hero]}碎片 ×1${tokenNote}`;
           const base = `🏆 每日挑战完成！${points} 分`+(payout ? ' · '+payout : '');
           say(base);
           refreshDailyChip();
@@ -832,9 +1037,31 @@ get('homeRouteMore').onclick = openRouteDialog;
 get('campaignRouteBtn').onclick = openRouteDialog;
 get('homeDailyBtn').onclick = openDailyDialog;
 get('homeRankBtn').onclick = ()=>{ get('leaderboardDialog').showModal(); drawLeaderboard('campaign'); };
-get('homeHeroBtn').onclick = ()=>get('heroDialog').showModal();
+get('homeHeroBtn').onclick = ()=>{ paintHeroDialog(); get('heroDialog').showModal(); };
 get('homeRetreatBtn').onclick = ()=>get('retreatBtn')?.click();
-get('heroBtn').onclick = ()=>get('heroDialog').showModal();
+get('heroBtn').onclick = ()=>{ paintHeroDialog(); get('heroDialog').showModal(); };
+get('heroLike').onclick = ()=>grantCollect('likes');
+get('heroShare').onclick = ()=>grantCollect('shares');
+get('heroAd').onclick = ()=>grantCollect('ads');
+function grantDailyToken() {
+  const day = todayKey();
+  if (roster.dailyToken === day) return false;
+  roster.dailyToken = day;
+  roster.tokens += 1;
+  saveRoster();
+  return true;
+}
+get('heroCheckin').onclick = ()=>{
+  if (!progression.login()) {
+    say('今日签到已经领过了。');
+    paintHeroDialog();
+    return;
+  }
+  grantDailyToken();
+  say('每日签到完成，铜钱已入账，义军令 +1。现在有 '+roster.tokens+' 枚。');
+  paintHeroDialog();
+  paintHeroHome();
+};
 get('dailyBtn').onclick=openDailyDialog;
 get('leaderboardBtn').onclick=()=>{get('leaderboardDialog').showModal();drawLeaderboard('campaign')};
 get('campaignRankTab').onclick=()=>drawLeaderboard('campaign');
@@ -904,7 +1131,7 @@ muteBtn.onclick = ()=>{
 };
 document.addEventListener('pointerdown', ()=>audio.unlock());
 get('skill').onclick = ()=>{
-  if (game.skillCooldown>0 || game.paused || game.ended) return;
+  if (!heroDeployed('guan') || game.skillCooldown>0 || game.paused || game.ended) return;
   const targets = skillTargets();
   if (!targets.length) {
     say('青龙斩圈里没有敌军。等他们走进关羽身边，冷却还在。');
@@ -913,7 +1140,7 @@ get('skill').onclick = ()=>{
   }
   game.skillCooldown = 20-game.quickSkill;
   game.heroStrike = game.time;
-  const [sx,sz] = heroSpots.guan;
+  const [sx,sz] = heroPost('guan');
   emit({t:'skill',x:sx,z:sz,radius:4.5});
   audio.skill();
   for (const enemy of targets) {
@@ -926,7 +1153,7 @@ get('skill').onclick = ()=>{
   ui();
 };
 get('order').onclick = ()=>{
-  if (game.focusCooldown>0 || game.paused || game.ended) return;
+  if (!heroDeployed('liu') || game.focusCooldown>0 || game.paused || game.ended) return;
   const waiting = pathEnemies();
   if (!waiting.length) {
     say('路上没有敌军。等他们出现再下集火令，冷却还在。');
@@ -1133,6 +1360,10 @@ mountProgression(progression,()=>{
   reset();
   get('homeView').hidden = true;
   return true;
+},()=>{
+  grantDailyToken();
+  say('每日签到完成，铜钱已入账，义军令 +1。');
+  paintHeroDialog();
 });
 
 let battleView = null;
@@ -1141,7 +1372,7 @@ async function main() {
   const canvas = get('gl'), loading = get('load'), progress = loading.querySelector('span');
   let field;
   try {
-    field = battleView = new Battlefield(canvas,padButtons);
+    field = battleView = new Battlefield(canvas,padButtons,heroPadButtons);
     await field.load((count,total)=>{
       progress.textContent='正在载入模型与贴图 '+count+' / '+total;
       if (get('homeReadyState')) get('homeReadyState').textContent='三维模型载入中 '+count+' / '+total;
@@ -1242,16 +1473,16 @@ async function main() {
     if (!manual && !game.paused && !game.ended && !covered) update(dt);
     field.render(game,manual || game.paused || covered ? 0:dt);
     const charge = Math.round((1-game.skillCooldown/(20-game.quickSkill))*100);
-    const inRange = game.skillCooldown<=0 && !game.ended ? skillTargets().length : 0;
-    const label = game.ended ? '结束' : game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : inRange ? '斩 '+inRange : '待命';
+    const inRange = heroDeployed('guan') && game.skillCooldown<=0 && !game.ended ? skillTargets().length : 0;
+    const label = !heroDeployed('guan') ? '未上阵' : game.ended ? '结束' : game.skillCooldown>0 ? Math.ceil(game.skillCooldown)+' 秒' : inRange ? '斩 '+inRange : '待命';
     if (charge!==skillCharge || skillButton.dataset.label!==label) {
       skillCharge = charge;
       skillButton.dataset.label = label;
       skillButton.style.setProperty('--charge',charge+'%');
-      skillButton.classList.toggle('ready',charge>=100 && !game.ended);
+      skillButton.classList.toggle('ready',heroDeployed('guan') && charge>=100 && !game.ended);
       skillButton.classList.toggle('hot',inRange>=2);
       skillButton.querySelector('.fab-label').textContent = label;
-      skillButton.setAttribute('aria-label', inRange ? '青龙斩，圈内 '+inRange+' 名敌军' : '青龙斩，等敌军走进圈内');
+      skillButton.setAttribute('aria-label', !heroDeployed('guan') ? '关羽尚未上阵' : inRange ? '青龙斩，圈内 '+inRange+' 名敌军' : '青龙斩，等敌军走进圈内');
     }
     const orderButton = get('order');
     const focusing = game.focusUntil>game.time;

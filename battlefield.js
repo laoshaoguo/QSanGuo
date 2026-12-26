@@ -2,7 +2,7 @@ import * as T from 'three';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { mergeGeometries } from './vendor/utils/BufferGeometryUtils.js';
 import { SoftwareRenderer } from './software-renderer.js';
-import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.8';
+import { createChibi, poseChibi, setFlash, chibiKinds, setHeroSprites, faceHeroSprite } from './chibi.js?v=9.11';
 import { Effects, ScreenFx } from './effects.js?v=9.8';
 
 export const path = [[-6,-3],[-3.5,-3],[-3.5,0],[0,0],[0,3],[3.5,3],[3.5,-2],[6,-2]];
@@ -24,8 +24,10 @@ const faceToward = (from, to) => {
   return Math.atan2(-dx/len, -dz/len);
 };
 const orientations = {liu:faceToward(heroSpots.liu,[3.5,3]), guan:-2.35, zhang:2.9};
-const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:1.2, fast:1.42, armor:1.3, boss:1.95};
-const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.48, fast:.62, armor:.54, boss:.8};
+const slotPosts = [heroSpots.liu, heroSpots.guan, heroSpots.zhang];
+const slotFacing = [orientations.liu, orientations.guan, orientations.zhang];
+const figureHeights = {liu:1.7, guan:1.82, zhang:1.75, normal:2.28, fast:2.62, armor:2.4, boss:2.95};
+const shadowSize = {liu:.62, guan:.66, zhang:.64, normal:.7, fast:1.05, armor:.78, boss:1.12};
 const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d};
 const towerRange = {arrow:2.7, fire:2.4, ice:2.6, lightning:2.8};
 const lerpAngle = (a,b,t) => a + Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
@@ -105,9 +107,10 @@ function deviceTier() {
 }
 
 export class Battlefield {
-  constructor(canvas, buttons) {
+  constructor(canvas, buttons, heroPads=[]) {
     this.canvas = canvas;
     this.buttons = buttons;
+    this.heroPads = heroPads;
     this.tier = deviceTier();
     this.coarse = matchMedia('(pointer: coarse)').matches;
     const context = canvas.getContext('webgl2',{antialias:(window.devicePixelRatio||1) < 2 || this.tier === 'high' && !this.coarse,alpha:false,powerPreference:'high-performance'});
@@ -258,8 +261,8 @@ export class Battlefield {
     this.models = Object.fromEntries(entries);
     const texLoader = new T.TextureLoader();
     const maps = {};
-    await Promise.all(['liu','guan','zhang'].flatMap(kind => ['front','side','back'].map(async view => {
-      const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png`);
+    await Promise.all(['liu','guan','zhang','normal','fast','armor','boss'].flatMap(kind => ['front','side','back'].map(async view => {
+      const tex = await texLoader.loadAsync(`./sprites/${kind}-${view}.png?v=4`);
       tex.colorSpace = T.SRGBColorSpace;
       (maps[kind] ||= {})[view] = tex;
     })));
@@ -267,6 +270,7 @@ export class Battlefield {
     this.buildMap();
     this.buildOverlays();
     this.heroes = Object.fromEntries(Object.entries(heroSpots).map(([kind,[x,z]])=>[kind,this.addFigure(kind,x,z,.07)]));
+    this.lineupKey = '';
     const rangeMat = (color, opacity) => new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide});
     this.towerRange = new T.Mesh(new T.RingGeometry(.94,1,48), rangeMat(0xffe08a,.7));
     this.skillRange = new T.Mesh(new T.RingGeometry(.97,1,64), rangeMat(0x7dffc0,.55));
@@ -821,6 +825,32 @@ export class Battlefield {
     this.world.remove(figure.placement);
   }
 
+  applyLineup(slots) {
+    const lineup = Array.isArray(slots) ? slots : ['liu','guan','zhang'];
+    const key = lineup.map(kind => kind || '-').join(',');
+    if (key === this.lineupKey) return;
+    this.lineupKey = key;
+    for (const kind of ['liu','guan','zhang']) {
+      const hero = this.heroes[kind];
+      const slot = lineup.indexOf(kind);
+      const on = slot >= 0;
+      hero.placement.visible = on;
+      const label = document.getElementById('unit-'+kind);
+      if (label) label.hidden = !on;
+      if (on) {
+        const [x,z] = slotPosts[slot];
+        hero.placement.position.set(x,.07,z);
+        hero.placement.rotation.y = slotFacing[slot];
+      }
+    }
+    this.auras?.forEach((ring,i)=>{
+      const kind = ['liu','guan','zhang'][i];
+      const hero = this.heroes[kind];
+      ring.visible = hero.placement.visible;
+      ring.position.set(hero.placement.position.x,.075,hero.placement.position.z);
+    });
+  }
+
   project(x,y,z) {
     const p = this.anchor.set(x,y,z).project(this.camera);
     return [50+p.x*50, 50-p.y*50];
@@ -843,18 +873,18 @@ export class Battlefield {
         }
       } else if (e.t === 'skill') {
         this.fx.dragonSlash(e.x,e.z,e.radius);
-        this.setAction(this.heroes.guan,'skill',game.time);
-        this.setAction(this.heroes.liu,'cheer',game.time);
+        if (this.heroes.guan.placement.visible) this.setAction(this.heroes.guan,'skill',game.time);
+        if (this.heroes.liu.placement.visible) this.setAction(this.heroes.liu,'cheer',game.time);
         this.screen.cutIn('青龙斩','关羽','jade',true);
         this.punch = .9;
       } else if (e.t === 'order') {
         this.fx.focusMark(e.x,e.z);
-        this.setAction(this.heroes.liu,'cheer',game.time);
+        if (this.heroes.liu.placement.visible) this.setAction(this.heroes.liu,'cheer',game.time);
         this.screen.cutIn('集火令','刘备','gold',true);
       } else if (e.t === 'roar') {
         const zp = this.heroes.zhang.placement.position;
         this.fx.roar(zp.x,zp.z,e.radius);
-        this.setAction(this.heroes.zhang,'roar',game.time);
+        if (this.heroes.zhang.placement.visible) this.setAction(this.heroes.zhang,'roar',game.time);
         this.screen.cutIn('燕人怒吼','张飞 · 万人敌','ember');
         this.screen.flash('ember');
       } else if (e.t === 'leak') {
@@ -863,8 +893,8 @@ export class Battlefield {
       } else if (e.t === 'wave') {
         this.screen.cutIn('第 '+e.wave+' 波',e.boss?'敌将来袭！':'黄巾军来袭','gold');
       } else if (e.t === 'clear') {
-        this.setAction(this.heroes.liu,'cheer',game.time);
-        this.setAction(this.heroes.zhang,'cheer',game.time);
+        if (this.heroes.liu.placement.visible) this.setAction(this.heroes.liu,'cheer',game.time);
+        if (this.heroes.zhang.placement.visible) this.setAction(this.heroes.zhang,'cheer',game.time);
       } else if (e.t === 'victory') {
         this.screen.cutIn('大获全胜',e.stars,'gold');
         for (const hero of Object.values(this.heroes)) this.setAction(hero,'cheer',game.time);
@@ -937,9 +967,14 @@ export class Battlefield {
       this.shadows.setMatrixAt(shadowCount++,this.tmp.m);
     };
 
+    this.applyLineup(game.slots);
     const roarActive = game.roarUntil>game.time;
     for (const hero of Object.values(this.heroes)) {
       const label = document.getElementById('unit-'+hero.kind);
+      if (!hero.placement.visible) {
+        if (label) label.hidden = true;
+        continue;
+      }
       const [lx,ly] = this.project(hero.placement.position.x,figureHeights[hero.kind]+.62,hero.placement.position.z);
       label.style.left = lx+'%';
       label.style.top = ly+'%';
@@ -1078,11 +1113,12 @@ export class Battlefield {
       this.towerRange.position.z = z;
       this.towerRange.scale.setScalar(towerRange[type] || 2.7);
     }
-    const skillReady = game.skillCooldown<=0 && !game.ended && !game.paused;
+    const guanHero = this.heroes.guan;
+    const skillReady = game.skillCooldown<=0 && !game.ended && !game.paused && guanHero?.placement.visible;
     this.skillRange.visible = skillReady;
     if (skillReady) {
-      this.skillRange.position.x = heroSpots.guan[0];
-      this.skillRange.position.z = heroSpots.guan[1];
+      this.skillRange.position.x = guanHero.placement.position.x;
+      this.skillRange.position.z = guanHero.placement.position.z;
       this.skillRange.scale.setScalar(4.5);
     }
     const marked = game.focusUntil>game.time && game.enemies?.find(e=>e.id===game.focusId && e.hp>0 && !e.leaked);
@@ -1097,6 +1133,14 @@ export class Battlefield {
       button.style.left = px+'%';
       button.style.top = py+'%';
       button.style.zIndex = Math.round(py);
+    });
+    slotPosts.forEach(([x,z],i) => {
+      const marker = this.heroPads[i];
+      if (!marker) return;
+      const [px,py] = this.project(x,.08,z);
+      marker.style.left = px+'%';
+      marker.style.top = py+'%';
+      marker.style.zIndex = Math.round(py);
     });
     renderer.render(this.scene,camera);
   }

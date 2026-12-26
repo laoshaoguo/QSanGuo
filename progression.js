@@ -133,7 +133,7 @@ export function createProgression(storage, key, today) {
   };
 }
 
-export function mountProgression(progress, startEndless) {
+export function mountProgression(progress, startEndless, onLogin) {
   const actions = document.getElementById('modeActions');
   actions.insertAdjacentHTML('beforeend','<button id="retreatBtn" type="button">⛺ 义军营地</button>');
   const dialog = document.createElement('dialog');
@@ -148,8 +148,8 @@ export function mountProgression(progress, startEndless) {
     content.innerHTML = `<div class="retreat-wallet"><span>军营铜钱</span><strong>🪙 ${state.coins}</strong></div>
       <section class="retreat-section">
         <div class="retreat-head"><h3>🗓️ 七日签到</h3><span class="retreat-tag">${state.loginDay} / 7 天</span></div>
-        <p class="muted">每天领一档，漏签保留进度</p>
-        <button data-action="login" ${state.lastClaim>=state.day||state.loginDay>=7?'disabled':''}>${state.loginDay>=7?'七日奖励领完':state.lastClaim===state.day?'今日已领':`领取第 ${state.loginDay+1} 天奖励`}</button>
+        <p class="muted">每天领一档铜钱，并送 1 枚义军令。漏签保留进度。</p>
+        <button data-action="login" ${state.lastClaim>=state.day||state.loginDay>=7?'disabled':''}>${state.loginDay>=7?'七日奖励领完':state.lastClaim===state.day?'今日已领':`领取第 ${state.loginDay+1} 天奖励 · 义军令 +1`}</button>
       </section>
       <section class="retreat-section">
         <div class="retreat-head"><h3>📋 每日任务</h3><span class="retreat-tag">${points} / 100 活跃</span></div>
@@ -186,7 +186,7 @@ export function mountProgression(progress, startEndless) {
     if (!button || button.disabled) return;
     const {action,index} = button.dataset;
     if (action==='endless') { if(startEndless()) dialog.close(); return; }
-    if (action==='login') progress.login();
+    if (action==='login') { if (progress.login()) onLogin?.(); }
     else if (action==='chest') progress.chest(Number(index));
     else progress.upgrade(Number(index),action);
     draw();

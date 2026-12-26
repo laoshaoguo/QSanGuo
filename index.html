@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#173a2f">
   <title>萌将守三国 V9.0 · Q版重制</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23173a2f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23ffb4c4'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="./presentation.css?v=10.6">
+  <link rel="stylesheet" href="./presentation.css?v=11.1">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
@@ -119,20 +119,22 @@
           </g>
 
           <!-- Painted Q萌 front sprites: 张飞, 刘备, 关羽 -->
-          <g transform="translate(62,168)"><g class="chibi-zhang">
+          <g transform="translate(62,168)"><g class="chibi-zhang is-locked">
             <ellipse cx="0" cy="3" rx="30" ry="5.2" fill="var(--home-shadow)" opacity="0.28"/>
             <image href="./sprites/zhang-front.png" x="-58" y="-148" width="116" height="148" preserveAspectRatio="xMidYMax meet"/>
+            <text class="hero-lock" x="0" y="-62" text-anchor="middle" font-size="22">🔒</text>
           </g></g>
-          <g transform="translate(292,168)"><g class="chibi-guan">
+          <g transform="translate(292,168)"><g class="chibi-guan is-locked">
             <ellipse cx="0" cy="3" rx="28" ry="5.2" fill="var(--home-shadow)" opacity="0.28"/>
             <image href="./sprites/guan-front.png" x="-52" y="-156" width="104" height="156" preserveAspectRatio="xMidYMax meet"/>
+            <text class="hero-lock" x="0" y="-66" text-anchor="middle" font-size="22">🔒</text>
           </g></g>
           <g transform="translate(178,170)"><g class="chibi-liu">
             <ellipse cx="0" cy="3" rx="30" ry="5.2" fill="var(--home-shadow)" opacity="0.28"/>
             <image href="./sprites/liu-front.png" x="-56" y="-154" width="112" height="154" preserveAspectRatio="xMidYMax meet"/>
           </g></g>
         </svg>
-        <div class="chibi-bubble" id="homeSpeech">“主公！桃园三兄弟已整装待发，快来布防~”</div>
+        <div class="chibi-bubble" id="homeSpeech">“主公！刘备已整装待发，收集义军令可请关羽、张飞出山~”</div>
       </div>
 
       <div class="home-cta-stack">
@@ -198,9 +200,10 @@
           <span class="pill pill-wave" id="wave">⚔️ 第 1 / 5 波</span>
         </div>
         <div id="pads" aria-label="建造地基"></div>
+        <div id="heroPads" aria-label="武将站位"></div>
         <span class="unit-label" id="unit-liu">刘备</span>
-        <span class="unit-label" id="unit-guan">关羽</span>
-        <span class="unit-label" id="unit-zhang">张飞</span>
+        <span class="unit-label" id="unit-guan" hidden>关羽</span>
+        <span class="unit-label" id="unit-zhang" hidden>张飞</span>
         <div id="load" role="status">
           <div class="loader-ring" aria-hidden="true"></div>
           <span>正在载入城寨、军械与角色动作…</span>
@@ -307,22 +310,18 @@
 
 <dialog id="heroDialog">
   <h2>⚔️ 桃园义军</h2>
-  <div class="hero-cards">
-    <div class="hero-card">
-      <strong>刘备 · 仁德鼓舞（统帅 · 已登阵）</strong>
-      <p class="muted">坐镇城门前线统御三军，于营地培养后可提升每局初始军饷。</p>
-    </div>
-    <div class="hero-card">
-      <strong>关羽 · 青龙斩（主将 · 已登阵）</strong>
-      <p class="muted">镇守要道，主动施放青龙斩对周身大范围敌军造成爆发伤害。</p>
-    </div>
-    <div class="hero-card">
-      <strong>张飞 · 燕人怒吼（先锋 · 已登阵）</strong>
-      <p class="muted">周期性震慑并减缓附近敌军推进速度，为军械争取输出窗口。</p>
-    </div>
+  <p id="heroTokens" class="growth-banner" aria-live="polite">义军令 0 · 点赞、分享、看广告、每日签到都会入账</p>
+  <div class="collect-row" id="heroCollect">
+    <button id="heroLike" type="button">👍 点赞 +1</button>
+    <button id="heroShare" type="button">📣 分享 +1</button>
+    <button id="heroAd" type="button" class="btn-primary">看广告 +1</button>
   </div>
+  <button id="heroCheckin" type="button" class="hero-checkin">🗓️ 每日签到 · 铜钱 + 义军令 +1</button>
+  <p class="muted">开局只有刘备。关羽、张飞用义军令解锁后，可放进场上固定的武将位。</p>
+  <div class="hero-slots" id="heroSlots"></div>
+  <div class="hero-cards" id="heroCards"></div>
   <p id="heroGrowth" class="growth-banner" aria-live="polite">义军声望 0 / 9 星 · 武将伤害 +0%</p>
-  <p class="muted">战役获得的星级会累积为义军声望；每颗星让武将攻击和青龙斩伤害提升 4%。</p>
+  <p class="muted">星级累积为义军声望，每颗星让武将伤害提升 4%。</p>
   <form method="dialog" class="dialog-footer"><button>返回战场</button></form>
 </dialog>
 
@@ -358,6 +357,6 @@
   <form method="dialog" class="dialog-footer"><button>关闭</button></form>
 </dialog>
 
-<script type="module" src="./game.js?v=28"></script>
+<script type="module" src="./game.js?v=34"></script>
 </body>
 </html>

@@ -852,6 +852,175 @@ dialog p {
   margin: 4px 0 0;
 }
 
+.collect-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin: 0 0 10px;
+}
+
+.collect-row button {
+  min-height: 44px;
+  padding: 8px 6px;
+  font-size: 13px;
+}
+
+.hero-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hero-slot {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(10, 21, 18, 0.62);
+  border: 1px solid rgba(223, 176, 92, 0.25);
+}
+
+.hero-slot strong {
+  display: block;
+  color: var(--gold-bright);
+  font-size: 12px;
+}
+
+.hero-slot select {
+  width: 100%;
+  min-height: 40px;
+  color: #fff4d6;
+  background: #0d1c18;
+  border: 1px solid var(--border-gold);
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 12px;
+}
+
+.hero-card {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.hero-card img {
+  width: 64px;
+  height: 78px;
+  object-fit: contain;
+  object-position: bottom;
+}
+
+.hero-card.is-locked img {
+  filter: grayscale(0.85) brightness(0.7);
+}
+
+.hero-card button {
+  margin-top: 8px;
+  min-height: 40px;
+  width: 100%;
+}
+
+.hero-checkin {
+  width: 100%;
+  min-height: 44px;
+  margin: 0 0 10px;
+}
+
+.hero-skill {
+  margin: 6px 0 0;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(223, 176, 92, 0.16);
+  border: 1px solid rgba(223, 176, 92, 0.4);
+  color: #ffe9a8;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#heroPads {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-pad {
+  position: absolute;
+  transform: translate(-50%, 18%);
+  width: 54px;
+  pointer-events: none;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.hero-pad-crest {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  transform: rotate(45deg);
+  border-radius: 7px;
+  border: 2px solid #fff6d8;
+  background: linear-gradient(135deg, #7d6a96 0%, #3f3454 100%);
+  color: #fff4d0;
+  box-shadow: 0 3px 0 rgba(40, 24, 48, 0.45), 0 6px 10px rgba(0, 0, 0, 0.22);
+}
+
+.hero-pad-glyph {
+  transform: rotate(-45deg);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.hero-pad-banner {
+  display: block;
+  min-width: 36px;
+  padding: 1px 6px 2px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: #fff8e8;
+  background: rgba(42, 32, 54, 0.82);
+  border: 1px solid rgba(255, 244, 208, 0.55);
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.hero-pad.is-filled .hero-pad-banner {
+  display: none;
+}
+
+.hero-pad.is-empty .hero-pad-crest {
+  background: linear-gradient(135deg, #8a78a8 0%, #4a3d62 100%);
+}
+
+.hero-pad[data-hero="liu"] .hero-pad-crest {
+  background: linear-gradient(135deg, #f0c14a 0%, #b8860b 100%);
+  color: #4a2e08;
+}
+
+.hero-pad[data-hero="guan"] .hero-pad-crest {
+  background: linear-gradient(135deg, #4dcc86 0%, #1f7a4a 100%);
+}
+
+.hero-pad[data-hero="zhang"] .hero-pad-crest {
+  background: linear-gradient(135deg, #f08a4a 0%, #b4481c 100%);
+}
+
+
+.chibi-zhang.is-locked image,
+.chibi-guan.is-locked image {
+  opacity: 0.38;
+  filter: grayscale(0.9);
+}
+
 .growth-banner {
   padding: 8px 11px;
   border-radius: 8px;

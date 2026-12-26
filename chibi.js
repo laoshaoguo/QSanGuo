@@ -372,8 +372,9 @@ export function faceHeroSprite(f, camera, placement) {
   while (rel > Math.PI) rel -= Math.PI*2;
   while (rel < -Math.PI) rel += Math.PI*2;
   const abs = Math.abs(rel);
-  const view = abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side';
-  const flip = view === 'side' && rel > 0;
+  const soldier = f.kind==='normal' || f.kind==='fast' || f.kind==='armor' || f.kind==='boss';
+  const view = soldier ? 'front' : abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side';
+  const flip = soldier ? rel > 0 : view === 'side' && rel > 0;
   const key = view + (flip ? '1' : '0');
   if (f.viewKey === key) return;
   f.viewKey = key;
@@ -464,8 +465,24 @@ function gripWeapon(arm, weapon, mode, yaw=0) {
 // state: idle | walk | attack | skill | roar | cheer | hurt | die ; st = seconds in state
 export function poseChibi(f, state, st, time) {
   if (f.sprite) {
-    const bob = state === 'walk' ? Math.abs(Math.sin((time+f.phase)*9))*.06 : Math.sin((time+f.phase)*2.2)*.025;
-    f.sprite.position.y = f.sprite.geometry.parameters.height/2 + bob;
+    const height = f.sprite.geometry.parameters.height;
+    let bob = state === 'walk' ? Math.abs(Math.sin((time+f.phase)*9))*.06 : Math.sin((time+f.phase)*2.2)*.025;
+    let sy = 1;
+    f.sprite.material.opacity = 1;
+    if (state === 'die') {
+      const p = clamp01(st/.42);
+      sy = 1 - p*.82;
+      f.sprite.material.opacity = 1-p;
+      bob = 0;
+    } else if (state === 'hurt') {
+      sy = .9;
+    } else if (state === 'attack' || state === 'skill' || state === 'roar') {
+      bob += Math.sin(Math.min(1, st/.38)*Math.PI)*.09;
+    } else if (state === 'cheer') {
+      bob += Math.abs(Math.sin(st*8))*.07;
+    }
+    f.sprite.scale.y = sy;
+    f.sprite.position.y = height/2 * sy + bob;
     return;
   }
   const {body, head, armL, armR, legL, legR, rig} = f;
