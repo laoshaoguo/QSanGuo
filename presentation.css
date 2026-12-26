@@ -944,14 +944,19 @@ dialog p {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  z-index: 1;
+  z-index: 2;
 }
 
 .hero-pad {
   position: absolute;
   transform: translate(-50%, 18%);
-  width: 54px;
-  pointer-events: none;
+  width: 48px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: auto;
   display: grid;
   justify-items: center;
   gap: 2px;
@@ -3302,7 +3307,7 @@ dialog p {
   .frame { grid-area: field; }
   #combatBar { display: block; }
   #message {
-    min-height: 40px;
+    min-height: 44px;
     margin: 0;
     font-size: 12px;
     padding: 6px 10px;
@@ -3327,7 +3332,7 @@ dialog p {
     gap: 6px;
   }
   .skill-fab { width: 56px; height: 56px; }
-  .order-fab { width: 52px; height: 52px; }
+  .order-fab { width: 56px; height: 56px; }
   .towers {
     grid-template-columns: 1fr 1fr;
     gap: 4px;
@@ -3456,6 +3461,9 @@ dialog p {
     border-color: #fff;
     box-shadow: 0 2px 0 #c8892a, 0 0 0 2px #f0b429;
   }
+  .towers.awaiting button {
+    box-shadow: 0 2px 0 #c8892a, 0 0 0 2px #f0b429;
+  }
   #targetOrder {
     min-height: 44px;
     margin: 0;
@@ -3508,6 +3516,6 @@ dialog p {
     font-size: 12px;
   }
   .skill-fab { width: 58px; height: 58px; }
-  .order-fab { width: 52px; height: 52px; }
+  .order-fab { width: 56px; height: 56px; }
   .fab-stack { gap: 6px; }
 }

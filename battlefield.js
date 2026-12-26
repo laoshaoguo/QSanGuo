@@ -1140,9 +1140,40 @@ export class Battlefield {
       const [px,py] = this.project(x,.08,z);
       marker.style.left = px+'%';
       marker.style.top = py+'%';
-      marker.style.zIndex = Math.round(py);
+      marker.style.zIndex = Math.round(py)+2;
     });
+    this.separateHeroPads();
     renderer.render(this.scene,camera);
+  }
+
+  separateHeroPads() {
+    const scene = this.canvas.getBoundingClientRect();
+    if (!scene.width || !scene.height) return;
+    for (const marker of this.heroPads) {
+      if (!marker) continue;
+      for (let step=0; step<6; step++) {
+        const box = marker.getBoundingClientRect();
+        let hit = null;
+        for (const pad of this.buttons) {
+          if (pad.hidden) continue;
+          const other = pad.getBoundingClientRect();
+          const gap = 3;
+          if (box.right+gap<=other.left || box.left>=other.right+gap || box.bottom+gap<=other.top || box.top>=other.bottom+gap) continue;
+          hit = other;
+          break;
+        }
+        if (!hit) break;
+        const cx = (box.left+box.right)/2, cy = (box.top+box.bottom)/2;
+        const px = (hit.left+hit.right)/2, py = (hit.top+hit.bottom)/2;
+        let dx = cx-px, dy = cy-py;
+        if (Math.hypot(dx,dy) < 1) { dx = 0; dy = 1; }
+        const len = Math.hypot(dx,dy) || 1;
+        const left = parseFloat(marker.style.left) + (dx/len)*12 / scene.width * 100;
+        const top = parseFloat(marker.style.top) + (dy/len)*12 / scene.height * 100;
+        marker.style.left = Math.max(7, Math.min(93, left))+'%';
+        marker.style.top = Math.max(10, Math.min(90, top))+'%';
+      }
+    }
   }
 
   diagnostics() {

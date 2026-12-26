@@ -22,7 +22,7 @@ document.querySelector('#run').onclick = async ()=>{
     const state=()=>w.battleDiagnostics().state, diag=()=>w.battleDiagnostics();
     const click=selector=>doc.querySelector(selector).click();
     const tap=selector=>doc.querySelector(selector).dispatchEvent(new w.PointerEvent('click',{bubbles:true,pointerType:'touch',isPrimary:true}));
-    const build=(pad,type)=>{tap('[data-type='+type+']');tap('[data-pad="'+pad+'"]');};
+    const build=(pad,type)=>{tap('[data-pad="'+pad+'"]');tap('[data-type='+type+']');};
     const tick=seconds=>w.advanceBattle(seconds);
     if(params.has('season')){
       const now=new Date(Date.now()+8*3600000);
@@ -56,7 +56,7 @@ document.querySelector('#run').onclick = async ()=>{
     const bounds = get('gl').getBoundingClientRect();
     for (const node of doc.querySelectorAll('[data-pad]')) {
       const r=node.getBoundingClientRect();
-      ok(r.width>=34 && r.left>=bounds.left && r.right<=bounds.right && r.top>=bounds.top && r.bottom<=bounds.bottom,'地基偏出画布 '+node.dataset.pad);
+      ok(r.width>=44 && r.height>=44 && r.left>=bounds.left && r.right<=bounds.right && r.top>=bounds.top && r.bottom<=bounds.bottom,'地基偏出画布或小于 44px '+node.dataset.pad);
     }
     const startRect = get('start').getBoundingClientRect();
     ok(startRect.height>=44 && startRect.right<=width,'开战控件偏出视口');

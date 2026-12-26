@@ -1,4 +1,4 @@
-import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=28';
+import { Battlefield, path, pads, heroSpots } from './battlefield.js?v=29';
 import { createProgression, mountProgression, seasonPrize } from './progression.js?v=8.4';
 import { createAudio } from './audio.js?v=1';
 
@@ -149,9 +149,9 @@ function markFirstSession() {
   try { localStorage.setItem(hintKey, '1'); } catch {}
 }
 function placementLine() {
-  if (game.daily) return '布置军械，迎战今日挑战';
-  if (firstSession()) return heroDeployed('guan') ? '先放一座军械，再点青龙斩。' : '先放一座军械，再迎战。刘备会下令集火。';
-  return '选军械，再点地基布防';
+  if (game.daily) return '先点地基，再选军械，迎战今日挑战';
+  if (firstSession()) return heroDeployed('guan') ? '先点地基，再选军械，然后点青龙斩。' : '先点地基，再选军械。刘备会下令集火。';
+  return '先点地基，再选军械';
 }
 
 function heroGrowthPoints() {
@@ -593,10 +593,12 @@ const padButtons = pads.map((_,i)=>{
   return button;
 });
 const heroPadButtons = slotNames.map((name,i)=>{
-  const marker = document.createElement('div');
+  const marker = document.createElement('button');
+  marker.type = 'button';
   marker.className = 'hero-pad';
   marker.dataset.slot = String(i);
   marker.innerHTML = `<span class="hero-pad-crest" aria-hidden="true"><span class="hero-pad-glyph"></span></span><span class="hero-pad-banner">${name}</span>`;
+  marker.onclick = ()=>openHeroSlot(i);
   get('heroPads').append(marker);
   return marker;
 });
@@ -609,7 +611,14 @@ function paintHeroPads() {
     const crest = marker.querySelector('.hero-pad-glyph');
     crest.textContent = kind==='liu' ? '旗' : kind==='guan' ? '龙' : kind==='zhang' ? '虎' : '将';
     marker.querySelector('.hero-pad-banner').textContent = kind ? heroNames[kind] : slotNames[i];
+    marker.setAttribute('aria-label', kind ? slotNames[i]+'，'+heroNames[kind]+'，点按调整武将' : slotNames[i]+'空位，点按安排武将');
   });
+}
+function openHeroSlot(slot) {
+  paintHeroDialog();
+  get('heroDialog').showModal();
+  const select = get('heroSlots')?.querySelectorAll('select')[slot];
+  select?.focus();
 }
 
 const targetOrder=document.createElement('select');
@@ -724,8 +733,10 @@ function ui() {
     button.textContent = built ? 'Lv.'+built.level:'＋';
     button.classList.toggle('built',!!built);
     button.classList.toggle('chosen',i===game.selectedPad);
-    button.setAttribute('aria-label',built?'地基 '+(i+1)+'，'+towers[built.type].name+' Lv.'+built.level:'在地基 '+(i+1)+' 建造'+towers[game.selected].name);
+    button.setAttribute('aria-label',built?'地基 '+(i+1)+'，'+towers[built.type].name+' Lv.'+built.level:'选择地基 '+(i+1)+'，再选军械');
   }
+  const emptyPad = game.selectedPad>=0 && !game.towers.some(t=>t.pad===game.selectedPad);
+  document.querySelector('.towers')?.classList.toggle('awaiting', emptyPad && !game.ended);
 }
 
 let nextPurse = 0;
@@ -751,17 +762,32 @@ function reset() {
 function choosePad(i) {
   if (game.ended) return;
   game.selectedPad = i;
-  if (!game.towers.some(t=>t.pad===i)) {
-    const type = game.selected, def = towers[type];
-    if (game.gold < def.cost) say('军饷不足，需要 '+def.cost+' 军饷');
-    else {
-      game.gold -= def.cost;
-      game.towers.push({pad:i,type,level:1,cool:0,lastFire:-10,target:null});
-      say('已建造 '+def.name);
-      markFirstSession();
-    }
-  }
+  const built = game.towers.find(t=>t.pad===i);
+  if (built) say(towers[built.type].name+' Lv.'+built.level+'，可升级或改瞄准');
+  else say('已选地基，再点下方军械建造');
   ui();
+}
+
+function buildOnSelectedPad(type) {
+  const pad = game.selectedPad;
+  if (pad < 0) {
+    say('先点地图上的地基，再选军械');
+    return false;
+  }
+  if (game.towers.some(t=>t.pad===pad)) {
+    say('这块地基已有军械。先点空地基，再选军械');
+    return false;
+  }
+  const def = towers[type];
+  if (game.gold < def.cost) {
+    say('军饷不足，需要 '+def.cost+' 军饷');
+    return false;
+  }
+  game.gold -= def.cost;
+  game.towers.push({pad,type,level:1,cool:0,lastFire:-10,target:null});
+  say('已建造 '+def.name);
+  markFirstSession();
+  return true;
 }
 
 function begin() {
@@ -1019,6 +1045,7 @@ selectedTowers.forEach(button=>button.onclick=()=>{
     b.classList.toggle('selected',b===button);
     b.setAttribute('aria-pressed',String(b===button));
   });
+  buildOnSelectedPad(game.selected);
   ui();
 });
 levelButtons.forEach((button,i)=>button.onclick=()=>{
