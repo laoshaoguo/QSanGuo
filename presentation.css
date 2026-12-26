@@ -1778,8 +1778,9 @@ dialog p {
 }
 
 .link-btn {
-  padding: 4px 10px;
-  min-height: 30px;
+  padding: 0 12px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 800;
@@ -3580,4 +3581,96 @@ dialog p {
   .skill-fab { width: 58px; height: 58px; }
   .order-fab { width: 56px; height: 56px; }
   .fab-stack { gap: 6px; }
+}
+
+/* Narrow battle HUD: keep the wave chip clear of 声. */
+@media (max-width: 400px) {
+  #overlay {
+    top: max(8px, env(safe-area-inset-top));
+    left: 6px;
+    max-width: calc(100vw - 184px);
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+  #overlay .pill {
+    padding: 2px 5px;
+    font-size: 10px;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+}
+
+/* Portrait home: keep the first screen on the phone, including short in-app heights. */
+@media (max-width: 780px) and (orientation: portrait) {
+  #homeView {
+    overflow: hidden;
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .home-shell {
+    height: 100%;
+    margin: 0;
+    gap: 6px;
+    align-content: start;
+    grid-template-rows: auto auto auto auto;
+  }
+  .home-stage-card {
+    min-height: 0;
+    padding: 8px 10px 10px;
+  }
+  .home-title-wrap { margin-bottom: 4px; }
+  .home-title {
+    font-size: clamp(28px, 8.2vw, 40px);
+    margin: 4px 0 0;
+  }
+  .chibi-stage {
+    margin-bottom: 6px;
+    min-height: 0;
+  }
+  .chibi-svg {
+    width: auto;
+    max-width: 100%;
+    max-height: min(26dvh, 156px);
+    margin: 0 auto;
+  }
+  .chibi-bubble {
+    margin-top: 6px;
+    width: auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+  .home-cta-stack { gap: 6px; }
+  .q-play-btn { min-height: 48px; font-size: 16px; }
+  .q-route-btn { min-height: 44px; }
+  .home-route-card { padding: 8px; }
+  .home-section-head { margin-bottom: 6px; }
+  .route-mini-chapter {
+    min-height: 48px;
+    padding: 4px 2px;
+  }
+  .home-mode-card {
+    min-height: 56px;
+    padding: 6px 3px 5px;
+  }
+  .hm-icon { font-size: 18px; }
+}
+
+@media (max-width: 780px) and (orientation: portrait) and (max-height: 860px) {
+  .q-ribbon { display: none; }
+  .chibi-svg { max-height: min(22dvh, 128px); }
+  .home-mode-card { min-height: 52px; }
+}
+
+@media (max-width: 780px) and (orientation: portrait) and (max-height: 700px) {
+  #homeView { padding: 6px; gap: 0; }
+  .home-shell { gap: 4px; }
+  .home-stage-card { padding: 6px 8px 8px; }
+  .home-title { font-size: 26px; }
+  .chibi-svg { max-height: min(16dvh, 84px); }
+  .chibi-bubble { display: none; }
+  .home-cta-stack { gap: 4px; }
+  .q-play-btn { min-height: 44px; }
+  .route-mini-chapter { min-height: 44px; }
+  .rmc-stars { display: none; }
+  .home-mode-card { min-height: 48px; }
+  .hm-sub { display: none; }
 }

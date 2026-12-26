@@ -1149,30 +1149,39 @@ export class Battlefield {
   separateHeroPads() {
     const scene = this.canvas.getBoundingClientRect();
     if (!scene.width || !scene.height) return;
+    const gap = 6;
+    const pads = this.buttons.filter(pad => !pad.hidden).map(pad => pad.getBoundingClientRect());
+    const placed = [];
+    const hits = (a, b) => !(a.right+gap<=b.left || a.left>=b.right+gap || a.bottom+gap<=b.top || a.top>=b.bottom+gap);
+    const clear = box => box.left>=scene.left+2 && box.right<=scene.right-2 && box.top>=scene.top+2 && box.bottom<=scene.bottom-2
+      && !pads.some(pad => hits(box, pad)) && !placed.some(other => hits(box, other));
     for (const marker of this.heroPads) {
       if (!marker) continue;
-      for (let step=0; step<6; step++) {
-        const box = marker.getBoundingClientRect();
-        let hit = null;
-        for (const pad of this.buttons) {
-          if (pad.hidden) continue;
-          const other = pad.getBoundingClientRect();
-          const gap = 3;
-          if (box.right+gap<=other.left || box.left>=other.right+gap || box.bottom+gap<=other.top || box.top>=other.bottom+gap) continue;
-          hit = other;
-          break;
+      const originLeft = parseFloat(marker.style.left);
+      const originTop = parseFloat(marker.style.top);
+      marker.style.left = originLeft+'%';
+      marker.style.top = originTop+'%';
+      let box = marker.getBoundingClientRect();
+      if (!clear(box)) {
+        let found = false;
+        for (let radius=4; radius<=88 && !found; radius+=4) {
+          for (let angle=0; angle<360; angle+=20) {
+            const rad = angle * Math.PI / 180;
+            const left = originLeft + Math.cos(rad)*radius / scene.width * 100;
+            const top = originTop + Math.sin(rad)*radius / scene.height * 100;
+            marker.style.left = left+'%';
+            marker.style.top = top+'%';
+            box = marker.getBoundingClientRect();
+            if (clear(box)) { found = true; break; }
+          }
         }
-        if (!hit) break;
-        const cx = (box.left+box.right)/2, cy = (box.top+box.bottom)/2;
-        const px = (hit.left+hit.right)/2, py = (hit.top+hit.bottom)/2;
-        let dx = cx-px, dy = cy-py;
-        if (Math.hypot(dx,dy) < 1) { dx = 0; dy = 1; }
-        const len = Math.hypot(dx,dy) || 1;
-        const left = parseFloat(marker.style.left) + (dx/len)*12 / scene.width * 100;
-        const top = parseFloat(marker.style.top) + (dy/len)*12 / scene.height * 100;
-        marker.style.left = Math.max(7, Math.min(93, left))+'%';
-        marker.style.top = Math.max(10, Math.min(90, top))+'%';
+        if (!found) {
+          marker.style.left = originLeft+'%';
+          marker.style.top = originTop+'%';
+          box = marker.getBoundingClientRect();
+        }
       }
+      placed.push(box);
     }
   }
 
