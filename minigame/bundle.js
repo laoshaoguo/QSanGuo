@@ -16787,6 +16787,7 @@ void main(){
   var audio = createMiniAudio();
   bindShare();
   var levels = ["\u6843\u56ED\u8D77\u5175", "\u6DBF\u90E1\u4FDD\u536B", "\u51B3\u6218\u5F20\u89D2", "\u6C5C\u6C34\u622A\u51FB", "\u864E\u7262\u7834\u9635", "\u6D1B\u9633\u62A4\u9001", "\u5B98\u6E21\u524D\u54E8", "\u4E4C\u5DE2\u591C\u88AD", "\u8D64\u58C1\u51B3\u6218", "\u846D\u840C\u5173", "\u5B9A\u519B\u5C71", "\u6C49\u4E2D\u51B3\u6218", "\u7307\u4EAD\u5E03\u9632", "\u706B\u70E7\u8FDE\u8425", "\u767D\u5E1D\u9000\u5B88", "\u8857\u4EAD\u5E03\u9635", "\u7941\u5C71\u5BF9\u5CD9", "\u4E94\u4E08\u539F"];
+  var levelDescriptions = ["\u5218\u5173\u5F20\u8D77\u5175\uFF0C\u5B88\u4F4F\u7B2C\u4E00\u9053\u9632\u7EBF\u3002", "\u9EC4\u5DFE\u519B\u731B\u653B\u6DBF\u90E1\uFF0C\u654C\u519B\u6570\u91CF\u589E\u52A0\u3002", "\u5F20\u89D2\u4EB2\u7387\u7CBE\u9510\u6765\u88AD\u3002", "\u8F7B\u9A91\u62A2\u5173\uFF0C\u6218\u9F13\u51CF\u901F\u80FD\u622A\u4F4F\u9A91\u961F\u3002", "\u91CD\u7532\u5148\u950B\u5F00\u8DEF\uFF0C\u7528\u6295\u77F3\u8F66\u96C6\u706B\u3002", "\u9A91\u5175\u4E0E\u91CD\u7532\u9010\u6CE2\u4EA4\u66FF\uFF0C\u7559\u597D\u6280\u80FD\u3002", "\u7532\u58EB\u7ED3\u9635\u63A8\u8FDB\uFF0C\u6CE8\u610F\u5BC6\u96C6\u961F\u5217\u3002", "\u591C\u88AD\u65A5\u5019\u51FA\u5175\u6781\u5FEB\uFF0C\u5B88\u4F4F\u8F6C\u89D2\u3002", "\u7CBE\u9510\u4E0E\u5FEB\u9A91\u6DF7\u7F16\uFF0C\u672B\u6CE2\u53CC\u9996\u9886\u538B\u9635\u3002", "\u5947\u6570\u6CE2\u8F7B\u9A91\u5954\u88AD\uFF0C\u5076\u6570\u6CE2\u7532\u58EB\u63A8\u8FDB\u3002", "\u6BCF\u4E24\u6CE2\u51FA\u73B0\u4E00\u540D\u5148\u950B\u9996\u9886\uFF0C\u7559\u610F\u65A5\u5019\u56DE\u62A5\u3002", "\u524D\u950B\u5FEB\u9A91\u51B2\u9635\uFF0C\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\u3002", "\u8FDE\u8425\u521D\u6210\uFF0C\u6B65\u5352\u4E0E\u8F7B\u9A91\u6DF7\u51FA\uFF0C\u5148\u628A\u6C5F\u5CB8\u5B88\u4F4F\u3002", "\u91CD\u7532\u7ED3\u9635\u538B\u6765\uFF0C\u6295\u77F3\u6E85\u5C04\u6BD4\u5355\u5C04\u5212\u7B97\u3002", "\u672B\u6CE2\u4E24\u540D\u9996\u9886\uFF0C\u9752\u9F99\u65A9\u7559\u5230\u4ED6\u4EEC\u9760\u8FD1\u3002", "\u8F7B\u9A91\u7ED5\u5173\uFF0C\u6218\u9F13\u5361\u5728\u5F2F\u9053\u4E0A\u3002", "\u7532\u58EB\u4E00\u6CE2\u6BD4\u4E00\u6CE2\u539A\uFF0C\u5347\u7EA7\u519B\u68B0\u518D\u8FCE\u6218\u3002", "\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\uFF0C\u8FDE\u5F29\u4E0E\u9752\u9F99\u65A9\u4E00\u8D77\u7559\u7740\u3002"];
   var chapters = ["\u9EC4\u5DFE\u4E4B\u4E71", "\u8BA8\u8463\u52E4\u738B", "\u7FA4\u96C4\u4E89\u950B", "\u6C49\u4E2D\u4E89\u593A", "\u5937\u9675\u93D6\u5175", "\u5317\u4F10\u7941\u5C71"];
   var chapterTags = ["\u9EC4\u5DFE\u4E4B\u4E71 \xB7 \u6DBF\u90E1\u8D77\u5175", "\u8BA8\u8463\u52E4\u738B \xB7 \u5173\u9698\u93D6\u6218", "\u7FA4\u96C4\u4E89\u950B \xB7 \u51B3\u6218\u5343\u91CC", "\u6C49\u4E2D\u4E89\u593A \xB7 \u5317\u4F10\u524D\u54E8", "\u5937\u9675\u93D6\u5175 \xB7 \u8FDE\u8425\u706B\u8D77", "\u5317\u4F10\u7941\u5C71 \xB7 \u9647\u53F3\u5BF9\u5CD9"];
   var chapterShort = ["\u9EC4\u5DFE", "\u8BA8\u8463", "\u7FA4\u96C4", "\u6C49\u4E2D", "\u5937\u9675", "\u5317\u4F10"];
@@ -17053,10 +17054,11 @@ void main(){
     }
   }
   function placementLine() {
-    if (game.daily) return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218";
-    if (firstSession()) return heroDeployed("guan") ? "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u4E09\u6CE2\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u7136\u540E\u70B9\u9752\u9F99\u65A9\u3002" : "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u6843\u56ED\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u5218\u5907\u4F1A\u4E0B\u4EE4\u96C6\u706B\u3002";
-    if (campaignMode() && (stars[game.level] || 0) < 3) return "\u672C\u5173\u4E09\u661F\uFF1A\u5B88\u57CE\u540E\u8010\u4E45\u7559\u5230 16\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
-    return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
+    const camera = "\u6A2A\u5411\u62D6\u52A8\u8F6C\u89C6\u89D2\uFF0C\u53CC\u6307\u7F29\u653E\u3002";
+    if (game.daily) return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u8FCE\u6218\u4ECA\u65E5\u6311\u6218\u3002" + camera;
+    if (firstSession()) return (heroDeployed("guan") ? "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u4E09\u6CE2\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u7136\u540E\u70B9\u9752\u9F99\u65A9\u3002" : "\u9996\u6218\u76EE\u6807\uFF1A\u5B88\u4F4F\u6843\u56ED\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\uFF0C\u5218\u5907\u4F1A\u4E0B\u4EE4\u96C6\u706B\u3002") + camera;
+    if (campaignMode() && (stars[game.level] || 0) < 3) return "\u672C\u5173\u4E09\u661F\uFF1A\u5B88\u57CE\u540E\u8010\u4E45\u7559\u5230 16\u3002\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\u3002" + camera;
+    return "\u5148\u70B9\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0\u3002" + camera;
   }
   function starScore() {
     return game.hp >= 16 ? 3 : game.hp >= 9 ? 2 : 1;
@@ -17125,7 +17127,7 @@ void main(){
   function stageLabel() {
     if (game.daily) return "\u6BCF\u65E5\u6311\u6218 \xB7 " + (game.dailyRule?.name || "\u4ECA\u65E5");
     if (game.endless) return "\u65E0\u5C3D\u5B88\u57CE";
-    return "\u7B2C" + (game.level + 1) + "\u5173 \xB7 " + levels[game.level];
+    return "\u7B2C" + (game.level + 1) + "\u5173 \xB7 " + levels[game.level] + " \xB7 " + rules().name;
   }
   function chapterGiftAmount() {
     if (game.daily || game.endless || game.level % 3 !== 2) return 0;
@@ -17520,26 +17522,170 @@ void main(){
     if (y2 + h2 < 58 + pageScroll || y2 > H + pageScroll) return;
     hit(x, y2 - pageScroll, w, h2, action);
   }
-  function drawHomeScene(x, y2, w, h2) {
+  var homePalettes = [
+    { sky: ["#fff1b0", "#f3e7a4", "#d7e08a"], hillA: "#e2d36a", hillB: "#c6b44a", sun: "#ffe082", sunCore: "#fff3b0", cloud: "rgba(255,248,220,.85)", petal: "#f0c020", far: "rgba(168,152,72,.34)", branch: "#8a6230", shadow: "rgba(106,90,40,.28)" },
+    { sky: ["#e8dcc8", "#c8bba6", "#b4a278"], hillA: "#cbb892", hillB: "#a89068", sun: "#f0e2cc", sunCore: "#f7efe2", cloud: "rgba(239,230,216,.85)", petal: "#d8c8a0", far: "rgba(141,133,120,.34)", branch: "#6a5844", shadow: "rgba(106,88,64,.28)" },
+    { sky: ["#5c6a98", "#c48a78", "#f0a878"], hillA: "#8aaa58", hillB: "#6e8a40", sun: "#ffb070", sunCore: "#ffd0a4", cloud: "rgba(240,208,192,.85)", petal: "#e09060", far: "rgba(122,88,112,.34)", branch: "#6a4028", shadow: "rgba(74,56,40,.28)" },
+    { sky: ["#d5e0e4", "#b7c8d2", "#9eb0b4"], hillA: "#b4b8ae", hillB: "#8aa088", sun: "#e7eeea", sunCore: "#f4f7f8", cloud: "rgba(244,247,248,.85)", petal: "#d0d8dc", far: "rgba(138,147,144,.34)", branch: "#6a7874", shadow: "rgba(90,104,88,.28)" },
+    { sky: ["#d05028", "#f08838", "#ffc070"], hillA: "#a07848", hillB: "#8a6840", sun: "#ff6a1a", sunCore: "#ffe08a", cloud: "rgba(240,192,160,.85)", petal: "#ff6a28", far: "rgba(106,64,48,.34)", branch: "#4a3028", shadow: "rgba(58,36,24,.28)" },
+    { sky: ["#eef3f4", "#d5e6f0", "#c5d4dc"], hillA: "#e7eef2", hillB: "#d5dee4", sun: "#f7f8f8", sunCore: "#ffffff", cloud: "rgba(255,255,255,.85)", petal: "#f4f7f8", far: "rgba(154,163,166,.34)", branch: "#8a9898", shadow: "rgba(138,152,152,.28)" }
+  ];
+  function drawHomeMood(chapter, x, y2, sx, sy) {
+    if (chapter === 0) {
+      ctx.strokeStyle = homePalettes[0].branch;
+      ctx.lineWidth = Math.max(1.2, 2 * sx);
+      ctx.beginPath();
+      ctx.moveTo(x + 16 * sx, y2 + 154 * sy);
+      ctx.lineTo(x + 16 * sx, y2 + 124 * sy);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 28 * sx, y2 + 158 * sy);
+      ctx.lineTo(x + 30 * sx, y2 + 128 * sy);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + 338 * sx, y2 + 150 * sy);
+      ctx.lineTo(x + 336 * sx, y2 + 122 * sy);
+      ctx.stroke();
+      ctx.fillStyle = homePalettes[0].petal;
+      ctx.beginPath();
+      ctx.ellipse(x + 16 * sx, y2 + 120 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 30 * sx, y2 + 124 * sy, 3.5 * sx, 7 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 336 * sx, y2 + 118 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (chapter === 1) {
+      ctx.fillStyle = "rgba(239,230,216,.85)";
+      ctx.beginPath();
+      ctx.ellipse(x + 48 * sx, y2 + 162 * sy, 26 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 180 * sx, y2 + 166 * sy, 34 * sx, 7 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 300 * sx, y2 + 162 * sy, 28 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#6a4228";
+      ctx.fillRect(x + 8 * sx, y2 + 118 * sy, 4 * sx, 28 * sy);
+      ctx.fillStyle = "#a82828";
+      ctx.beginPath();
+      ctx.moveTo(x + 12 * sx, y2 + 120 * sy);
+      ctx.lineTo(x + 28 * sx, y2 + 126 * sy);
+      ctx.lineTo(x + 12 * sx, y2 + 134 * sy);
+      ctx.fill();
+    } else if (chapter === 2) {
+      ctx.fillStyle = "#c4a06a";
+      ctx.beginPath();
+      ctx.moveTo(x + 18 * sx, y2 + 150 * sy);
+      ctx.lineTo(x + 34 * sx, y2 + 122 * sy);
+      ctx.lineTo(x + 50 * sx, y2 + 150 * sy);
+      ctx.fill();
+      ctx.fillStyle = "#e0c090";
+      ctx.beginPath();
+      ctx.moveTo(x + 40 * sx, y2 + 154 * sy);
+      ctx.lineTo(x + 54 * sx, y2 + 130 * sy);
+      ctx.lineTo(x + 68 * sx, y2 + 154 * sy);
+      ctx.fill();
+      ctx.fillStyle = "#5a3218";
+      ctx.beginPath();
+      ctx.ellipse(x + 58 * sx, y2 + 156 * sy, 8 * sx, 3 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ff7a22";
+      ctx.beginPath();
+      ctx.moveTo(x + 58 * sx, y2 + 154 * sy);
+      ctx.lineTo(x + 54 * sx, y2 + 142 * sy);
+      ctx.lineTo(x + 62 * sx, y2 + 142 * sy);
+      ctx.fill();
+    } else if (chapter === 3) {
+      ctx.fillStyle = "#8a9390";
+      ctx.beginPath();
+      ctx.moveTo(x + 300 * sx, y2 + 132 * sy);
+      ctx.lineTo(x + 324 * sx, y2 + 78 * sy);
+      ctx.lineTo(x + 348 * sx, y2 + 132 * sy);
+      ctx.fill();
+      ctx.fillStyle = "#f7f8f8";
+      ctx.beginPath();
+      ctx.moveTo(x + 312 * sx, y2 + 96 * sy);
+      ctx.lineTo(x + 324 * sx, y2 + 74 * sy);
+      ctx.lineTo(x + 336 * sx, y2 + 96 * sy);
+      ctx.fill();
+      ctx.fillStyle = "rgba(244,247,248,.72)";
+      ctx.beginPath();
+      ctx.ellipse(x + 70 * sx, y2 + 58 * sy, 46 * sx, 10 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 180 * sx, y2 + 48 * sy, 54 * sx, 9 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(x + 250 * sx, y2 + 66 * sy, 40 * sx, 8 * sy, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (chapter === 4) {
+      ctx.fillStyle = "#ff6a1a";
+      ctx.beginPath();
+      ctx.moveTo(x + 22 * sx, y2 + 154 * sy);
+      ctx.lineTo(x + 30 * sx, y2 + 128 * sy);
+      ctx.lineTo(x + 38 * sx, y2 + 154 * sy);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + 346 * sx, y2 + 156 * sy);
+      ctx.lineTo(x + 352 * sx, y2 + 128 * sy);
+      ctx.lineTo(x + 358 * sx, y2 + 156 * sy);
+      ctx.fill();
+      ctx.fillStyle = "#ffe08a";
+      ctx.beginPath();
+      ctx.moveTo(x + 28 * sx, y2 + 148 * sy);
+      ctx.lineTo(x + 32 * sx, y2 + 132 * sy);
+      ctx.lineTo(x + 36 * sx, y2 + 148 * sy);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x + 348 * sx, y2 + 148 * sy);
+      ctx.lineTo(x + 352 * sx, y2 + 132 * sy);
+      ctx.lineTo(x + 356 * sx, y2 + 148 * sy);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(247,248,248,.9)";
+      ctx.beginPath();
+      ctx.moveTo(x, y2 + 128 * sy);
+      ctx.quadraticCurveTo(x + 90 * sx, y2 + 112 * sy, x + 180 * sx, y2 + 126 * sy);
+      ctx.quadraticCurveTo(x + 270 * sx, y2 + 132 * sy, x + 360 * sx, y2 + 120 * sy);
+      ctx.lineTo(x + 360 * sx, y2 + 138 * sy);
+      ctx.quadraticCurveTo(x + 180 * sx, y2 + 132 * sy, x, y2 + 142 * sy);
+      ctx.fill();
+      ctx.fillStyle = "#f7f8f8";
+      for (const [px, py, r] of [[48, 40, 3], [120, 28, 2.4], [200, 46, 2.8], [250, 24, 2.2]]) {
+        ctx.beginPath();
+        ctx.arc(x + px * sx, y2 + py * sy, r * sx, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#9aa3a6";
+      ctx.fillRect(x + 8 * sx, y2 + 124 * sy, 8 * sx, 28 * sy);
+      ctx.fillRect(x + 34 * sx, y2 + 124 * sy, 8 * sx, 28 * sy);
+      ctx.fillRect(x + 8 * sx, y2 + 124 * sy, 34 * sx, 5 * sy);
+    }
+  }
+  function drawHomeScene(x, y2, w, h2, chapter) {
     const sx = w / 360, sy = h2 / 176;
+    const pal = homePalettes[Math.max(0, Math.min(5, chapter | 0))];
     ctx.save();
     roundRect(x, y2, w, h2, 18);
     ctx.clip();
     const sky = ctx.createLinearGradient(0, y2, 0, y2 + h2);
-    sky.addColorStop(0, "#fff1b0");
-    sky.addColorStop(0.55, "#f3e7a4");
-    sky.addColorStop(1, "#d7e08a");
+    sky.addColorStop(0, pal.sky[0]);
+    sky.addColorStop(0.55, pal.sky[1]);
+    sky.addColorStop(1, pal.sky[2]);
     ctx.fillStyle = sky;
     ctx.fillRect(x, y2, w, h2);
-    ctx.fillStyle = "#ffe082";
+    ctx.fillStyle = pal.sun;
     ctx.beginPath();
     ctx.arc(x + 292 * sx, y2 + 42 * sy, 24 * sx, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#fff3b0";
+    ctx.fillStyle = pal.sunCore;
     ctx.beginPath();
     ctx.arc(x + 292 * sx, y2 + 42 * sy, 16 * sx, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(168,152,72,.34)";
+    ctx.fillStyle = pal.far;
     ctx.fillRect(x + 24 * sx, y2 + 78 * sy, 46 * sx, 44 * sy);
     ctx.beginPath();
     ctx.moveTo(x + 18 * sx, y2 + 80 * sy);
@@ -17552,14 +17698,14 @@ void main(){
     ctx.lineTo(x + 310 * sx, y2 + 64 * sy);
     ctx.lineTo(x + 338 * sx, y2 + 86 * sy);
     ctx.fill();
-    ctx.fillStyle = "rgba(255,248,220,.85)";
+    ctx.fillStyle = pal.cloud;
     ctx.beginPath();
     ctx.ellipse(x + 86 * sx, y2 + 34 * sy, 22 * sx, 9 * sy, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.beginPath();
     ctx.ellipse(x + 230 * sx, y2 + 28 * sy, 18 * sx, 8 * sy, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#e2d36a";
+    ctx.fillStyle = pal.hillA;
     ctx.beginPath();
     ctx.moveTo(x, y2 + 136 * sy);
     ctx.quadraticCurveTo(x + 90 * sx, y2 + 112 * sy, x + 180 * sx, y2 + 132 * sy);
@@ -17567,7 +17713,7 @@ void main(){
     ctx.lineTo(x + w, y2 + h2);
     ctx.lineTo(x, y2 + h2);
     ctx.fill();
-    ctx.fillStyle = "#c6b44a";
+    ctx.fillStyle = pal.hillB;
     ctx.beginPath();
     ctx.moveTo(x, y2 + 148 * sy);
     ctx.quadraticCurveTo(x + 110 * sx, y2 + 130 * sy, x + 220 * sx, y2 + 146 * sy);
@@ -17575,42 +17721,19 @@ void main(){
     ctx.lineTo(x + w, y2 + h2);
     ctx.lineTo(x, y2 + h2);
     ctx.fill();
-    ctx.strokeStyle = "#8a6230";
+    ctx.strokeStyle = pal.branch;
     ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(x, y2 + 26 * sy);
     ctx.quadraticCurveTo(x + 42 * sx, y2 + 32 * sy, x + 76 * sx, y2 + 18 * sy);
     ctx.stroke();
-    ctx.fillStyle = "#f0c020";
+    ctx.fillStyle = pal.petal;
     for (const [px, py, r] of [[24, 22, 6], [52, 24, 5], [72, 17, 6], [118, 48, 3.5], [256, 54, 3.5], [326, 30, 4]]) {
       ctx.beginPath();
       ctx.arc(x + px * sx, y2 + py * sy, r * sx, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.strokeStyle = "#8a6230";
-    ctx.lineWidth = Math.max(1.2, 2 * sx);
-    ctx.beginPath();
-    ctx.moveTo(x + 16 * sx, y2 + 154 * sy);
-    ctx.lineTo(x + 16 * sx, y2 + 124 * sy);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + 28 * sx, y2 + 158 * sy);
-    ctx.lineTo(x + 30 * sx, y2 + 128 * sy);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + 338 * sx, y2 + 150 * sy);
-    ctx.lineTo(x + 336 * sx, y2 + 122 * sy);
-    ctx.stroke();
-    ctx.fillStyle = "#f0c020";
-    ctx.beginPath();
-    ctx.ellipse(x + 16 * sx, y2 + 120 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x + 30 * sx, y2 + 124 * sy, 3.5 * sx, 7 * sy, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.ellipse(x + 336 * sx, y2 + 118 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2);
-    ctx.fill();
+    drawHomeMood(chapter | 0, x, y2, sx, sy);
     const figures = [
       ["zhang", 62, 168, 116, 148, 30, 106],
       ["guan", 292, 168, 104, 156, 28, 102],
@@ -17619,7 +17742,7 @@ void main(){
     for (const [kind, fx, fy, fw, fh2, shadow, lockY] of figures) {
       const img = portraits[kind];
       const locked = kind !== "liu" && !roster.unlocked[kind];
-      ctx.fillStyle = "rgba(106,90,40,.28)";
+      ctx.fillStyle = pal.shadow;
       ctx.beginPath();
       ctx.ellipse(x + fx * sx, y2 + (fy + 3) * sy, shadow * sx, 5.2 * sy, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -17711,7 +17834,7 @@ void main(){
     }
     text("\u5F53\u524D\u5173\u5361\uFF1A\u7B2C " + (focus + 1) + " \u5173 \xB7 " + levels[focus], W / 2, L.progressY, 12, "#6e4522", "center");
     const chibiX = (W - L.chibiW) / 2;
-    drawHomeScene(chibiX, L.chibiY, L.chibiW, L.chibiH);
+    drawHomeScene(chibiX, L.chibiY, L.chibiW, L.chibiH, chapterIndex);
     if (L.bubble) {
       const speech = !roster.unlocked.guan && !roster.unlocked.zhang ? "\u201C\u4E3B\u516C\uFF01\u5218\u5907\u5DF2\u6574\u88C5\u5F85\u53D1\uFF0C\u6536\u96C6\u4E49\u519B\u4EE4\u53EF\u8BF7\u5173\u7FBD\u3001\u5F20\u98DE\u51FA\u5C71~\u201D" : "\u201C" + chapters[chapterIndex] + " \xB7 " + homeMoods[chapterIndex] + "\uFF0C\u524D\u5F80 " + levels[focus] + "~\u201D";
       fillRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, "#fff");
@@ -17910,8 +18033,11 @@ void main(){
       slotPick = -1;
     });
   }
+  function routeContentBottom() {
+    return 180 + chapters.length * 268;
+  }
   function drawRoute() {
-    const contentBottom = 180 + chapters.length * 220;
+    const contentBottom = routeContentBottom();
     pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
     drawHeader("\u4E5D\u5DDE\u5F81\u6218\u8DEF\u7EBF\u56FE", () => {
       screenName = "home";
@@ -17937,21 +18063,22 @@ void main(){
       const start = c2 * 3;
       const unlocked = start === 0 || stars[start - 1] > 0;
       const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
-      fillRound(16, y2, W - 32, 196, 14, unlocked ? "rgba(255,246,228,.08)" : "rgba(255,255,255,.04)");
+      fillRound(16, y2, W - 32, 252, 14, unlocked ? "rgba(255,246,228,.08)" : "rgba(255,255,255,.04)");
       text("\u7B2C " + (c2 + 1) + " \u7AE0  " + chapterName, 28, y2 + 20, 14, "#fff0bd");
       text(chapterTags[c2] + " \xB7 \u6BCF\u5173 " + campaignWaves(start) + " \u6CE2", 28, y2 + 40, 11, "#b9ccc2");
       text(unlocked ? "\u2605 " + chapterStars + " / 9" : "\u5F85\u89E3\u9501", W - 28, y2 + 20, 12, "#ffe9a8", "right");
       for (let offset = 0; offset < 3; offset++) {
         const idx = start + offset;
         const locked = idx > 0 && !stars[idx - 1];
-        const ny = y2 + 56 + offset * 44;
-        fillRound(28, ny, W - 56, 40, 10, locked ? "#2c3834" : idx === game.level && campaignMode() ? "#3a2a12" : "#1d3d32");
+        const ny = y2 + 56 + offset * 62;
+        fillRound(28, ny, W - 56, 56, 10, locked ? "#2c3834" : idx === game.level && campaignMode() ? "#3a2a12" : "#1d3d32");
         const starText = stars[idx] ? "\u2605".repeat(stars[idx]) + "\u2606".repeat(3 - stars[idx]) : locked ? "\u9700\u524D\u5173\u901A\u5173" : "\u53EF\u51FA\u6218";
         text("\u7B2C " + (idx + 1) + " \u5173  " + levels[idx], 40, ny + 14, 12, locked ? "#d5e4dc" : "#fff0bd");
-        text(starText, W - 40, ny + 26, 11, "#ffe9a8", "right");
-        if (!locked) scrollHit(28, ny, W - 56, 40, () => startCampaign(idx));
+        text(levelDescriptions[idx], 40, ny + 32, 10, locked ? "#8aa399" : "#b9ccc2");
+        text(starText, W - 40, ny + 42, 11, "#ffe9a8", "right");
+        if (!locked) scrollHit(28, ny, W - 56, 56, () => startCampaign(idx));
       }
-      y2 += 208;
+      y2 += 264;
     });
     ctx.restore();
   }
@@ -18079,16 +18206,23 @@ void main(){
       const weekly = mode === "weekly" || mode === "previous";
       const query = mode === "daily" ? "?mode=daily&date=" + encodeURIComponent(todayKey()) : mode === "previous" ? "?mode=weekly&period=previous" : "?mode=" + mode;
       const data = await rankRequest("/leaderboard" + query + (weekly ? "&playerId=" + encodeURIComponent(getPlayerId()) : ""));
+      if (mode === "previous" && data.closed !== true) throw Error("\u7ED3\u7B97\u672A\u5C31\u7EEA");
+      const personal = data.personal || null;
+      const gap = personal && personal.gap;
       rankState = {
         loading: false,
         error: "",
         entries: data.entries || [],
-        personal: data.personal || null,
+        personal,
         week: data.week || "",
         closed: data.closed === true,
         title: mode === "previous" ? "\u4E0A\u5468\u7ED3\u7B97" : mode === "weekly" ? "\u6BCF\u5468\u8D5B\u5B63 \xB7 \u7D2F\u8BA1\u6BCF\u65E5\u6311\u6218\u6700\u4F73\u5206" : mode === "daily" ? "\u6BCF\u65E5\u6311\u6218 \xB7 " + todayKey() : "\u95EF\u5173\u603B\u699C"
       };
-      if (weekly && data.personal) rankState.title += " \xB7 \u6211\u7684\u7B2C " + data.personal.rank + " \u540D";
+      if (weekly) {
+        rankState.title = (mode === "previous" ? "\u4E0A\u5468" : "\u672C\u5468") + (data.week ? " \xB7 " + data.week + " \u8D77" : "");
+        if (personal) rankState.title += " \xB7 \u6211\u7684\u7B2C " + personal.rank + " \u540D";
+        if (gap > 0) rankState.title += " \xB7 \u8DDD\u4E0A\u4E00\u540D " + gap + " \u5206";
+      }
     } catch (err) {
       rankState = { loading: false, error: err && err.message === "Failed to fetch" ? "\u65E0\u6CD5\u8FDE\u63A5\u8054\u7F51\u6392\u884C\u699C\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC" : err && err.message || "\u8054\u7F51\u6392\u884C\u6682\u65F6\u4E0D\u53EF\u7528", title: "\u6392\u884C\u699C", entries: [], personal: null, week: "", closed: false };
     }
@@ -18113,7 +18247,7 @@ void main(){
     text(rankState.loading ? "\u6B63\u5728\u52A0\u8F7D\u8054\u7F51\u6392\u884C\u2026" : rankState.error || rankState.title, 20, 116, 12, "#ffe9a8");
     let y2 = 144;
     if (rankMode === "previous") {
-      wrapText("\u524D 3 \u540D 600 \u94DC\u94B1\uFF0C\u524D 10 \u540D 400\uFF0C\u524D 100 \u540D 250\uFF0C\u5176\u4F59\u53C2\u8D5B\u8005 120\u3002\u4E09\u4F4D\u6B66\u5C06\u5404\u5F97\u788E\u7247\u3002\u5956\u52B1\u5728\u672C\u5468\u5185\u9886\u53D6\u3002", 20, y2, W - 40, 12, "#b9ccc2");
+      wrapText("\u524D 3 \u540D 600 \u94DC\u94B1\uFF0C\u524D 10 \u540D 400\uFF0C\u524D 100 \u540D 250\uFF0C\u5176\u4F59\u53C2\u8D5B\u8005 120\u3002\u4E09\u4F4D\u6B66\u5C06\u5404\u5F97 4\u30013\u30012 \u6216 1 \u679A\u788E\u7247\u3002\u5956\u52B1\u5728\u672C\u5468\u5185\u9886\u53D6\u3002", 20, y2, W - 40, 12, "#b9ccc2");
       y2 += 48;
       const prize = seasonPrize(rankState.personal && rankState.personal.rank);
       if (prize) {
@@ -18121,6 +18255,10 @@ void main(){
         fillRound(16, y2, W - 32, 40, 12, claimed ? "#24302c" : "#3a2a12");
         text(claimed ? "\u672C\u8BBE\u5907\u5DF2\u9886\u53D6" : "\u9886\u53D6 " + prize.coins + " \u94DC\u94B1 \xB7 \u6BCF\u5C06 " + prize.shards + " \u788E\u7247", W / 2, y2 + 20, 13, "#fff0bd", "center");
         if (!claimed) scrollHit(16, y2, W - 32, 40, () => {
+          if (rankState.week && Date.now() >= Date.parse(rankState.week + "T00:00:00+08:00") + 14 * 864e5) {
+            loadRanks("previous");
+            return;
+          }
           progression.claimSeason(rankState.week, rankState.personal.rank);
           message = "\u4E0A\u5468\u8D5B\u5B63\u5956\u52B1\u5DF2\u9886\u53D6";
         });
@@ -18142,7 +18280,7 @@ void main(){
     ctx.restore();
   }
   function battleBox() {
-    return { top: 84, height: Math.max(160, H - 84 - 318) };
+    return { top: 84, height: Math.max(160, H - 84 - 352) };
   }
   function kindNames() {
     return chapterKindNames[campaignMode() ? currentChapter() : 0];
@@ -18309,7 +18447,8 @@ void main(){
       line = "\u65A5\u5019 \xB7 \u7B2C" + next + "\u6CE2 " + rosterText(counts) + "\u3002" + plan.tip;
     }
     wrapText(line, 12, panelY + 10, W - 24, 11, "#173a2f");
-    let y2 = panelY + 32;
+    text("\u6A2A\u5411\u62D6\u52A8\u8F6C\u89C6\u89D2\uFF0C\u53CC\u6307\u7F29\u653E\u3002", 12, panelY + 48, 11, "#3f5a4c");
+    let y2 = panelY + 64;
     if (supplyAvailable()) {
       supplyOptions.forEach((opt, i) => {
         const w = (W - 32) / 3;
@@ -19058,7 +19197,17 @@ void main(){
     game.level = 2;
     enterBattle();
   }
-  function startEndless() {
+  function askConfirm(text2) {
+    if (globalThis.__MG.isWx && typeof wx !== "undefined" && wx.showModal) {
+      return new Promise((resolve) => wx.showModal({ title: "\u786E\u8BA4", content: text2, success: (res) => resolve(!!res.confirm), fail: () => resolve(false) }));
+    }
+    return Promise.resolve(typeof confirm === "function" ? confirm(text2) : true);
+  }
+  async function startEndless() {
+    if (screenName === "battle" && game.active && !game.ended) {
+      const ok = await askConfirm("\u7ED3\u675F\u5F53\u524D\u6218\u6597\uFF0C\u8FDB\u5165\u65E0\u5C3D\u5B88\u57CE\uFF1F");
+      if (!ok) return;
+    }
     game.endless = true;
     game.daily = false;
     game.level = 0;
@@ -19084,6 +19233,31 @@ void main(){
     if (globalThis.__MG.isWx) return { x: clientX, y: clientY };
     const rect = screen.getBoundingClientRect();
     return { x: (clientX - rect.left) * (W / rect.width), y: (clientY - rect.top) * (H / rect.height) };
+  }
+  var battlePointers = /* @__PURE__ */ new Map();
+  var pinchSpan = 0;
+  function zoomBattle(factor) {
+    if (!field) return;
+    field.zoom = Math.min(1.3, Math.max(0.72, (field.zoom || 1) * factor));
+  }
+  function pointerSpan() {
+    const pts = [...battlePointers.values()];
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+  function beginPinchIfNeeded() {
+    if (screenName !== "battle" || battlePointers.size < 2 || reward || boonChoices) return false;
+    pinchSpan = pointerSpan();
+    drag = { moved: true, pinch: true };
+    return true;
+  }
+  function movePinchIfNeeded() {
+    if (!pinchSpan || battlePointers.size < 2 || !field) return false;
+    const span = pointerSpan();
+    if (span > 0) zoomBattle(pinchSpan / span);
+    pinchSpan = span;
+    draw();
+    return true;
   }
   function scrollableScreen() {
     return screenName === "heroes" || screenName === "route" || screenName === "camp" || screenName === "rank";
@@ -19130,25 +19304,62 @@ void main(){
   function bindInput() {
     if (globalThis.__MG.isWx) {
       wx.onTouchStart((e) => {
+        battlePointers.clear();
+        for (const t3 of e.touches || []) battlePointers.set(t3.identifier, canvasPoint(t3.clientX, t3.clientY));
+        if (beginPinchIfNeeded()) return;
         const t2 = e.touches[0];
-        beginDrag(t2.clientX, t2.clientY);
+        if (t2) beginDrag(t2.clientX, t2.clientY);
       });
       wx.onTouchMove((e) => {
+        for (const t3 of e.touches || []) battlePointers.set(t3.identifier, canvasPoint(t3.clientX, t3.clientY));
+        if (movePinchIfNeeded()) return;
         const t2 = e.touches[0];
         if (t2) moveDrag(t2.clientX, t2.clientY);
       });
       wx.onTouchEnd((e) => {
-        const t2 = e.changedTouches && e.changedTouches[0] || (drag ? { clientX: drag.x, clientY: drag.y } : null);
+        const ended = e.changedTouches || [];
+        for (const t3 of ended) battlePointers.delete(t3.identifier);
+        if (battlePointers.size < 2) pinchSpan = 0;
+        if (drag && drag.pinch) {
+          drag = null;
+          return;
+        }
+        const t2 = ended[0] || (drag ? { clientX: drag.x, clientY: drag.y } : null);
         if (t2) endDrag(t2.clientX, t2.clientY);
         else drag = null;
       });
     } else {
-      screen.addEventListener("pointerdown", (e) => beginDrag(e.clientX, e.clientY));
-      screen.addEventListener("pointermove", (e) => moveDrag(e.clientX, e.clientY));
-      screen.addEventListener("pointerup", (e) => endDrag(e.clientX, e.clientY));
-      screen.addEventListener("pointercancel", () => {
+      screen.addEventListener("pointerdown", (e) => {
+        battlePointers.set(e.pointerId, canvasPoint(e.clientX, e.clientY));
+        if (beginPinchIfNeeded()) return;
+        beginDrag(e.clientX, e.clientY);
+      });
+      screen.addEventListener("pointermove", (e) => {
+        if (battlePointers.has(e.pointerId)) battlePointers.set(e.pointerId, canvasPoint(e.clientX, e.clientY));
+        if (movePinchIfNeeded()) return;
+        moveDrag(e.clientX, e.clientY);
+      });
+      const endPointer = (e) => {
+        battlePointers.delete(e.pointerId);
+        if (battlePointers.size < 2) pinchSpan = 0;
+        if (drag && drag.pinch) {
+          drag = null;
+          return;
+        }
+        endDrag(e.clientX, e.clientY);
+      };
+      screen.addEventListener("pointerup", endPointer);
+      screen.addEventListener("pointercancel", (e) => {
+        battlePointers.delete(e.pointerId);
+        if (battlePointers.size < 2) pinchSpan = 0;
         drag = null;
       });
+      screen.addEventListener("wheel", (e) => {
+        if (screenName !== "battle" || !e.ctrlKey && !e.altKey) return;
+        e.preventDefault();
+        zoomBattle(e.deltaY > 0 ? 1.06 : 1 / 1.06);
+        draw();
+      }, { passive: false });
     }
   }
   var last = performance.now();
@@ -19201,7 +19412,7 @@ void main(){
     },
     scrollRouteToEnd() {
       screenName = "route";
-      pageScroll = scrollLimit(180 + chapters.length * 220);
+      pageScroll = scrollLimit(routeContentBottom());
       draw();
     },
     enterBattle,
@@ -19237,6 +19448,10 @@ void main(){
       offerBoon();
       draw();
     },
+    setZoom(value) {
+      if (field) field.zoom = Math.min(1.3, Math.max(0.72, value));
+      draw();
+    },
     previewCombo() {
       pushPop(-1.2, 0.4, "16", "#fff7d6", false);
       pushPop(0.8, 1.6, "+12", "#ffe08a", true);
@@ -19268,7 +19483,9 @@ void main(){
         reward: reward && reward.mode,
         rankError: rankState.error,
         rankCount: rankState.entries.length,
-        chapter: field ? field.chapter : -1
+        chapter: field ? field.chapter : -1,
+        zoom: field ? field.zoom : 1,
+        difficulty: game.difficulty
       };
     }
   };

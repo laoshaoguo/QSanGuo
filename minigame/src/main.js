@@ -208,10 +208,11 @@ function markFirstSession() {
   try { globalThis.localStorage.setItem(HINT_KEY, '1'); } catch {}
 }
 function placementLine() {
-  if (game.daily) return '先点地基，再选军械，迎战今日挑战';
-  if (firstSession()) return heroDeployed('guan') ? '首战目标：守住三波。先点地基，再选军械，然后点青龙斩。' : '首战目标：守住桃园。先点地基，再选军械，刘备会下令集火。';
-  if (campaignMode() && (stars[game.level] || 0) < 3) return '本关三星：守城后耐久留到 16。先点地基，再选军械';
-  return '先点地基，再选军械';
+  const camera = '横向拖动转视角，双指缩放。';
+  if (game.daily) return '先点地基，再选军械，迎战今日挑战。' + camera;
+  if (firstSession()) return (heroDeployed('guan') ? '首战目标：守住三波。先点地基，再选军械，然后点青龙斩。' : '首战目标：守住桃园。先点地基，再选军械，刘备会下令集火。') + camera;
+  if (campaignMode() && (stars[game.level] || 0) < 3) return '本关三星：守城后耐久留到 16。先点地基，再选军械。' + camera;
+  return '先点地基，再选军械。' + camera;
 }
 function starScore() { return game.hp >= 16 ? 3 : game.hp >= 9 ? 2 : 1; }
 function starGoalLine(score) {
@@ -272,7 +273,7 @@ function gainGold(amount) {
 function stageLabel() {
   if (game.daily) return '每日挑战 · ' + (game.dailyRule?.name || '今日');
   if (game.endless) return '无尽守城';
-  return '第' + (game.level + 1) + '关 · ' + levels[game.level];
+  return '第' + (game.level + 1) + '关 · ' + levels[game.level] + ' · ' + rules().name;
 }
 function chapterGiftAmount() {
   if (game.daily || game.endless || (game.level % 3) !== 2) return 0;
@@ -577,48 +578,107 @@ function scrollHit(x, y, w, h, action) {
   hit(x, y - pageScroll, w, h, action);
 }
 
-function drawHomeScene(x, y, w, h) {
+const homePalettes = [
+  { sky: ['#fff1b0', '#f3e7a4', '#d7e08a'], hillA: '#e2d36a', hillB: '#c6b44a', sun: '#ffe082', sunCore: '#fff3b0', cloud: 'rgba(255,248,220,.85)', petal: '#f0c020', far: 'rgba(168,152,72,.34)', branch: '#8a6230', shadow: 'rgba(106,90,40,.28)' },
+  { sky: ['#e8dcc8', '#c8bba6', '#b4a278'], hillA: '#cbb892', hillB: '#a89068', sun: '#f0e2cc', sunCore: '#f7efe2', cloud: 'rgba(239,230,216,.85)', petal: '#d8c8a0', far: 'rgba(141,133,120,.34)', branch: '#6a5844', shadow: 'rgba(106,88,64,.28)' },
+  { sky: ['#5c6a98', '#c48a78', '#f0a878'], hillA: '#8aaa58', hillB: '#6e8a40', sun: '#ffb070', sunCore: '#ffd0a4', cloud: 'rgba(240,208,192,.85)', petal: '#e09060', far: 'rgba(122,88,112,.34)', branch: '#6a4028', shadow: 'rgba(74,56,40,.28)' },
+  { sky: ['#d5e0e4', '#b7c8d2', '#9eb0b4'], hillA: '#b4b8ae', hillB: '#8aa088', sun: '#e7eeea', sunCore: '#f4f7f8', cloud: 'rgba(244,247,248,.85)', petal: '#d0d8dc', far: 'rgba(138,147,144,.34)', branch: '#6a7874', shadow: 'rgba(90,104,88,.28)' },
+  { sky: ['#d05028', '#f08838', '#ffc070'], hillA: '#a07848', hillB: '#8a6840', sun: '#ff6a1a', sunCore: '#ffe08a', cloud: 'rgba(240,192,160,.85)', petal: '#ff6a28', far: 'rgba(106,64,48,.34)', branch: '#4a3028', shadow: 'rgba(58,36,24,.28)' },
+  { sky: ['#eef3f4', '#d5e6f0', '#c5d4dc'], hillA: '#e7eef2', hillB: '#d5dee4', sun: '#f7f8f8', sunCore: '#ffffff', cloud: 'rgba(255,255,255,.85)', petal: '#f4f7f8', far: 'rgba(154,163,166,.34)', branch: '#8a9898', shadow: 'rgba(138,152,152,.28)' }
+];
+function drawHomeMood(chapter, x, y, sx, sy) {
+  if (chapter === 0) {
+    ctx.strokeStyle = homePalettes[0].branch;
+    ctx.lineWidth = Math.max(1.2, 2 * sx);
+    ctx.beginPath(); ctx.moveTo(x + 16 * sx, y + 154 * sy); ctx.lineTo(x + 16 * sx, y + 124 * sy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 28 * sx, y + 158 * sy); ctx.lineTo(x + 30 * sx, y + 128 * sy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 338 * sx, y + 150 * sy); ctx.lineTo(x + 336 * sx, y + 122 * sy); ctx.stroke();
+    ctx.fillStyle = homePalettes[0].petal;
+    ctx.beginPath(); ctx.ellipse(x + 16 * sx, y + 120 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 30 * sx, y + 124 * sy, 3.5 * sx, 7 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 336 * sx, y + 118 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (chapter === 1) {
+    ctx.fillStyle = 'rgba(239,230,216,.85)';
+    ctx.beginPath(); ctx.ellipse(x + 48 * sx, y + 162 * sy, 26 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 180 * sx, y + 166 * sy, 34 * sx, 7 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 300 * sx, y + 162 * sy, 28 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#6a4228';
+    ctx.fillRect(x + 8 * sx, y + 118 * sy, 4 * sx, 28 * sy);
+    ctx.fillStyle = '#a82828';
+    ctx.beginPath(); ctx.moveTo(x + 12 * sx, y + 120 * sy); ctx.lineTo(x + 28 * sx, y + 126 * sy); ctx.lineTo(x + 12 * sx, y + 134 * sy); ctx.fill();
+  } else if (chapter === 2) {
+    ctx.fillStyle = '#c4a06a';
+    ctx.beginPath(); ctx.moveTo(x + 18 * sx, y + 150 * sy); ctx.lineTo(x + 34 * sx, y + 122 * sy); ctx.lineTo(x + 50 * sx, y + 150 * sy); ctx.fill();
+    ctx.fillStyle = '#e0c090';
+    ctx.beginPath(); ctx.moveTo(x + 40 * sx, y + 154 * sy); ctx.lineTo(x + 54 * sx, y + 130 * sy); ctx.lineTo(x + 68 * sx, y + 154 * sy); ctx.fill();
+    ctx.fillStyle = '#5a3218';
+    ctx.beginPath(); ctx.ellipse(x + 58 * sx, y + 156 * sy, 8 * sx, 3 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ff7a22';
+    ctx.beginPath(); ctx.moveTo(x + 58 * sx, y + 154 * sy); ctx.lineTo(x + 54 * sx, y + 142 * sy); ctx.lineTo(x + 62 * sx, y + 142 * sy); ctx.fill();
+  } else if (chapter === 3) {
+    ctx.fillStyle = '#8a9390';
+    ctx.beginPath(); ctx.moveTo(x + 300 * sx, y + 132 * sy); ctx.lineTo(x + 324 * sx, y + 78 * sy); ctx.lineTo(x + 348 * sx, y + 132 * sy); ctx.fill();
+    ctx.fillStyle = '#f7f8f8';
+    ctx.beginPath(); ctx.moveTo(x + 312 * sx, y + 96 * sy); ctx.lineTo(x + 324 * sx, y + 74 * sy); ctx.lineTo(x + 336 * sx, y + 96 * sy); ctx.fill();
+    ctx.fillStyle = 'rgba(244,247,248,.72)';
+    ctx.beginPath(); ctx.ellipse(x + 70 * sx, y + 58 * sy, 46 * sx, 10 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 180 * sx, y + 48 * sy, 54 * sx, 9 * sy, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + 250 * sx, y + 66 * sy, 40 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+  } else if (chapter === 4) {
+    ctx.fillStyle = '#ff6a1a';
+    ctx.beginPath(); ctx.moveTo(x + 22 * sx, y + 154 * sy); ctx.lineTo(x + 30 * sx, y + 128 * sy); ctx.lineTo(x + 38 * sx, y + 154 * sy); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 346 * sx, y + 156 * sy); ctx.lineTo(x + 352 * sx, y + 128 * sy); ctx.lineTo(x + 358 * sx, y + 156 * sy); ctx.fill();
+    ctx.fillStyle = '#ffe08a';
+    ctx.beginPath(); ctx.moveTo(x + 28 * sx, y + 148 * sy); ctx.lineTo(x + 32 * sx, y + 132 * sy); ctx.lineTo(x + 36 * sx, y + 148 * sy); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 348 * sx, y + 148 * sy); ctx.lineTo(x + 352 * sx, y + 132 * sy); ctx.lineTo(x + 356 * sx, y + 148 * sy); ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(247,248,248,.9)';
+    ctx.beginPath(); ctx.moveTo(x, y + 128 * sy); ctx.quadraticCurveTo(x + 90 * sx, y + 112 * sy, x + 180 * sx, y + 126 * sy); ctx.quadraticCurveTo(x + 270 * sx, y + 132 * sy, x + 360 * sx, y + 120 * sy); ctx.lineTo(x + 360 * sx, y + 138 * sy); ctx.quadraticCurveTo(x + 180 * sx, y + 132 * sy, x, y + 142 * sy); ctx.fill();
+    ctx.fillStyle = '#f7f8f8';
+    for (const [px, py, r] of [[48, 40, 3], [120, 28, 2.4], [200, 46, 2.8], [250, 24, 2.2]]) {
+      ctx.beginPath(); ctx.arc(x + px * sx, y + py * sy, r * sx, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#9aa3a6';
+    ctx.fillRect(x + 8 * sx, y + 124 * sy, 8 * sx, 28 * sy);
+    ctx.fillRect(x + 34 * sx, y + 124 * sy, 8 * sx, 28 * sy);
+    ctx.fillRect(x + 8 * sx, y + 124 * sy, 34 * sx, 5 * sy);
+  }
+}
+function drawHomeScene(x, y, w, h, chapter) {
   const sx = w / 360, sy = h / 176;
+  const pal = homePalettes[Math.max(0, Math.min(5, chapter | 0))];
   ctx.save();
   roundRect(x, y, w, h, 18);
   ctx.clip();
   const sky = ctx.createLinearGradient(0, y, 0, y + h);
-  sky.addColorStop(0, '#fff1b0');
-  sky.addColorStop(0.55, '#f3e7a4');
-  sky.addColorStop(1, '#d7e08a');
+  sky.addColorStop(0, pal.sky[0]);
+  sky.addColorStop(0.55, pal.sky[1]);
+  sky.addColorStop(1, pal.sky[2]);
   ctx.fillStyle = sky;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = '#ffe082';
+  ctx.fillStyle = pal.sun;
   ctx.beginPath(); ctx.arc(x + 292 * sx, y + 42 * sy, 24 * sx, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff3b0';
+  ctx.fillStyle = pal.sunCore;
   ctx.beginPath(); ctx.arc(x + 292 * sx, y + 42 * sy, 16 * sx, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(168,152,72,.34)';
+  ctx.fillStyle = pal.far;
   ctx.fillRect(x + 24 * sx, y + 78 * sy, 46 * sx, 44 * sy);
   ctx.beginPath(); ctx.moveTo(x + 18 * sx, y + 80 * sy); ctx.lineTo(x + 47 * sx, y + 56 * sy); ctx.lineTo(x + 76 * sx, y + 80 * sy); ctx.fill();
   ctx.fillRect(x + 288 * sx, y + 84 * sy, 44 * sx, 38 * sy);
   ctx.beginPath(); ctx.moveTo(x + 282 * sx, y + 86 * sy); ctx.lineTo(x + 310 * sx, y + 64 * sy); ctx.lineTo(x + 338 * sx, y + 86 * sy); ctx.fill();
-  ctx.fillStyle = 'rgba(255,248,220,.85)';
+  ctx.fillStyle = pal.cloud;
   ctx.beginPath(); ctx.ellipse(x + 86 * sx, y + 34 * sy, 22 * sx, 9 * sy, 0, 0, Math.PI * 2); ctx.fill();
   ctx.beginPath(); ctx.ellipse(x + 230 * sx, y + 28 * sy, 18 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e2d36a';
+  ctx.fillStyle = pal.hillA;
   ctx.beginPath(); ctx.moveTo(x, y + 136 * sy); ctx.quadraticCurveTo(x + 90 * sx, y + 112 * sy, x + 180 * sx, y + 132 * sy); ctx.quadraticCurveTo(x + 270 * sx, y + 148 * sy, x + w, y + 126 * sy); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.fill();
-  ctx.fillStyle = '#c6b44a';
+  ctx.fillStyle = pal.hillB;
   ctx.beginPath(); ctx.moveTo(x, y + 148 * sy); ctx.quadraticCurveTo(x + 110 * sx, y + 130 * sy, x + 220 * sx, y + 146 * sy); ctx.quadraticCurveTo(x + 300 * sx, y + 156 * sy, x + w, y + 142 * sy); ctx.lineTo(x + w, y + h); ctx.lineTo(x, y + h); ctx.fill();
-  ctx.strokeStyle = '#8a6230'; ctx.lineWidth = 3;
+  ctx.strokeStyle = pal.branch; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(x, y + 26 * sy); ctx.quadraticCurveTo(x + 42 * sx, y + 32 * sy, x + 76 * sx, y + 18 * sy); ctx.stroke();
-  ctx.fillStyle = '#f0c020';
+  ctx.fillStyle = pal.petal;
   for (const [px, py, r] of [[24, 22, 6], [52, 24, 5], [72, 17, 6], [118, 48, 3.5], [256, 54, 3.5], [326, 30, 4]]) {
     ctx.beginPath(); ctx.arc(x + px * sx, y + py * sy, r * sx, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.strokeStyle = '#8a6230';
-  ctx.lineWidth = Math.max(1.2, 2 * sx);
-  ctx.beginPath(); ctx.moveTo(x + 16 * sx, y + 154 * sy); ctx.lineTo(x + 16 * sx, y + 124 * sy); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 28 * sx, y + 158 * sy); ctx.lineTo(x + 30 * sx, y + 128 * sy); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + 338 * sx, y + 150 * sy); ctx.lineTo(x + 336 * sx, y + 122 * sy); ctx.stroke();
-  ctx.fillStyle = '#f0c020';
-  ctx.beginPath(); ctx.ellipse(x + 16 * sx, y + 120 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x + 30 * sx, y + 124 * sy, 3.5 * sx, 7 * sy, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(x + 336 * sx, y + 118 * sy, 4 * sx, 8 * sy, 0, 0, Math.PI * 2); ctx.fill();
+  drawHomeMood(chapter | 0, x, y, sx, sy);
   const figures = [
     ['zhang', 62, 168, 116, 148, 30, 106],
     ['guan', 292, 168, 104, 156, 28, 102],
@@ -627,7 +687,7 @@ function drawHomeScene(x, y, w, h) {
   for (const [kind, fx, fy, fw, fh, shadow, lockY] of figures) {
     const img = portraits[kind];
     const locked = kind !== 'liu' && !roster.unlocked[kind];
-    ctx.fillStyle = 'rgba(106,90,40,.28)';
+    ctx.fillStyle = pal.shadow;
     ctx.beginPath();
     ctx.ellipse(x + fx * sx, y + (fy + 3) * sy, shadow * sx, 5.2 * sy, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -724,7 +784,7 @@ function drawHome() {
   text('当前关卡：第 ' + (focus + 1) + ' 关 · ' + levels[focus], W / 2, L.progressY, 12, '#6e4522', 'center');
 
   const chibiX = (W - L.chibiW) / 2;
-  drawHomeScene(chibiX, L.chibiY, L.chibiW, L.chibiH);
+  drawHomeScene(chibiX, L.chibiY, L.chibiW, L.chibiH, chapterIndex);
   if (L.bubble) {
     const speech = !roster.unlocked.guan && !roster.unlocked.zhang
       ? '“主公！刘备已整装待发，收集义军令可请关羽、张飞出山~”'
@@ -922,8 +982,9 @@ function drawSlotPicker() {
   hit(0, 640, W, H - 640, () => { slotPick = -1; });
 }
 
+function routeContentBottom() { return 180 + chapters.length * 268; }
 function drawRoute() {
-  const contentBottom = 180 + chapters.length * 220;
+  const contentBottom = routeContentBottom();
   pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
   drawHeader('九州征战路线图', () => { screenName = 'home'; });
   beginScrollClip();
@@ -944,21 +1005,22 @@ function drawRoute() {
     const start = c * 3;
     const unlocked = start === 0 || stars[start - 1] > 0;
     const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
-    fillRound(16, y, W - 32, 196, 14, unlocked ? 'rgba(255,246,228,.08)' : 'rgba(255,255,255,.04)');
+    fillRound(16, y, W - 32, 252, 14, unlocked ? 'rgba(255,246,228,.08)' : 'rgba(255,255,255,.04)');
     text('第 ' + (c + 1) + ' 章  ' + chapterName, 28, y + 20, 14, '#fff0bd');
     text(chapterTags[c] + ' · 每关 ' + campaignWaves(start) + ' 波', 28, y + 40, 11, '#b9ccc2');
     text(unlocked ? '★ ' + chapterStars + ' / 9' : '待解锁', W - 28, y + 20, 12, '#ffe9a8', 'right');
     for (let offset = 0; offset < 3; offset++) {
       const idx = start + offset;
       const locked = idx > 0 && !stars[idx - 1];
-      const ny = y + 56 + offset * 44;
-      fillRound(28, ny, W - 56, 40, 10, locked ? '#2c3834' : (idx === game.level && campaignMode() ? '#3a2a12' : '#1d3d32'));
+      const ny = y + 56 + offset * 62;
+      fillRound(28, ny, W - 56, 56, 10, locked ? '#2c3834' : (idx === game.level && campaignMode() ? '#3a2a12' : '#1d3d32'));
       const starText = stars[idx] ? '★'.repeat(stars[idx]) + '☆'.repeat(3 - stars[idx]) : locked ? '需前关通关' : '可出战';
       text('第 ' + (idx + 1) + ' 关  ' + levels[idx], 40, ny + 14, 12, locked ? '#d5e4dc' : '#fff0bd');
-      text(starText, W - 40, ny + 26, 11, '#ffe9a8', 'right');
-      if (!locked) scrollHit(28, ny, W - 56, 40, () => startCampaign(idx));
+      text(levelDescriptions[idx], 40, ny + 32, 10, locked ? '#8aa399' : '#b9ccc2');
+      text(starText, W - 40, ny + 42, 11, '#ffe9a8', 'right');
+      if (!locked) scrollHit(28, ny, W - 56, 56, () => startCampaign(idx));
     }
-    y += 208;
+    y += 264;
   });
   ctx.restore();
 }
@@ -1074,12 +1136,19 @@ async function loadRanks(mode) {
       : mode === 'previous' ? '?mode=weekly&period=previous'
       : '?mode=' + mode;
     const data = await rankRequest('/leaderboard' + query + (weekly ? '&playerId=' + encodeURIComponent(getPlayerId()) : ''));
+    if (mode === 'previous' && data.closed !== true) throw Error('结算未就绪');
+    const personal = data.personal || null;
+    const gap = personal && personal.gap;
     rankState = {
-      loading: false, error: '', entries: data.entries || [], personal: data.personal || null,
+      loading: false, error: '', entries: data.entries || [], personal,
       week: data.week || '', closed: data.closed === true,
       title: mode === 'previous' ? '上周结算' : mode === 'weekly' ? '每周赛季 · 累计每日挑战最佳分' : mode === 'daily' ? '每日挑战 · ' + todayKey() : '闯关总榜'
     };
-    if (weekly && data.personal) rankState.title += ' · 我的第 ' + data.personal.rank + ' 名';
+    if (weekly) {
+      rankState.title = (mode === 'previous' ? '上周' : '本周') + (data.week ? ' · ' + data.week + ' 起' : '');
+      if (personal) rankState.title += ' · 我的第 ' + personal.rank + ' 名';
+      if (gap > 0) rankState.title += ' · 距上一名 ' + gap + ' 分';
+    }
   } catch (err) {
     rankState = { loading: false, error: err && err.message === 'Failed to fetch' ? '无法连接联网排行榜，请检查网络' : (err && err.message) || '联网排行暂时不可用', title: '排行榜', entries: [], personal: null, week: '', closed: false };
   }
@@ -1103,7 +1172,7 @@ function drawRank() {
   text(rankState.loading ? '正在加载联网排行…' : (rankState.error || rankState.title), 20, 116, 12, '#ffe9a8');
   let y = 144;
   if (rankMode === 'previous') {
-    wrapText('前 3 名 600 铜钱，前 10 名 400，前 100 名 250，其余参赛者 120。三位武将各得碎片。奖励在本周内领取。', 20, y, W - 40, 12, '#b9ccc2');
+    wrapText('前 3 名 600 铜钱，前 10 名 400，前 100 名 250，其余参赛者 120。三位武将各得 4、3、2 或 1 枚碎片。奖励在本周内领取。', 20, y, W - 40, 12, '#b9ccc2');
     y += 48;
     const prize = seasonPrize(rankState.personal && rankState.personal.rank);
     if (prize) {
@@ -1111,6 +1180,10 @@ function drawRank() {
       fillRound(16, y, W - 32, 40, 12, claimed ? '#24302c' : '#3a2a12');
       text(claimed ? '本设备已领取' : '领取 ' + prize.coins + ' 铜钱 · 每将 ' + prize.shards + ' 碎片', W / 2, y + 20, 13, '#fff0bd', 'center');
       if (!claimed) scrollHit(16, y, W - 32, 40, () => {
+        if (rankState.week && Date.now() >= Date.parse(rankState.week + 'T00:00:00+08:00') + 14 * 86400000) {
+          loadRanks('previous');
+          return;
+        }
         progression.claimSeason(rankState.week, rankState.personal.rank);
         message = '上周赛季奖励已领取';
       });
@@ -1137,7 +1210,7 @@ function drawRank() {
 }
 
 function battleBox() {
-  return { top: 84, height: Math.max(160, H - 84 - 318) };
+  return { top: 84, height: Math.max(160, H - 84 - 352) };
 }
 function kindNames() { return chapterKindNames[campaignMode() ? currentChapter() : 0]; }
 function waveSize(wave) {
@@ -1298,8 +1371,9 @@ function drawBattle() {
     line = '斥候 · 第' + next + '波 ' + rosterText(counts) + '。' + plan.tip;
   }
   wrapText(line, 12, panelY + 10, W - 24, 11, '#173a2f');
+  text('横向拖动转视角，双指缩放。', 12, panelY + 48, 11, '#3f5a4c');
 
-  let y = panelY + 32;
+  let y = panelY + 64;
   if (supplyAvailable()) {
     supplyOptions.forEach((opt, i) => {
       const w = (W - 32) / 3;
@@ -1963,7 +2037,17 @@ function startDaily() {
   game.level = 2;
   enterBattle();
 }
-function startEndless() {
+function askConfirm(text) {
+  if (globalThis.__MG.isWx && typeof wx !== 'undefined' && wx.showModal) {
+    return new Promise(resolve => wx.showModal({ title: '确认', content: text, success: res => resolve(!!res.confirm), fail: () => resolve(false) }));
+  }
+  return Promise.resolve(typeof confirm === 'function' ? confirm(text) : true);
+}
+async function startEndless() {
+  if (screenName === 'battle' && game.active && !game.ended) {
+    const ok = await askConfirm('结束当前战斗，进入无尽守城？');
+    if (!ok) return;
+  }
   game.endless = true;
   game.daily = false;
   game.level = 0;
@@ -1990,6 +2074,31 @@ function canvasPoint(clientX, clientY) {
   if (globalThis.__MG.isWx) return { x: clientX, y: clientY };
   const rect = screen.getBoundingClientRect();
   return { x: (clientX - rect.left) * (W / rect.width), y: (clientY - rect.top) * (H / rect.height) };
+}
+const battlePointers = new Map();
+let pinchSpan = 0;
+function zoomBattle(factor) {
+  if (!field) return;
+  field.zoom = Math.min(1.3, Math.max(0.72, (field.zoom || 1) * factor));
+}
+function pointerSpan() {
+  const pts = [...battlePointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+function beginPinchIfNeeded() {
+  if (screenName !== 'battle' || battlePointers.size < 2 || reward || boonChoices) return false;
+  pinchSpan = pointerSpan();
+  drag = { moved: true, pinch: true };
+  return true;
+}
+function movePinchIfNeeded() {
+  if (!pinchSpan || battlePointers.size < 2 || !field) return false;
+  const span = pointerSpan();
+  if (span > 0) zoomBattle(pinchSpan / span);
+  pinchSpan = span;
+  draw();
+  return true;
 }
 function scrollableScreen() { return screenName === 'heroes' || screenName === 'route' || screenName === 'camp' || screenName === 'rank'; }
 function beginDrag(clientX, clientY) {
@@ -2030,18 +2139,57 @@ function endDrag(clientX, clientY) {
 }
 function bindInput() {
   if (globalThis.__MG.isWx) {
-    wx.onTouchStart(e => { const t = e.touches[0]; beginDrag(t.clientX, t.clientY); });
-    wx.onTouchMove(e => { const t = e.touches[0]; if (t) moveDrag(t.clientX, t.clientY); });
+    wx.onTouchStart(e => {
+      battlePointers.clear();
+      for (const t of e.touches || []) battlePointers.set(t.identifier, canvasPoint(t.clientX, t.clientY));
+      if (beginPinchIfNeeded()) return;
+      const t = e.touches[0];
+      if (t) beginDrag(t.clientX, t.clientY);
+    });
+    wx.onTouchMove(e => {
+      for (const t of e.touches || []) battlePointers.set(t.identifier, canvasPoint(t.clientX, t.clientY));
+      if (movePinchIfNeeded()) return;
+      const t = e.touches[0];
+      if (t) moveDrag(t.clientX, t.clientY);
+    });
     wx.onTouchEnd(e => {
-      const t = (e.changedTouches && e.changedTouches[0]) || (drag ? { clientX: drag.x, clientY: drag.y } : null);
+      const ended = e.changedTouches || [];
+      for (const t of ended) battlePointers.delete(t.identifier);
+      if (battlePointers.size < 2) pinchSpan = 0;
+      if (drag && drag.pinch) { drag = null; return; }
+      const t = ended[0] || (drag ? { clientX: drag.x, clientY: drag.y } : null);
       if (t) endDrag(t.clientX, t.clientY);
       else drag = null;
     });
   } else {
-    screen.addEventListener('pointerdown', e => beginDrag(e.clientX, e.clientY));
-    screen.addEventListener('pointermove', e => moveDrag(e.clientX, e.clientY));
-    screen.addEventListener('pointerup', e => endDrag(e.clientX, e.clientY));
-    screen.addEventListener('pointercancel', () => { drag = null; });
+    screen.addEventListener('pointerdown', e => {
+      battlePointers.set(e.pointerId, canvasPoint(e.clientX, e.clientY));
+      if (beginPinchIfNeeded()) return;
+      beginDrag(e.clientX, e.clientY);
+    });
+    screen.addEventListener('pointermove', e => {
+      if (battlePointers.has(e.pointerId)) battlePointers.set(e.pointerId, canvasPoint(e.clientX, e.clientY));
+      if (movePinchIfNeeded()) return;
+      moveDrag(e.clientX, e.clientY);
+    });
+    const endPointer = e => {
+      battlePointers.delete(e.pointerId);
+      if (battlePointers.size < 2) pinchSpan = 0;
+      if (drag && drag.pinch) { drag = null; return; }
+      endDrag(e.clientX, e.clientY);
+    };
+    screen.addEventListener('pointerup', endPointer);
+    screen.addEventListener('pointercancel', e => {
+      battlePointers.delete(e.pointerId);
+      if (battlePointers.size < 2) pinchSpan = 0;
+      drag = null;
+    });
+    screen.addEventListener('wheel', e => {
+      if (screenName !== 'battle' || (!e.ctrlKey && !e.altKey)) return;
+      e.preventDefault();
+      zoomBattle(e.deltaY > 0 ? 1.06 : 1 / 1.06);
+      draw();
+    }, { passive: false });
   }
 }
 
@@ -2065,7 +2213,7 @@ globalThis.__minigame = {
   openCamp() { openScreen('camp'); draw(); },
   openRank(mode) { rankMode = mode || 'campaign'; openScreen('rank'); draw(); },
   scrollHeroesToEnd() { screenName = 'heroes'; pageScroll = heroMaxScroll(); draw(); },
-  scrollRouteToEnd() { screenName = 'route'; pageScroll = scrollLimit(180 + chapters.length * 220); draw(); },
+  scrollRouteToEnd() { screenName = 'route'; pageScroll = scrollLimit(routeContentBottom()); draw(); },
   enterBattle,
   startCampaign,
   beginWave,
@@ -2096,6 +2244,7 @@ globalThis.__minigame = {
     draw();
   },
   previewBoon() { offerBoon(); draw(); },
+  setZoom(value) { if (field) field.zoom = Math.min(1.3, Math.max(0.72, value)); draw(); },
   previewCombo() {
     pushPop(-1.2, 0.4, '16', '#fff7d6', false);
     pushPop(0.8, 1.6, '+12', '#ffe08a', true);
@@ -2112,7 +2261,8 @@ globalThis.__minigame = {
       towers: game.towers.length, hp: game.hp, gold: game.gold, message, loadingText, battleReady,
       heroScroll: pageScroll, paused: game.paused, speed: game.speed, level: game.level,
       daily: game.daily, endless: game.endless, reward: reward && reward.mode, rankError: rankState.error,
-      rankCount: rankState.entries.length,       chapter: field ? field.chapter : -1
+      rankCount: rankState.entries.length, chapter: field ? field.chapter : -1,
+      zoom: field ? field.zoom : 1, difficulty: game.difficulty
     };
   }
 };
