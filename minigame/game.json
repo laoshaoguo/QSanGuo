@@ -1,0 +1,12 @@
+{
+  "deviceOrientation": "portrait",
+  "showStatusBar": false,
+  "subpackages": [
+    { "name": "battle", "root": "subpackages/battle/" },
+    { "name": "chapter2", "root": "subpackages/chapter2/" },
+    { "name": "chapter3", "root": "subpackages/chapter3/" },
+    { "name": "chapter4", "root": "subpackages/chapter4/" },
+    { "name": "chapter5", "root": "subpackages/chapter5/" },
+    { "name": "chapter6", "root": "subpackages/chapter6/" }
+  ]
+}

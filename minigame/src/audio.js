@@ -1,0 +1,69 @@
+// Mini game audio. Prefers wx WebAudio; falls back to short tones via InnerAudioContext is not used
+// because the original game synthesizes beeps. WebAudio is available in the harness and in
+// current WeChat base libraries through wx.createWebAudioContext.
+const MUTE_KEY = 'mengjiang_v25_mute';
+
+export function createMiniAudio() {
+  let muted = false;
+  try { muted = globalThis.localStorage.getItem(MUTE_KEY) === '1'; } catch {}
+  let ctx;
+  let master;
+
+  function ensure() {
+    if (ctx) return ctx;
+    if (typeof wx !== 'undefined' && wx.createWebAudioContext) ctx = wx.createWebAudioContext();
+    else {
+      const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+      if (AC) ctx = new AC();
+    }
+    if (!ctx) return null;
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : 0.8;
+    master.connect(ctx.destination);
+    return ctx;
+  }
+
+  function unlock() {
+    const audio = ensure();
+    if (audio && audio.state === 'suspended' && audio.resume) audio.resume();
+  }
+
+  function beep(freq, dur, type, peak) {
+    if (!ensure() || muted) return;
+    if (ctx.state === 'suspended') return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak || 0.08, t + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start();
+    osc.stop(t + dur + 0.02);
+  }
+
+  return {
+    unlock,
+    muted() { return muted; },
+    setMuted(value) {
+      muted = !!value;
+      try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
+      if (master) master.gain.value = muted ? 0 : 0.8;
+      return muted;
+    },
+    toggle() { return this.setMuted(!muted); },
+    shot() { beep(420, 0.08, 'square', 0.05); },
+    hit() { beep(180, 0.06, 'triangle', 0.05); },
+    leak() { beep(110, 0.16, 'sawtooth', 0.06); },
+    skill() { beep(880, 0.16, 'sawtooth', 0.07); },
+    order() { beep(523, 0.12, 'square', 0.08); },
+    roar() { beep(82, 0.28, 'sawtooth', 0.08); },
+    win() { beep(660, 0.18, 'sine', 0.07); },
+    victory() { beep(784, 0.2, 'triangle', 0.08); },
+    defeat() { beep(196, 0.24, 'sine', 0.08); },
+    tap() { beep(520, 0.05, 'sine', 0.04); }
+  };
+}
