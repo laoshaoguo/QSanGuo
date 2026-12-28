@@ -246,6 +246,43 @@
       },
       onShareAppMessage(fn) { g.__MG_SHARE_FACTORY = fn; },
       showShareMenu() {},
+      getPrivacySetting(opts) {
+        const agreed = store.getItem('mengjiang_privacy_agreed') === '1';
+        opts && opts.success && opts.success({
+          needAuthorization: !agreed,
+          privacyContractName: '《萌将守三国用户隐私保护指引》'
+        });
+      },
+      onNeedPrivacyAuthorization(fn) { g.__MG_PRIVACY_RESOLVE_HOOK = fn; },
+      requirePrivacyAuthorize(opts) {
+        if (store.getItem('mengjiang_privacy_agreed') === '1') {
+          opts && opts.success && opts.success({});
+          opts && opts.complete && opts.complete({});
+          return;
+        }
+        const resolve = (payload) => {
+          g.__MG_PRIVACY_LAST = payload;
+          if (payload && payload.event === 'agree') {
+            store.setItem('mengjiang_privacy_agreed', '1');
+            opts && opts.success && opts.success({});
+          } else if (payload && payload.event === 'disagree') {
+            opts && opts.fail && opts.fail({ errMsg: 'requirePrivacyAuthorize:fail privacy permission is not authorized' });
+          }
+          if (payload && (payload.event === 'agree' || payload.event === 'disagree')) {
+            opts && opts.complete && opts.complete({});
+          }
+        };
+        if (g.__MG_PRIVACY_RESOLVE_HOOK) g.__MG_PRIVACY_RESOLVE_HOOK(resolve, { referrer: 'requirePrivacyAuthorize' });
+        else {
+          opts && opts.fail && opts.fail({ errMsg: 'requirePrivacyAuthorize:fail please implement the privacy pop-up feature' });
+          opts && opts.complete && opts.complete({});
+        }
+      },
+      openPrivacyContract(opts) {
+        g.__MG_PRIVACY_CONTRACT_OPENED = true;
+        opts && opts.success && opts.success({});
+        opts && opts.complete && opts.complete({});
+      },
       onTouchStart(fn) { g.__MG_TOUCH_START = fn; },
       onTouchMove(fn) { g.__MG_TOUCH_MOVE = fn; },
       onTouchEnd(fn) { g.__MG_TOUCH_END = fn; }

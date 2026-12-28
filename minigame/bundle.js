@@ -16717,6 +16717,7 @@ void main(){
   }
   var rewarded;
   function rewardedAd() {
+    if (!privacyAgreed()) return null;
     if (!rewarded) {
       rewarded = wx.createRewardedVideoAd({ adUnitId: REWARDED_AD_UNIT_ID });
       rewarded.onError((err) => console.warn("rewarded ad placeholder error", err));
@@ -16724,7 +16725,9 @@ void main(){
     return rewarded;
   }
   function showRewarded() {
+    if (!privacyAgreed()) return Promise.resolve(false);
     const ad2 = rewardedAd();
+    if (!ad2) return Promise.resolve(false);
     return new Promise((resolve) => {
       const onClose = (res) => {
         ad2.offClose && ad2.offClose(onClose);
@@ -16735,6 +16738,7 @@ void main(){
     });
   }
   function shareGame(title) {
+    if (!privacyAgreed()) return Promise.resolve(false);
     return new Promise((resolve) => {
       let settled = false;
       const done = (ok) => {
@@ -16770,11 +16774,119 @@ void main(){
     }
   }
   function bindShare() {
+    if (!privacyAgreed()) return;
     if (wx.showShareMenu) wx.showShareMenu({ withShareTicket: false });
     if (wx.onShareAppMessage) {
       wx.onShareAppMessage(() => ({ title: "\u840C\u5C06\u5B88\u4E09\u56FD \xB7 \u4E00\u8D77\u6765\u5B88\u57CE" }));
     }
   }
+  var PRIVACY_KEY = "mengjiang_privacy_agreed";
+  var privacyReady = false;
+  var privacyResolve = null;
+  var privacyWaiters = [];
+  function privacyAgreed() {
+    return privacyReady;
+  }
+  function setPrivacyAgreed(value) {
+    privacyReady = !!value;
+    try {
+      storage().setItem(PRIVACY_KEY, privacyReady ? "1" : "0");
+    } catch {
+    }
+  }
+  function settlePrivacy(ok) {
+    const waiters = privacyWaiters;
+    privacyWaiters = [];
+    privacyResolve = null;
+    for (const waiter of waiters) waiter(!!ok);
+  }
+  function onPrivacyPopup(show) {
+    if (typeof wx === "undefined" || !wx.onNeedPrivacyAuthorization) return;
+    wx.onNeedPrivacyAuthorization((resolve) => {
+      privacyResolve = resolve;
+      resolve({ event: "exposureAuthorization" });
+      show();
+    });
+  }
+  function reportPrivacyChoice(agreed, buttonId) {
+    if (privacyResolve) {
+      if (agreed) privacyResolve({ event: "agree", buttonId: buttonId || "agree-btn" });
+      else privacyResolve({ event: "disagree" });
+    }
+    setPrivacyAgreed(agreed);
+    settlePrivacy(agreed);
+  }
+  function readPrivacySetting() {
+    return new Promise((resolve) => {
+      if (typeof wx === "undefined" || !wx.getPrivacySetting) {
+        let local = false;
+        try {
+          local = storage().getItem(PRIVACY_KEY) === "1";
+        } catch {
+        }
+        setPrivacyAgreed(local);
+        resolve({ needAuthorization: !local, privacyContractName: "\u300A\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u300B" });
+        return;
+      }
+      wx.getPrivacySetting({
+        success(res) {
+          const need = !!(res && res.needAuthorization);
+          setPrivacyAgreed(!need);
+          resolve({
+            needAuthorization: need,
+            privacyContractName: res && res.privacyContractName || "\u300A\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u300B"
+          });
+        },
+        fail() {
+          setPrivacyAgreed(false);
+          resolve({ needAuthorization: true, privacyContractName: "\u300A\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u300B" });
+        }
+      });
+    });
+  }
+  function requirePrivacyAuthorize() {
+    return new Promise((resolve) => {
+      if (privacyReady) {
+        resolve(true);
+        return;
+      }
+      privacyWaiters.push(resolve);
+      if (typeof wx !== "undefined" && wx.requirePrivacyAuthorize) {
+        wx.requirePrivacyAuthorize({
+          success() {
+            setPrivacyAgreed(true);
+            settlePrivacy(true);
+          },
+          fail() {
+            settlePrivacy(false);
+          }
+        });
+        return;
+      }
+    });
+  }
+  function openPrivacyContract() {
+    return new Promise((resolve) => {
+      if (typeof wx !== "undefined" && wx.openPrivacyContract) {
+        wx.openPrivacyContract({
+          success: () => resolve(true),
+          fail: () => resolve(false)
+        });
+        return;
+      }
+      resolve(false);
+    });
+  }
+
+  // ../../agent/repos/QSanGuo/minigame/src/compliance.js
+  var AGE_RATING = "12+";
+  var AGE_NOTICE = {
+    rating: AGE_RATING,
+    title: "\u9002\u9F84\u63D0\u793A",
+    summary: "\u9002\u9F84\u63D0\u793A\uFF1A" + AGE_RATING,
+    detail: "\u6839\u636E\u300A\u7F51\u7EDC\u6E38\u620F\u9002\u9F84\u63D0\u793A\u300B\u56E2\u4F53\u6807\u51C6\uFF0C\u672C\u6E38\u620F\u9002\u5408 " + AGE_RATING + " \u7528\u6237\u3002\u8BF7\u5408\u7406\u5B89\u6392\u6E38\u620F\u65F6\u95F4\uFF0C\u6CE8\u610F\u4FDD\u62A4\u89C6\u529B\u3002\u672A\u6210\u5E74\u4EBA\u5E94\u5728\u76D1\u62A4\u4EBA\u6307\u5BFC\u4E0B\u4F7F\u7528\u3002"
+  };
+  var PRIVACY_AGREE_BUTTON_ID = "agree-btn";
 
   // ../../agent/repos/QSanGuo/minigame/src/main.js
   var screen = globalThis.__MG.screen;
@@ -16785,7 +16897,10 @@ void main(){
   var ctx = screen.getContext("2d");
   var glCanvas = globalThis.__MG.glCanvas;
   var audio = createMiniAudio();
-  bindShare();
+  var privacyPopup = null;
+  var privacyDeclined = false;
+  var ageNoticeOpen = false;
+  var privacyContractName = "\u300A\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u300B";
   var levels = ["\u6843\u56ED\u8D77\u5175", "\u6DBF\u90E1\u4FDD\u536B", "\u51B3\u6218\u5F20\u89D2", "\u6C5C\u6C34\u622A\u51FB", "\u864E\u7262\u7834\u9635", "\u6D1B\u9633\u62A4\u9001", "\u5B98\u6E21\u524D\u54E8", "\u4E4C\u5DE2\u591C\u88AD", "\u8D64\u58C1\u51B3\u6218", "\u846D\u840C\u5173", "\u5B9A\u519B\u5C71", "\u6C49\u4E2D\u51B3\u6218", "\u7307\u4EAD\u5E03\u9632", "\u706B\u70E7\u8FDE\u8425", "\u767D\u5E1D\u9000\u5B88", "\u8857\u4EAD\u5E03\u9635", "\u7941\u5C71\u5BF9\u5CD9", "\u4E94\u4E08\u539F"];
   var levelDescriptions = ["\u5218\u5173\u5F20\u8D77\u5175\uFF0C\u5B88\u4F4F\u7B2C\u4E00\u9053\u9632\u7EBF\u3002", "\u9EC4\u5DFE\u519B\u731B\u653B\u6DBF\u90E1\uFF0C\u654C\u519B\u6570\u91CF\u589E\u52A0\u3002", "\u5F20\u89D2\u4EB2\u7387\u7CBE\u9510\u6765\u88AD\u3002", "\u8F7B\u9A91\u62A2\u5173\uFF0C\u6218\u9F13\u51CF\u901F\u80FD\u622A\u4F4F\u9A91\u961F\u3002", "\u91CD\u7532\u5148\u950B\u5F00\u8DEF\uFF0C\u7528\u6295\u77F3\u8F66\u96C6\u706B\u3002", "\u9A91\u5175\u4E0E\u91CD\u7532\u9010\u6CE2\u4EA4\u66FF\uFF0C\u7559\u597D\u6280\u80FD\u3002", "\u7532\u58EB\u7ED3\u9635\u63A8\u8FDB\uFF0C\u6CE8\u610F\u5BC6\u96C6\u961F\u5217\u3002", "\u591C\u88AD\u65A5\u5019\u51FA\u5175\u6781\u5FEB\uFF0C\u5B88\u4F4F\u8F6C\u89D2\u3002", "\u7CBE\u9510\u4E0E\u5FEB\u9A91\u6DF7\u7F16\uFF0C\u672B\u6CE2\u53CC\u9996\u9886\u538B\u9635\u3002", "\u5947\u6570\u6CE2\u8F7B\u9A91\u5954\u88AD\uFF0C\u5076\u6570\u6CE2\u7532\u58EB\u63A8\u8FDB\u3002", "\u6BCF\u4E24\u6CE2\u51FA\u73B0\u4E00\u540D\u5148\u950B\u9996\u9886\uFF0C\u7559\u610F\u65A5\u5019\u56DE\u62A5\u3002", "\u524D\u950B\u5FEB\u9A91\u51B2\u9635\uFF0C\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\u3002", "\u8FDE\u8425\u521D\u6210\uFF0C\u6B65\u5352\u4E0E\u8F7B\u9A91\u6DF7\u51FA\uFF0C\u5148\u628A\u6C5F\u5CB8\u5B88\u4F4F\u3002", "\u91CD\u7532\u7ED3\u9635\u538B\u6765\uFF0C\u6295\u77F3\u6E85\u5C04\u6BD4\u5355\u5C04\u5212\u7B97\u3002", "\u672B\u6CE2\u4E24\u540D\u9996\u9886\uFF0C\u9752\u9F99\u65A9\u7559\u5230\u4ED6\u4EEC\u9760\u8FD1\u3002", "\u8F7B\u9A91\u7ED5\u5173\uFF0C\u6218\u9F13\u5361\u5728\u5F2F\u9053\u4E0A\u3002", "\u7532\u58EB\u4E00\u6CE2\u6BD4\u4E00\u6CE2\u539A\uFF0C\u5347\u7EA7\u519B\u68B0\u518D\u8FCE\u6218\u3002", "\u7EC8\u6CE2\u4E09\u540D\u9996\u9886\u5206\u6279\u8FDB\u519B\uFF0C\u8FDE\u5F29\u4E0E\u9752\u9F99\u65A9\u4E00\u8D77\u7559\u7740\u3002"];
   var chapters = ["\u9EC4\u5DFE\u4E4B\u4E71", "\u8BA8\u8463\u52E4\u738B", "\u7FA4\u96C4\u4E89\u950B", "\u6C49\u4E2D\u4E89\u593A", "\u5937\u9675\u93D6\u5175", "\u5317\u4F10\u7941\u5C71"];
@@ -17113,12 +17228,24 @@ void main(){
     return (saved || fallback).replace(/[<>]/g, "").trim().slice(0, 12) || fallback;
   }
   function setPlayerName(name) {
+    if (!privacyAgreed()) return getPlayerName();
     const clean = String(name || "").replace(/[<>]/g, "").trim().slice(0, 12) || getPlayerName();
     try {
       globalThis.localStorage.setItem(NAME_KEY, clean);
     } catch {
     }
     return clean;
+  }
+  function requestPrivacyAgain() {
+    privacyDeclined = false;
+    privacyPopup = { contractName: privacyContractName };
+    draw();
+    requirePrivacyAuthorize().then((ok) => {
+      privacyPopup = null;
+      privacyDeclined = !ok;
+      if (ok) bindShare();
+      draw();
+    });
   }
   function gainGold(amount) {
     game.gold += amount;
@@ -17424,6 +17551,10 @@ void main(){
   }
   async function onShare() {
     audio.tap();
+    if (!privacyAgreed()) {
+      requestPrivacyAgain();
+      return;
+    }
     if (collectClaimed("shares")) {
       message = "\u4ECA\u65E5\u5206\u4EAB\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86\u3002";
       draw();
@@ -17442,6 +17573,10 @@ void main(){
   }
   async function onRewarded(kind) {
     audio.tap();
+    if (!privacyAgreed()) {
+      requestPrivacyAgain();
+      return;
+    }
     if (kind === "ads" && collectClaimed("ads")) {
       message = "\u4ECA\u65E5\u770B\u5E7F\u544A\u5DF2\u7ECF\u9886\u8FC7\u4E49\u519B\u4EE4\u4E86\u3002";
       draw();
@@ -17922,6 +18057,75 @@ void main(){
       if (L.sub && m[2]) text(m[2], x + modeW / 2, L.modeY + 52, 10, "#6b1d1a", "center", "bold");
       hit(x, L.modeY, modeW, L.modeH, m[6]);
     });
+    drawAgeNotice();
+    if (privacyDeclined && !privacyPopup) {
+      const y2 = Math.min(H - 22, L.modeY + L.modeH + 22);
+      text("\u672A\u540C\u610F\u9690\u79C1\u6307\u5F15\uFF0C\u5E7F\u544A\u3001\u5206\u4EAB\u548C\u6635\u79F0\u6682\u4E0D\u53EF\u7528", 16, y2, 11, "#ffe9a8", "left");
+      text("\u70B9\u6B64\u91CD\u65B0\u786E\u8BA4", 16, y2 + 18, 11, "#ffd27a", "left");
+      hit(12, y2 - 14, W - 90, 40, () => requestPrivacyAgain());
+    }
+  }
+  function drawAgeNotice() {
+    const L = homeLayout();
+    const w = 58, h2 = 64;
+    const x = W - 10 - w;
+    const y2 = Math.min(H - h2 - 8, L.modeY + L.modeH + 8);
+    fillRound(x, y2, w, h2, 8, "#1d6b45");
+    strokeRound(x, y2, w, h2, 8, "#d7fbe5", 2);
+    text(AGE_NOTICE.rating, x + w / 2, y2 + 22, 16, "#fff", "center", 800);
+    text("\u9002\u9F84\u63D0\u793A", x + w / 2, y2 + 44, 10, "#e8fff2", "center");
+    hit(x, y2, w, h2, () => {
+      ageNoticeOpen = true;
+    });
+    if (!(privacyDeclined && !privacyPopup)) {
+      text(AGE_NOTICE.summary, 16, Math.min(H - 18, y2 + 28), 12, "#d7fbe5", "left");
+      hit(12, Math.min(H - 36, y2 + 12), 120, 28, () => {
+        ageNoticeOpen = true;
+      });
+    }
+  }
+  function drawAgeNoticeDialog() {
+    if (!ageNoticeOpen) return;
+    ctx.fillStyle = "rgba(8,16,14,.62)";
+    ctx.fillRect(0, 0, W, H);
+    fillRound(28, 250, W - 56, 280, 18, "#fff8ea");
+    text(AGE_NOTICE.title + " " + AGE_NOTICE.rating, W / 2, 292, 20, "#173a2f", "center");
+    wrapText(AGE_NOTICE.detail, 52, 340, W - 104, 14, "#3f3a32");
+    fillRoundGrad(52, 450, W - 104, 44, 14, [[0, "#ffe066"], [1, "#ef7b16"]]);
+    text("\u77E5\u9053\u4E86", W / 2, 472, 15, "#472004", "center");
+    hit(52, 450, W - 104, 44, () => {
+      ageNoticeOpen = false;
+    });
+  }
+  function drawPrivacyPopup() {
+    if (!privacyPopup) return;
+    ctx.fillStyle = "rgba(8,16,14,.72)";
+    ctx.fillRect(0, 0, W, H);
+    fillRound(22, 150, W - 44, 520, 18, "#fff8ea");
+    text("\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u63D0\u793A", W / 2, 188, 20, "#173a2f", "center");
+    wrapText("\u5728\u4F7F\u7528\u5E7F\u544A\u3001\u5206\u4EAB\u3001\u6392\u884C\u699C\u6635\u79F0\u548C\u8054\u7F51\u6210\u7EE9\u524D\uFF0C\u8BF7\u9605\u8BFB\u5E76\u540C\u610F" + (privacyPopup.contractName || privacyContractName) + "\u3002\u62D2\u7EDD\u540E\u4ECD\u53EF\u7EE7\u7EED\u6E38\u620F\uFF0C\u4F46\u8FD9\u4E9B\u529F\u80FD\u4F1A\u4FDD\u6301\u5173\u95ED\u3002", 44, 230, W - 88, 14, "#3f3a32");
+    text(privacyPopup.contractName || privacyContractName, W / 2, 360, 14, "#1d4ed8", "center");
+    hit(44, 344, W - 88, 32, () => {
+      openPrivacyContract().then((ok) => {
+        if (!ok) message = "\u6682\u65F6\u65E0\u6CD5\u6253\u5F00\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u3002";
+        draw();
+      });
+    });
+    wrapText("\u8BF7\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u4F5C\u51FA\u9009\u62E9\u3002\u540C\u610F\u540E\u624D\u4F1A\u8C03\u7528\u5E7F\u544A\u3001\u5206\u4EAB\u548C\u7528\u6237\u4FE1\u606F\u76F8\u5173\u80FD\u529B\u3002", 44, 400, W - 88, 13, "#5c5346");
+    fillRound(44, 560, 130, 46, 14, "#efe4cc");
+    text("\u62D2\u7EDD", 109, 583, 16, "#173a2f", "center");
+    hit(44, 560, 130, 46, () => finishPrivacyChoice(false));
+    fillRoundGrad(W - 174, 560, 130, 46, 14, [[0, "#ffe066"], [1, "#ef7b16"]]);
+    text("\u540C\u610F", W - 109, 583, 16, "#472004", "center");
+    hit(W - 174, 560, 130, 46, () => finishPrivacyChoice(true));
+  }
+  function finishPrivacyChoice(agreed) {
+    reportPrivacyChoice(agreed, PRIVACY_AGREE_BUTTON_ID);
+    privacyPopup = null;
+    privacyDeclined = !agreed;
+    if (agreed) bindShare();
+    else message = "\u672A\u540C\u610F\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\uFF0C\u5E7F\u544A\u3001\u5206\u4EAB\u548C\u7528\u6237\u4FE1\u606F\u6682\u4E0D\u53EF\u7528\u3002";
+    draw();
   }
   function featuredSkillText(kind) {
     return {
@@ -18117,6 +18321,10 @@ void main(){
     text(message, W / 2, 530, 12, "#ffe9a8", "center");
   }
   function editName() {
+    if (!privacyAgreed()) {
+      requestPrivacyAgain();
+      return;
+    }
     const current = getPlayerName();
     if (typeof wx !== "undefined" && wx.showKeyboard && globalThis.__MG.isWx) {
       wx.showKeyboard({ defaultValue: current, maxLength: 12, confirmType: "done" });
@@ -18657,6 +18865,8 @@ void main(){
     else if (screenName === "rank") drawRank();
     else drawBattle();
     drawAd();
+    drawAgeNoticeDialog();
+    drawPrivacyPopup();
   }
   function choosePad(i) {
     if (game.ended) return;
@@ -19048,7 +19258,7 @@ void main(){
           globalThis.localStorage.setItem(bestKey, String(points));
         } catch {
         }
-        rankRequest("/daily-score", { method: "POST", body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {
+        if (privacyAgreed()) rankRequest("/daily-score", { method: "POST", body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {
         });
       }
       reward = { mode: "win", detail: points + " \u5206", body: stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + (game.earned || 0) + " \u519B\u9977\u3002\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" };
@@ -19060,7 +19270,7 @@ void main(){
       const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
       message = levels[game.level] + "\u80DC\u5229\uFF01" + "\u2605".repeat(score) + "\u2606".repeat(3 - score);
       const starsTotal = stars.reduce((sum, n) => sum + n, 0);
-      rankRequest("/progress", { method: "POST", body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {
+      if (privacyAgreed()) rankRequest("/progress", { method: "POST", body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {
       });
       const gift = chapterGiftAmount();
       reward = {
@@ -19096,6 +19306,10 @@ void main(){
     message = "\u770B\u5B8C\u5E7F\u544A\uFF0C\u672C\u5173\u519B\u9977\u7FFB\u500D\uFF0C\u989D\u5916\u5165\u8D26 " + game.earned + "\u3002";
   }
   async function shareResult() {
+    if (!privacyAgreed()) {
+      requestPrivacyAgain();
+      return;
+    }
     const detail = reward && reward.detail || "";
     if (!globalThis.__MG.isWx) {
       adOverlay = { kind: "result-share", title: "\u5206\u4EAB\u6218\u679C\uFF08\u9884\u89C8\uFF09", body: "\u840C\u5C06\u5B88\u4E09\u56FD \xB7 " + stageLabel() + " " + detail };
@@ -19220,6 +19434,17 @@ void main(){
   }
   function onTap(x, y2) {
     audio.unlock();
+    if (privacyPopup || ageNoticeOpen) {
+      for (let i = hits.length - 1; i >= 0; i--) {
+        const b = hits[i];
+        if (x >= b.x && x <= b.x + b.w && y2 >= b.y && y2 <= b.y + b.h) {
+          b.action();
+          draw();
+          return;
+        }
+      }
+      return;
+    }
     for (let i = hits.length - 1; i >= 0; i--) {
       const b = hits[i];
       if (x >= b.x && x <= b.x + b.w && y2 >= b.y && y2 <= b.y + b.h) {
@@ -19485,15 +19710,34 @@ void main(){
         rankCount: rankState.entries.length,
         chapter: field ? field.chapter : -1,
         zoom: field ? field.zoom : 1,
-        difficulty: game.difficulty
+        difficulty: game.difficulty,
+        privacyAgreed: privacyAgreed(),
+        privacyPopup: !!privacyPopup,
+        privacyDeclined,
+        ageRating: AGE_NOTICE.rating
       };
     }
   };
   bindInput();
+  onPrivacyPopup(() => {
+    privacyPopup = { contractName: privacyContractName };
+    draw();
+  });
   Promise.all([loadPortraits(), loadPreviewFonts()]).then(async () => {
     message = "\u6536\u96C6\u4E49\u519B\u4EE4\uFF0C\u89E3\u9501\u5173\u7FBD\u548C\u5F20\u98DE";
+    const setting = await readPrivacySetting();
+    privacyContractName = setting.privacyContractName || privacyContractName;
     draw();
     requestAnimationFrame(frame);
+    if (setting.needAuthorization) {
+      privacyPopup = { contractName: privacyContractName };
+      draw();
+      const ok = await requirePrivacyAuthorize();
+      privacyPopup = null;
+      privacyDeclined = !ok;
+      if (ok) bindShare();
+      draw();
+    } else bindShare();
     ensureField().then(() => draw()).catch((err) => {
       console.error(err);
       globalThis.__MG_BATTLE_ERROR = String(err && (err.stack || err.message) || err);

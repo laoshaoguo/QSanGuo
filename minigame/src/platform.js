@@ -72,6 +72,7 @@ let rewarded;
 let interstitial;
 
 export function rewardedAd() {
+  if (!privacyAgreed()) return null;
   if (!rewarded) {
     rewarded = wx.createRewardedVideoAd({ adUnitId: REWARDED_AD_UNIT_ID });
     rewarded.onError(err => console.warn('rewarded ad placeholder error', err));
@@ -80,6 +81,7 @@ export function rewardedAd() {
 }
 
 export function interstitialAd() {
+  if (!privacyAgreed()) return null;
   if (!interstitial) {
     interstitial = wx.createInterstitialAd({ adUnitId: INTERSTITIAL_AD_UNIT_ID });
     interstitial.onError(err => console.warn('interstitial ad placeholder error', err));
@@ -88,7 +90,9 @@ export function interstitialAd() {
 }
 
 export function showRewarded() {
+  if (!privacyAgreed()) return Promise.resolve(false);
   const ad = rewardedAd();
+  if (!ad) return Promise.resolve(false);
   return new Promise((resolve) => {
     const onClose = (res) => {
       ad.offClose && ad.offClose(onClose);
@@ -100,11 +104,14 @@ export function showRewarded() {
 }
 
 export function showInterstitial() {
+  if (!privacyAgreed()) return Promise.resolve();
   const ad = interstitialAd();
+  if (!ad) return Promise.resolve();
   return ad.show().catch(() => ad.load().then(() => ad.show()).catch(() => {}));
 }
 
 export function shareGame(title) {
+  if (!privacyAgreed()) return Promise.resolve(false);
   return new Promise((resolve) => {
     let settled = false;
     const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
@@ -138,8 +145,107 @@ export async function loadPreviewFonts() {
 }
 
 export function bindShare() {
+  if (!privacyAgreed()) return;
   if (wx.showShareMenu) wx.showShareMenu({ withShareTicket: false });
   if (wx.onShareAppMessage) {
     wx.onShareAppMessage(() => ({ title: '萌将守三国 · 一起来守城' }));
   }
+}
+
+const PRIVACY_KEY = 'mengjiang_privacy_agreed';
+let privacyReady = false;
+let privacyResolve = null;
+let privacyWaiters = [];
+
+export function privacyAgreed() { return privacyReady; }
+
+function setPrivacyAgreed(value) {
+  privacyReady = !!value;
+  try { storage().setItem(PRIVACY_KEY, privacyReady ? '1' : '0'); } catch {}
+}
+
+function settlePrivacy(ok) {
+  const waiters = privacyWaiters;
+  privacyWaiters = [];
+  privacyResolve = null;
+  for (const waiter of waiters) waiter(!!ok);
+}
+
+export function onPrivacyPopup(show) {
+  if (typeof wx === 'undefined' || !wx.onNeedPrivacyAuthorization) return;
+  wx.onNeedPrivacyAuthorization(resolve => {
+    privacyResolve = resolve;
+    resolve({ event: 'exposureAuthorization' });
+    show();
+  });
+}
+
+export function reportPrivacyChoice(agreed, buttonId) {
+  if (privacyResolve) {
+    // Mini game guide (2026-04-09): agree after a real click with event 'agree'.
+    // The API page also lists buttonId for the mini program agree button, which mini games do not have.
+    if (agreed) privacyResolve({ event: 'agree', buttonId: buttonId || 'agree-btn' });
+    else privacyResolve({ event: 'disagree' });
+  }
+  setPrivacyAgreed(agreed);
+  settlePrivacy(agreed);
+}
+
+export function readPrivacySetting() {
+  return new Promise(resolve => {
+    if (typeof wx === 'undefined' || !wx.getPrivacySetting) {
+      let local = false;
+      try { local = storage().getItem(PRIVACY_KEY) === '1'; } catch {}
+      setPrivacyAgreed(local);
+      resolve({ needAuthorization: !local, privacyContractName: '《用户隐私保护指引》' });
+      return;
+    }
+    wx.getPrivacySetting({
+      success(res) {
+        const need = !!(res && res.needAuthorization);
+        setPrivacyAgreed(!need);
+        resolve({
+          needAuthorization: need,
+          privacyContractName: (res && res.privacyContractName) || '《用户隐私保护指引》'
+        });
+      },
+      fail() {
+        setPrivacyAgreed(false);
+        resolve({ needAuthorization: true, privacyContractName: '《用户隐私保护指引》' });
+      }
+    });
+  });
+}
+
+export function requirePrivacyAuthorize() {
+  return new Promise(resolve => {
+    if (privacyReady) { resolve(true); return; }
+    privacyWaiters.push(resolve);
+    if (typeof wx !== 'undefined' && wx.requirePrivacyAuthorize) {
+      wx.requirePrivacyAuthorize({
+        success() { setPrivacyAgreed(true); settlePrivacy(true); },
+        fail() { settlePrivacy(false); }
+      });
+      return;
+    }
+    // Older base libraries have no privacy APIs. The canvas popup still asks.
+  });
+}
+
+export function openPrivacyContract() {
+  return new Promise(resolve => {
+    if (typeof wx !== 'undefined' && wx.openPrivacyContract) {
+      wx.openPrivacyContract({
+        success: () => resolve(true),
+        fail: () => resolve(false)
+      });
+      return;
+    }
+    resolve(false);
+  });
+}
+
+export function ensurePrivacy() {
+  if (privacyReady) return Promise.resolve(true);
+  return requirePrivacyAuthorize();
 }

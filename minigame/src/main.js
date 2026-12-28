@@ -3,8 +3,10 @@ import { createMiniAudio } from './audio.js';
 import { createProgression, retreatTasks, chestRewards, seasonPrize } from './progression.js';
 import {
   readJSON, writeJSON, todayKey, showRewarded, shareGame, bindShare, loadPreviewFonts,
-  rankRequest, REWARDED_AD_UNIT_ID
+  rankRequest, REWARDED_AD_UNIT_ID, privacyAgreed, onPrivacyPopup, reportPrivacyChoice,
+  readPrivacySetting, requirePrivacyAuthorize, openPrivacyContract
 } from './platform.js';
+import { AGE_NOTICE, PRIVACY_AGREE_BUTTON_ID } from './compliance.js';
 
 const screen = globalThis.__MG.screen;
 const W = screen.width || 390;
@@ -14,7 +16,10 @@ screen.height = H;
 const ctx = screen.getContext('2d');
 const glCanvas = globalThis.__MG.glCanvas;
 const audio = createMiniAudio();
-bindShare();
+let privacyPopup = null;
+let privacyDeclined = false;
+let ageNoticeOpen = false;
+let privacyContractName = '《用户隐私保护指引》';
 
 const levels = ['桃园起兵','涿郡保卫','决战张角','汜水截击','虎牢破阵','洛阳护送','官渡前哨','乌巢夜袭','赤壁决战','葭萌关','定军山','汉中决战','猇亭布防','火烧连营','白帝退守','街亭布阵','祁山对峙','五丈原'];
 const levelDescriptions = ['刘关张起兵，守住第一道防线。','黄巾军猛攻涿郡，敌军数量增加。','张角亲率精锐来袭。','轻骑抢关，战鼓减速能截住骑队。','重甲先锋开路，用投石车集火。','骑兵与重甲逐波交替，留好技能。','甲士结阵推进，注意密集队列。','夜袭斥候出兵极快，守住转角。','精锐与快骑混编，末波双首领压阵。','奇数波轻骑奔袭，偶数波甲士推进。','每两波出现一名先锋首领，留意斥候回报。','前锋快骑冲阵，终波三名首领分批进军。','连营初成，步卒与轻骑混出，先把江岸守住。','重甲结阵压来，投石溅射比单射划算。','末波两名首领，青龙斩留到他们靠近。','轻骑绕关，战鼓卡在弯道上。','甲士一波比一波厚，升级军械再迎战。','终波三名首领分批进军，连弩与青龙斩一起留着。'];
@@ -262,9 +267,21 @@ function getPlayerName() {
   return (saved || fallback).replace(/[<>]/g, '').trim().slice(0, 12) || fallback;
 }
 function setPlayerName(name) {
+  if (!privacyAgreed()) return getPlayerName();
   const clean = String(name || '').replace(/[<>]/g, '').trim().slice(0, 12) || getPlayerName();
   try { globalThis.localStorage.setItem(NAME_KEY, clean); } catch {}
   return clean;
+}
+function requestPrivacyAgain() {
+  privacyDeclined = false;
+  privacyPopup = { contractName: privacyContractName };
+  draw();
+  requirePrivacyAuthorize().then(ok => {
+    privacyPopup = null;
+    privacyDeclined = !ok;
+    if (ok) bindShare();
+    draw();
+  });
 }
 function gainGold(amount) {
   game.gold += amount;
@@ -489,6 +506,7 @@ function checkIn() {
 }
 async function onShare() {
   audio.tap();
+  if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   if (collectClaimed('shares')) { message = '今日分享已经领过义军令了。'; draw(); return; }
   globalThis.__MG_SHARE_CONFIRMED = false;
   if (!globalThis.__MG.isWx) {
@@ -503,6 +521,7 @@ async function onShare() {
 }
 async function onRewarded(kind) {
   audio.tap();
+  if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   if (kind === 'ads' && collectClaimed('ads')) { message = '今日看广告已经领过义军令了。'; draw(); return; }
   if (!globalThis.__MG.isWx) {
     adOverlay = { kind: kind || 'rewarded', title: '激励视频 · 测试占位', body: '广告位 ' + REWARDED_AD_UNIT_ID + '。看完才发奖励。' };
@@ -872,6 +891,73 @@ function drawHome() {
     if (L.sub && m[2]) text(m[2], x + modeW / 2, L.modeY + 52, 10, '#6b1d1a', 'center', 'bold');
     hit(x, L.modeY, modeW, L.modeH, m[6]);
   });
+  drawAgeNotice();
+  if (privacyDeclined && !privacyPopup) {
+    const y = Math.min(H - 22, L.modeY + L.modeH + 22);
+    text('未同意隐私指引，广告、分享和昵称暂不可用', 16, y, 11, '#ffe9a8', 'left');
+    text('点此重新确认', 16, y + 18, 11, '#ffd27a', 'left');
+    hit(12, y - 14, W - 90, 40, () => requestPrivacyAgain());
+  }
+}
+
+function drawAgeNotice() {
+  const L = homeLayout();
+  const w = 58, h = 64;
+  const x = W - 10 - w;
+  const y = Math.min(H - h - 8, L.modeY + L.modeH + 8);
+  fillRound(x, y, w, h, 8, '#1d6b45');
+  strokeRound(x, y, w, h, 8, '#d7fbe5', 2);
+  text(AGE_NOTICE.rating, x + w / 2, y + 22, 16, '#fff', 'center', 800);
+  text('适龄提示', x + w / 2, y + 44, 10, '#e8fff2', 'center');
+  hit(x, y, w, h, () => { ageNoticeOpen = true; });
+  if (!(privacyDeclined && !privacyPopup)) {
+    text(AGE_NOTICE.summary, 16, Math.min(H - 18, y + 28), 12, '#d7fbe5', 'left');
+    hit(12, Math.min(H - 36, y + 12), 120, 28, () => { ageNoticeOpen = true; });
+  }
+}
+
+function drawAgeNoticeDialog() {
+  if (!ageNoticeOpen) return;
+  ctx.fillStyle = 'rgba(8,16,14,.62)';
+  ctx.fillRect(0, 0, W, H);
+  fillRound(28, 250, W - 56, 280, 18, '#fff8ea');
+  text(AGE_NOTICE.title + ' ' + AGE_NOTICE.rating, W / 2, 292, 20, '#173a2f', 'center');
+  wrapText(AGE_NOTICE.detail, 52, 340, W - 104, 14, '#3f3a32');
+  fillRoundGrad(52, 450, W - 104, 44, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
+  text('知道了', W / 2, 472, 15, '#472004', 'center');
+  hit(52, 450, W - 104, 44, () => { ageNoticeOpen = false; });
+}
+
+function drawPrivacyPopup() {
+  if (!privacyPopup) return;
+  ctx.fillStyle = 'rgba(8,16,14,.72)';
+  ctx.fillRect(0, 0, W, H);
+  fillRound(22, 150, W - 44, 520, 18, '#fff8ea');
+  text('用户隐私保护提示', W / 2, 188, 20, '#173a2f', 'center');
+  wrapText('在使用广告、分享、排行榜昵称和联网成绩前，请阅读并同意' + (privacyPopup.contractName || privacyContractName) + '。拒绝后仍可继续游戏，但这些功能会保持关闭。', 44, 230, W - 88, 14, '#3f3a32');
+  text(privacyPopup.contractName || privacyContractName, W / 2, 360, 14, '#1d4ed8', 'center');
+  hit(44, 344, W - 88, 32, () => {
+    openPrivacyContract().then(ok => {
+      if (!ok) message = '暂时无法打开隐私保护指引。';
+      draw();
+    });
+  });
+  wrapText('请点击下方按钮作出选择。同意后才会调用广告、分享和用户信息相关能力。', 44, 400, W - 88, 13, '#5c5346');
+  fillRound(44, 560, 130, 46, 14, '#efe4cc');
+  text('拒绝', 109, 583, 16, '#173a2f', 'center');
+  hit(44, 560, 130, 46, () => finishPrivacyChoice(false));
+  fillRoundGrad(W - 174, 560, 130, 46, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
+  text('同意', W - 109, 583, 16, '#472004', 'center');
+  hit(W - 174, 560, 130, 46, () => finishPrivacyChoice(true));
+}
+
+function finishPrivacyChoice(agreed) {
+  reportPrivacyChoice(agreed, PRIVACY_AGREE_BUTTON_ID);
+  privacyPopup = null;
+  privacyDeclined = !agreed;
+  if (agreed) bindShare();
+  else message = '未同意隐私保护指引，广告、分享和用户信息暂不可用。';
+  draw();
 }
 
 function featuredSkillText(kind) {
@@ -1053,6 +1139,7 @@ function drawDaily() {
 }
 
 function editName() {
+  if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   const current = getPlayerName();
   if (typeof wx !== 'undefined' && wx.showKeyboard && globalThis.__MG.isWx) {
     wx.showKeyboard({ defaultValue: current, maxLength: 12, confirmType: 'done' });
@@ -1569,6 +1656,8 @@ function draw() {
   else if (screenName === 'rank') drawRank();
   else drawBattle();
   drawAd();
+  drawAgeNoticeDialog();
+  drawPrivacyPopup();
 }
 
 function choosePad(i) {
@@ -1899,7 +1988,7 @@ function finishStage() {
     try { previous = Number(globalThis.localStorage.getItem(bestKey) || 0); } catch {}
     if (points >= previous) {
       try { globalThis.localStorage.setItem(bestKey, String(points)); } catch {}
-      rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
+      if (privacyAgreed()) rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
     }
     reward = { mode: 'win', detail: points + ' 分', body: stageLabel() + '。本关入账 ' + (game.earned || 0) + ' 军饷。每日挑战的 180 铜钱仍照常入账。' };
   } else {
@@ -1910,7 +1999,7 @@ function finishStage() {
     const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
     message = levels[game.level] + '胜利！' + '★'.repeat(score) + '☆'.repeat(3 - score);
     const starsTotal = stars.reduce((sum, n) => sum + n, 0);
-    rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});
+    if (privacyAgreed()) rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});
     const gift = chapterGiftAmount();
     reward = {
       mode: 'win',
@@ -1945,6 +2034,7 @@ function grantDouble() {
   message = '看完广告，本关军饷翻倍，额外入账 ' + game.earned + '。';
 }
 async function shareResult() {
+  if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   const detail = reward && reward.detail || '';
   if (!globalThis.__MG.isWx) {
     adOverlay = { kind: 'result-share', title: '分享战果（预览）', body: '萌将守三国 · ' + stageLabel() + ' ' + detail };
@@ -2061,6 +2151,17 @@ function leaveBattle() {
 
 function onTap(x, y) {
   audio.unlock();
+  if (privacyPopup || ageNoticeOpen) {
+    for (let i = hits.length - 1; i >= 0; i--) {
+      const b = hits[i];
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+        b.action();
+        draw();
+        return;
+      }
+    }
+    return;
+  }
   for (let i = hits.length - 1; i >= 0; i--) {
     const b = hits[i];
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
@@ -2262,16 +2363,32 @@ globalThis.__minigame = {
       heroScroll: pageScroll, paused: game.paused, speed: game.speed, level: game.level,
       daily: game.daily, endless: game.endless, reward: reward && reward.mode, rankError: rankState.error,
       rankCount: rankState.entries.length, chapter: field ? field.chapter : -1,
-      zoom: field ? field.zoom : 1, difficulty: game.difficulty
+      zoom: field ? field.zoom : 1, difficulty: game.difficulty,
+      privacyAgreed: privacyAgreed(), privacyPopup: !!privacyPopup, privacyDeclined, ageRating: AGE_NOTICE.rating
     };
   }
 };
 
 bindInput();
+onPrivacyPopup(() => {
+  privacyPopup = { contractName: privacyContractName };
+  draw();
+});
 Promise.all([loadPortraits(), loadPreviewFonts()]).then(async () => {
   message = '收集义军令，解锁关羽和张飞';
+  const setting = await readPrivacySetting();
+  privacyContractName = setting.privacyContractName || privacyContractName;
   draw();
   requestAnimationFrame(frame);
+  if (setting.needAuthorization) {
+    privacyPopup = { contractName: privacyContractName };
+    draw();
+    const ok = await requirePrivacyAuthorize();
+    privacyPopup = null;
+    privacyDeclined = !ok;
+    if (ok) bindShare();
+    draw();
+  } else bindShare();
   ensureField().then(() => draw()).catch(err => {
     console.error(err);
     globalThis.__MG_BATTLE_ERROR = String(err && (err.stack || err.message) || err);
