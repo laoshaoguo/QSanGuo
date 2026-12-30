@@ -357,16 +357,20 @@ function createHeroSprite(kind, height) {
   const mat = new T.MeshBasicMaterial({map:maps.front, transparent:true, alphaTest:.18, depthWrite:true, side:T.DoubleSide});
   const sprite = new T.Mesh(new T.PlaneGeometry(height*aspect, height), mat);
   sprite.position.y = height/2;
+  const anim = new T.Group();
+  anim.add(sprite);
+  const billboard = new T.Group();
+  billboard.add(anim);
   const root = new T.Group();
-  root.add(sprite);
-  return {kind, root, sprite, maps, baseAspect:aspect, meshes:[sprite], phase:Math.random()*6.28, scale:1, mounted:false, viewKey:''};
+  root.add(billboard);
+  return {kind, root, billboard, anim, sprite, maps, baseAspect:aspect, meshes:[sprite], phase:Math.random()*6.28, scale:1, mounted:false, viewKey:''};
 }
 
 export function faceHeroSprite(f, camera, placement) {
   if (!f.sprite) return;
   f.root.updateWorldMatrix(true, false);
   f.root.getWorldQuaternion(_parentQ);
-  f.sprite.quaternion.copy(_parentQ).invert().multiply(camera.quaternion);
+  (f.billboard || f.sprite).quaternion.copy(_parentQ).invert().multiply(camera.quaternion);
   const toCam = Math.atan2(camera.position.x-placement.position.x, camera.position.z-placement.position.z);
   let rel = toCam - (placement.rotation.y + Math.PI);
   while (rel > Math.PI) rel -= Math.PI*2;
@@ -374,7 +378,8 @@ export function faceHeroSprite(f, camera, placement) {
   const abs = Math.abs(rel);
   const painted = !!(f.maps && f.maps.side && f.maps.back);
   const view = painted ? (abs < .85 ? 'front' : abs > 2.25 ? 'back' : 'side') : 'front';
-  const flip = painted ? view === 'side' && rel > 0 : rel > 0;
+  // Side PNGs are painted facing left; flip horizontally when moving/facing right (rel < 0).
+  const flip = painted ? view === 'side' && rel < 0 : rel < 0;
   const key = view + (flip ? '1' : '0');
   if (f.viewKey === key) return;
   f.viewKey = key;
@@ -466,23 +471,50 @@ function gripWeapon(arm, weapon, mode, yaw=0) {
 export function poseChibi(f, state, st, time) {
   if (f.sprite) {
     const height = f.sprite.geometry.parameters.height;
-    let bob = state === 'walk' ? Math.abs(Math.sin((time+f.phase)*9))*.06 : Math.sin((time+f.phase)*2.2)*.025;
-    let sy = 1;
+    let bob = 0, tilt = 0, sx = 1, sy = 1;
     f.sprite.material.opacity = 1;
-    if (state === 'die') {
-      const p = clamp01(st/.42);
-      sy = 1 - p*.82;
-      f.sprite.material.opacity = 1-p;
-      bob = 0;
+    if (state === 'walk') {
+      const freq = /fast/.test(f.kind) ? 14.5 : 11.5;
+      const s = Math.sin((time + f.phase) * freq);
+      const hop = Math.abs(s);
+      bob = hop * .17;
+      tilt = s * .14;
+      sy = 1 + (hop - .5) * .14;
+      sx = 1 / Math.sqrt(sy);
+    } else if (state === 'die') {
+      const p = clamp01(st / .42);
+      sy = 1 - p * .82;
+      tilt = p * .85;
+      f.sprite.material.opacity = 1 - p;
     } else if (state === 'hurt') {
-      sy = .9;
+      sy = .84;
+      sx = 1.15;
+      tilt = -.14;
     } else if (state === 'attack' || state === 'skill' || state === 'roar') {
-      bob += Math.sin(Math.min(1, st/.38)*Math.PI)*.09;
+      const k = Math.sin(Math.min(1, st / .38) * Math.PI);
+      bob = k * .18;
+      tilt = k * .2;
+      sy = 1 + k * .08;
+      sx = 1 / Math.sqrt(sy);
     } else if (state === 'cheer') {
-      bob += Math.abs(Math.sin(st*8))*.07;
+      const k = Math.abs(Math.sin(st * 9));
+      bob = k * .14;
+      tilt = Math.sin(st * 9) * .1;
+    } else {
+      const b = Math.sin((time + f.phase) * 2.6);
+      sy = 1 + b * .035;
+      sx = 1 / Math.sqrt(sy);
     }
-    f.sprite.scale.y = sy;
-    f.sprite.position.y = height/2 * sy + bob;
+    if (f.anim) {
+      f.anim.position.y = bob;
+      f.anim.rotation.z = tilt;
+      f.anim.scale.set(sx, sy, 1);
+      f.sprite.position.y = height / 2;
+      f.sprite.scale.y = 1;
+    } else {
+      f.sprite.scale.y = sy;
+      f.sprite.position.y = height / 2 * sy + bob;
+    }
     return;
   }
   const {body, head, armL, armR, legL, legR, rig} = f;

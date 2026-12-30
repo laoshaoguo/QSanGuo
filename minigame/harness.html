@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>萌将守三国 · 小游戏预览</title>
   <style>
-    html, body { margin: 0; background: #10241c; height: 100%; }
-    canvas#screen { display: block; margin: 0 auto; background: #173a2f; }
+    html, body { margin: 0; background: #10241c; height: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    canvas#screen { display: block; background: #173a2f; box-shadow: 0 12px 40px rgba(0,0,0,0.45); }
     @font-face {
       font-family: "QTitle";
       src: url("./fonts/zcool-kuaile-title.woff2") format("woff2");
@@ -23,11 +23,16 @@
     const canvas = document.getElementById('screen');
     canvas.width = w;
     canvas.height = h;
-    canvas.style.width = w + 'px';
-    canvas.style.height = h + 'px';
+    function fitCanvas() {
+      const s = Math.min(1, window.innerWidth / w, window.innerHeight / h);
+      canvas.style.width = Math.floor(w * s) + 'px';
+      canvas.style.height = Math.floor(h * s) + 'px';
+    }
+    fitCanvas();
+    window.addEventListener('resize', fitCanvas);
     window.__MG_SCREEN = canvas;
   </script>
-  <script src="./adapter.js"></script>
-  <script src="./bundle.js"></script>
+  <script src="./adapter.js?v=8.7"></script>
+  <script src="./bundle.js?v=8.7"></script>
 </body>
 </html>

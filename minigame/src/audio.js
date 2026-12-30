@@ -45,6 +45,24 @@ export function createMiniAudio() {
     osc.stop(t + dur + 0.02);
   }
 
+  function sweep(f0, f1, dur, type, peak, delay) {
+    if (!ensure() || muted) return;
+    if (ctx.state === 'suspended') return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime + (delay || 0);
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(f0, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(peak || 0.06, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
   return {
     unlock,
     muted() { return muted; },
@@ -55,8 +73,28 @@ export function createMiniAudio() {
       return muted;
     },
     toggle() { return this.setMuted(!muted); },
-    shot() { beep(420, 0.08, 'square', 0.05); },
-    hit() { beep(180, 0.06, 'triangle', 0.05); },
+    shot(kind) {
+      if (kind === 'fire') {
+        sweep(170, 62, 0.19, 'sawtooth', 0.075);
+        sweep(120, 48, 0.16, 'triangle', 0.06, 0.03);
+      } else if (kind === 'ice') {
+        sweep(145, 58, 0.22, 'sine', 0.095);
+        sweep(290, 120, 0.1, 'triangle', 0.045);
+      } else if (kind === 'lightning') {
+        sweep(1240, 520, 0.065, 'sawtooth', 0.055);
+        sweep(1520, 680, 0.07, 'square', 0.048, 0.045);
+      } else if (kind === 'hero') {
+        sweep(620, 260, 0.12, 'sawtooth', 0.065);
+      } else {
+        sweep(780, 340, 0.075, 'triangle', 0.055);
+      }
+    },
+    hit(kind) {
+      if (kind === 'fire') sweep(130, 48, 0.14, 'sawtooth', 0.065);
+      else if (kind === 'lightning') sweep(960, 340, 0.06, 'square', 0.045);
+      else if (kind === 'ice') sweep(460, 220, 0.08, 'sine', 0.045);
+      else beep(210, 0.055, 'triangle', 0.045);
+    },
     leak() { beep(110, 0.16, 'sawtooth', 0.06); },
     skill() { beep(880, 0.16, 'sawtooth', 0.07); },
     order() { beep(523, 0.12, 'square', 0.08); },

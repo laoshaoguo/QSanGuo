@@ -186,13 +186,17 @@ export class Battlefield {
     this.shotMat = {
       shaft:basic(0xffe28a), head:basic(0xfff8dc), fletch:basic(0xe23b32),
       rock:new T.MeshLambertMaterial({color:0x6d4c32}), rockHot:basic(0xff6a1a),
-      iron:basic(0xe7f1ff), nick:basic(0x2f74ff),
-      drumIn:wave(0xf7fdff,.9), drumMid:wave(0x7ef0ff,.72), drumOut:wave(0x2ec4de,.5),
+      iron:basic(0x889cff), nick:basic(0xf4fbff),
+      drumIn:wave(0xf7fdff,.95), drumMid:wave(0x7ef0ff,.78), drumOut:wave(0x2ec4de,.55),
       blade:basic(0x12a356), bladeEdge:basic(0xf3fff8),
-      trail:new T.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.7,depthWrite:false}),
-      dust:new T.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:.6,depthWrite:false}),
-      streak:new T.MeshBasicMaterial({color:0xd7ecff,transparent:true,opacity:.8,depthWrite:false}),
-      ribbon:new T.MeshBasicMaterial({color:0x5dffb0,transparent:true,opacity:.75,depthWrite:false})
+      trail:new T.MeshBasicMaterial({color:0xfff1b0,transparent:true,opacity:.75,depthWrite:false}),
+      dust:new T.MeshBasicMaterial({color:0xff7a22,transparent:true,opacity:.68,depthWrite:false}),
+      streak:new T.MeshBasicMaterial({color:0x9eb8ff,transparent:true,opacity:.88,depthWrite:false}),
+      ribbon:new T.MeshBasicMaterial({color:0x5dffb0,transparent:true,opacity:.75,depthWrite:false}),
+      bowWood:new T.MeshLambertMaterial({color:0x6b3e22}),
+      bowGold:basic(0xf7ca59),
+      coil:basic(0x8c9eff),
+      tierRing:wave(0xffd966,.82)
     };
     const crescent = arc => new T.TorusGeometry(.34,.07,5,12,arc).rotateX(-Math.PI/2);
     this.shotGeo = {
@@ -213,12 +217,13 @@ export class Battlefield {
     this.tmp = {m:new T.Matrix4(), q:new T.Quaternion(), p:new T.Vector3(), s:new T.Vector3(), c:new T.Color(), right:new T.Vector3()};
   }
 
-  makeShot(type) {
+  makeShot(type, level = 1) {
     const group = new T.Group();
     const add = (geo, mat, x, y, z) => {
       const mesh = new T.Mesh(geo, mat);
       mesh.position.set(x, y, z);
       group.add(mesh);
+      return mesh;
     };
     const puff = (mat, z, scale) => {
       const mesh = new T.Mesh(this.shotGeo.spark, mat);
@@ -229,9 +234,10 @@ export class Battlefield {
     if (type === 'fire') {
       add(this.shotGeo.rock, this.shotMat.rock, 0, 0, 0);
       add(this.shotGeo.chip, this.shotMat.rock, .22, .08, -.06);
-      add(this.shotGeo.spark, this.shotMat.rockHot, .16, .2, .12);
-      puff(this.shotMat.dust, .62, 2.4);
-      puff(this.shotMat.dust, 1.05, 1.5);
+      add(this.shotGeo.spark, this.shotMat.rockHot, .16, .2, .12).scale.setScalar(1.8);
+      add(this.shotGeo.spark, this.shotMat.bowGold, -.12, .14, -.14).scale.setScalar(1.2);
+      puff(this.shotMat.dust, .62, 2.8);
+      puff(this.shotMat.dust, 1.1, 1.8);
     } else if (type === 'ice') {
       add(this.shotGeo.drumIn, this.shotMat.drumIn, 0, 0, 0);
       add(this.shotGeo.drumMid, this.shotMat.drumMid, 0, 0, 0);
@@ -246,17 +252,22 @@ export class Battlefield {
       puff(this.shotMat.ribbon, .55, 1.6);
     } else if (type === 'lightning') {
       for (const x of [-.32, 0, .32]) {
-        const z = x === 0 ? 0 : .1;
+        const z = x === 0 ? -.06 : .1;
         add(this.shotGeo.quarrel, this.shotMat.iron, x, 0, z);
         add(this.shotGeo.quarrelTip, this.shotMat.nick, x, 0, z-.46);
       }
-      puff(this.shotMat.streak, .62, 1.2);
+      puff(this.shotMat.streak, .52, 1.7);
+      puff(this.shotMat.coil, .95, 1.0);
     } else {
-      add(this.shotGeo.shaft, this.shotMat.shaft, 0, 0, 0);
-      add(this.shotGeo.head, this.shotMat.head, 0, 0, -.7);
-      add(this.shotGeo.fletch, this.shotMat.fletch, 0, 0, .66);
-      puff(this.shotMat.trail, .95, 1.5);
-      puff(this.shotMat.fletch, 1.15, .7);
+      const offsets = level >= 3 ? [-.22, 0, .22] : level === 2 ? [-.14, .14] : [0];
+      for (const ox of offsets) {
+        const oz = ox === 0 ? 0 : .12;
+        add(this.shotGeo.shaft, this.shotMat.shaft, ox, 0, oz);
+        add(this.shotGeo.head, this.shotMat.head, ox, 0, oz-.7);
+        add(this.shotGeo.fletch, this.shotMat.fletch, ox, 0, oz+.66);
+      }
+      puff(this.shotMat.trail, .95, 1.6);
+      puff(this.shotMat.fletch, 1.15, .75);
     }
     return group;
   }
@@ -846,10 +857,34 @@ export class Battlefield {
     turret.position.y = .26;
     placement.add(turret);
     const visual = {placement,turret,lastShot:-10,tower:t,level:t.level};
+    const tierRing = new T.Mesh(new T.RingGeometry(.52,.64,24).rotateX(-Math.PI/2),this.shotMat.tierRing);
+    tierRing.position.y = .04;
+    tierRing.visible = t.level >= 2;
+    placement.add(tierRing);
+    visual.tierRing = tierRing;
     if (t.type === 'arrow') {
       this.place('loft',.5,0,0,0,0,turret);
       this.place('roof',.68,0,0,.48,0,turret);
       this.place('banner',.42,0,.26,.4,0,turret);
+      const bow = new T.Group();
+      bow.position.set(0,.98,0);
+      const stock = new T.Mesh(new T.BoxGeometry(.1,.08,.56),this.shotMat.bowWood);
+      const limb = new T.Mesh(new T.BoxGeometry(.64,.06,.08),this.shotMat.bowWood);
+      limb.position.z = .16;
+      const tipL = new T.Mesh(new T.SphereGeometry(.055,6,5),this.shotMat.bowGold);
+      tipL.position.set(-.32,0,.16);
+      const tipR = tipL.clone();
+      tipR.position.x = .32;
+      const bolt = new T.Mesh(new T.CylinderGeometry(.03,.03,.54,5).rotateX(Math.PI/2),this.shotMat.shaft);
+      bolt.position.set(0,.05,.04);
+      const head = new T.Mesh(new T.ConeGeometry(.07,.16,6).rotateX(Math.PI/2),this.shotMat.head);
+      head.position.set(0,.05,.32);
+      const slide = new T.Group();
+      slide.add(bolt, head);
+      bow.add(stock, limb, tipL, tipR, slide);
+      turret.add(bow);
+      visual.bowTurret = bow;
+      visual.bowSlide = slide;
     } else if (t.type === 'ice') {
       const drum = this.place('drum',.78,0,0,0,Math.PI/2,turret);
       visual.mixer = new T.AnimationMixer(drum.object);
@@ -857,11 +892,27 @@ export class Battlefield {
       visual.action.setLoop(T.LoopOnce,1);
       visual.action.clampWhenFinished = true;
       visual.action.timeScale = 1.8;
+      const halo = new T.Mesh(new T.RingGeometry(.34,.48,24).rotateX(-Math.PI/2),this.shotMat.drumMid.clone());
+      halo.position.y = .56;
+      halo.visible = false;
+      turret.add(halo);
+      visual.drumHalo = halo;
     } else {
       const key = t.type === 'fire' ? 'catapult':'ballista';
       const gear = this.place(key,.7,0,0,0,0,turret);
       visual.moving = gear.object.getObjectByName(t.type==='fire' ? 'catapult':'arrow');
       visual.rest = visual.moving.position.clone();
+      if (t.type === 'fire' && visual.moving) {
+        const payload = new T.Mesh(new T.SphereGeometry(.18,7,6),this.shotMat.rockHot);
+        payload.position.set(0,.28,-.18);
+        visual.moving.add(payload);
+        visual.payload = payload;
+      } else if (t.type === 'lightning') {
+        const coil = new T.Mesh(new T.OctahedronGeometry(.14,0),this.shotMat.coil);
+        coil.position.set(.26,.54,0);
+        turret.add(coil);
+        visual.coil = coil;
+      }
     }
     this.fx.build(x,z);
     return visual;
@@ -1031,7 +1082,7 @@ export class Battlefield {
 
   render(game, dt) {
     const {canvas,camera,renderer} = this;
-    const width = canvas.clientWidth, height = canvas.clientHeight;
+    const width = canvas.logicalWidth || canvas.clientWidth, height = canvas.logicalHeight || canvas.clientHeight;
     if (!width || !height) return;
     const now = performance.now();
     this.adaptQuality(now);
@@ -1115,11 +1166,36 @@ export class Battlefield {
       if (tower.target && tower.type !== 'arrow' && tower.type !== 'ice') {
         visual.turret.rotation.y = lerpAngle(visual.turret.rotation.y, Math.atan2(tower.target[1]-z,x-tower.target[0])+Math.PI, Math.min(1,dt*15));
       }
+      if (tower.target && visual.bowTurret) {
+        visual.bowTurret.rotation.y = lerpAngle(visual.bowTurret.rotation.y, Math.atan2(tower.target[0]-x,tower.target[1]-z), Math.min(1,dt*18));
+      }
       const elapsed = game.time-tower.lastFire;
+      if (visual.bowSlide) {
+        visual.bowSlide.position.z = elapsed<.22 ? .18*Math.sin(Math.PI*(elapsed/.22)) - .08 : 0;
+        visual.bowSlide.visible = elapsed<0 || elapsed>.12;
+      }
       if (visual.moving) {
         if (tower.type==='fire') {
           visual.moving.rotation.z = elapsed<.44 ? -1.18*Math.sin(Math.PI*Math.min(1,elapsed/.44)) : 0;
+          if (visual.payload) {
+            visual.payload.visible = elapsed < 0 || elapsed > .34;
+            if (visual.payload.visible) visual.payload.scale.setScalar(.88 + .16*Math.sin(this.clock*10));
+          }
         } else visual.moving.position.x = visual.rest.x + (elapsed<.32 ? .62*Math.sin(Math.PI*elapsed/.32):0);
+      }
+      if (visual.drumHalo) {
+        const active = elapsed >= 0 && elapsed < .45;
+        visual.drumHalo.visible = active;
+        if (active) {
+          const t = elapsed / .45;
+          visual.drumHalo.scale.setScalar(.8 + t * 2.1);
+          visual.drumHalo.material.opacity = (1 - t) * .85;
+        }
+      }
+      if (visual.coil) {
+        const flare = elapsed >= 0 && elapsed < .24 ? 1.85 - elapsed * 3.5 : 1 + .16 * Math.sin(this.clock * 9);
+        visual.coil.scale.setScalar(flare);
+        visual.coil.rotation.y = this.clock * 3.5;
       }
       if (visual.lastShot!==tower.lastFire && tower.lastFire>=0) {
         visual.lastShot = tower.lastFire;
@@ -1129,6 +1205,10 @@ export class Battlefield {
       if (visual.level !== tower.level) {
         visual.level = tower.level;
         this.fx.upgrade(x,z);
+      }
+      if (visual.tierRing) {
+        visual.tierRing.visible = tower.level >= 2;
+        visual.tierRing.scale.setScalar(tower.level >= 3 ? 1.24 : 1.0);
       }
       visual.mixer?.update(dt);
       const pop = Math.max(0,1-elapsed/.18);
@@ -1189,22 +1269,22 @@ export class Battlefield {
     }
     for (const shot of shots) {
       if (!this.particles.has(shot)) {
-        const mesh = this.makeShot(shot.type);
+        const mesh = this.makeShot(shot.type, shot.level || 1);
         this.particles.set(shot,mesh);
         this.world.add(mesh);
       }
       const model = this.particles.get(shot);
       const p = Math.min(1,(game.time-shot.time)/shot.duration);
-      const arc = {fire:1.9,ice:.04,lightning:.05,hero:.42,arrow:.5}[shot.type] ?? .36;
-      const y0 = {fire:1.2,ice:.28,lightning:1.45,hero:.95,arrow:1.05}[shot.type] ?? 1;
-      const y1 = {fire:.72,ice:.18,lightning:1.2,hero:.58,arrow:.5}[shot.type] ?? .6;
+      const arc = {fire:2.05,ice:.04,lightning:.03,hero:.42,arrow:.54}[shot.type] ?? .36;
+      const y0 = {fire:1.25,ice:.28,lightning:1.28,hero:.95,arrow:1.28}[shot.type] ?? 1;
+      const y1 = {fire:.62,ice:.18,lightning:.85,hero:.58,arrow:.5}[shot.type] ?? .6;
       const at = q => this.tmp.p.set(T.MathUtils.lerp(shot.x,shot.tx,q),T.MathUtils.lerp(y0,y1,q)+Math.sin(q*Math.PI)*arc,T.MathUtils.lerp(shot.z,shot.tz,q));
       const next = at(Math.min(1,p+.05)).clone();
       model.position.copy(at(p));
-      if (shot.type==='fire') model.rotation.set(this.clock*6, this.clock*4, 0);
+      if (shot.type==='fire') model.rotation.set(this.clock*7, this.clock*5, 0);
       else if (shot.type==='ice') {
-        const pulse = 1+.08*Math.sin(this.clock*16);
-        model.rotation.set(-Math.PI/2, 0, 0);
+        const pulse = .75 + p * .78 + .08 * Math.sin(this.clock * 16);
+        model.rotation.set(-Math.PI/2, 0, this.clock*4);
         model.scale.setScalar(pulse);
       } else if (shot.type==='hero') {
         model.rotation.set(0, Math.atan2(next.x-model.position.x, next.z-model.position.z), 0);

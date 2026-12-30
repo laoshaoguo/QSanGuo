@@ -7,10 +7,18 @@
   if (!screen) throw new Error('mini game screen canvas missing');
 
   const info = isWx && wx.getSystemInfoSync ? wx.getSystemInfoSync() : {
-    windowWidth: screen.clientWidth || 390,
-    windowHeight: screen.clientHeight || 844,
+    windowWidth: screen.width || screen.clientWidth || 390,
+    windowHeight: screen.height || screen.clientHeight || 844,
     pixelRatio: root.devicePixelRatio || 1
   };
+  let safeTop = 0;
+  if (isWx) {
+    try {
+      const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
+      if (menu && menu.bottom) safeTop = Math.ceil(menu.bottom) + 4;
+      else if (info.statusBarHeight) safeTop = Math.ceil(info.statusBarHeight) + 6;
+    } catch {}
+  }
 
   function makeCanvas(width, height) {
     const canvas = isWx ? wx.createCanvas() : root.document.createElement('canvas');
@@ -20,15 +28,26 @@
   }
 
   // First wx.createCanvas is the on-screen canvas. Extra canvases are offscreen.
-  const glCanvas = makeCanvas(Math.floor((info.windowWidth || 390) * (info.pixelRatio || 1)), Math.floor((info.windowHeight || 844) * (info.pixelRatio || 1)));
-  glCanvas.clientWidth = info.windowWidth || 390;
-  glCanvas.clientHeight = info.windowHeight || 844;
+  const logicalW = info.windowWidth || 390;
+  const logicalH = info.windowHeight || 844;
+  const glDpr = Math.min(2, info.pixelRatio || 1);
+  const glCanvas = makeCanvas(Math.floor(logicalW * glDpr), Math.floor(logicalH * glDpr));
+  glCanvas.logicalWidth = logicalW;
+  glCanvas.logicalHeight = logicalH;
+  if (isWx) {
+    glCanvas.clientWidth = logicalW;
+    glCanvas.clientHeight = logicalH;
+  } else if (glCanvas.style) {
+    glCanvas.style.width = logicalW + 'px';
+    glCanvas.style.height = logicalH + 'px';
+  }
 
   const listeners = new Map();
   function addListener(target, type, fn) {
     if (!listeners.has(target)) listeners.set(target, {});
     const bag = listeners.get(target);
-    (bag[type] ||= []).push(fn);
+    if (!bag[type]) bag[type] = [];
+    bag[type].push(fn);
   }
   function emit(target, type, event) {
     const bag = listeners.get(target);
@@ -38,10 +57,11 @@
 
   glCanvas.addEventListener = (type, fn) => addListener(glCanvas, type, fn);
   glCanvas.removeEventListener = () => {};
-  glCanvas.getBoundingClientRect = () => ({
-    left: 0, top: 0, width: glCanvas.clientWidth, height: glCanvas.clientHeight,
-    right: glCanvas.clientWidth, bottom: glCanvas.clientHeight
-  });
+  glCanvas.getBoundingClientRect = () => {
+    const w = glCanvas.logicalWidth || glCanvas.clientWidth || logicalW;
+    const h = glCanvas.logicalHeight || glCanvas.clientHeight || logicalH;
+    return { left: 0, top: 0, width: w, height: h, right: w, bottom: h };
+  };
   glCanvas.setPointerCapture = () => {};
 
   const nodes = new Map();
@@ -111,7 +131,7 @@
   } else {
     const holder = root.document.createElement('div');
     holder.id = 'mg-offscreen-holder';
-    holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:470px;';
+    holder.style.cssText = 'position:fixed;left:-9999px;top:0;width:390px;height:520px;overflow:hidden;pointer-events:none;visibility:hidden;opacity:0;';
     root.document.body.appendChild(holder);
     holder.appendChild(glCanvas);
   }
@@ -167,15 +187,12 @@
     ? (fn) => glCanvas.requestAnimationFrame(fn)
     : nativeRaf;
 
-  const locationObj = root.location || { search: '', href: '' };
-  if (!locationObj.search) locationObj.search = '';
-
   if (!root.window) root.window = root;
   if (!root.self) root.self = root;
   root.document = isWx ? doc : wrapDocument(root.document, doc);
   root.Image = isWx ? MiniImage : root.Image;
   if (!root.navigator) root.navigator = { userAgent: 'wechat-minigame', hardwareConcurrency: 4, deviceMemory: 4 };
-  if (!root.location) root.location = locationObj;
+  if (!root.location) root.location = { search: '', href: '' };
   root.devicePixelRatio = info.pixelRatio || 1;
   root.innerWidth = info.windowWidth || 390;
   root.innerHeight = info.windowHeight || 844;
@@ -188,6 +205,7 @@
     screen,
     glCanvas,
     info,
+    safeTop,
     storage,
     emitTouch(type, x, y) {
       emit(glCanvas, type, { pointerId: 1, clientX: x, clientY: y, isPrimary: true, button: 0, isTrusted: false });

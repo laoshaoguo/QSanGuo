@@ -9,10 +9,13 @@ import {
 import { AGE_NOTICE, PRIVACY_AGREE_BUTTON_ID } from './compliance.js';
 
 const screen = globalThis.__MG.screen;
-const W = screen.width || 390;
-const H = screen.height || 844;
-screen.width = W;
-screen.height = H;
+const info = globalThis.__MG.info || {};
+const W = Math.round(info.windowWidth || screen.clientWidth || screen.width || 390);
+const H = Math.round(info.windowHeight || screen.clientHeight || screen.height || 844);
+const DPR = Math.min(2, Math.max(1, info.pixelRatio || globalThis.devicePixelRatio || 1));
+const SAFE_TOP = globalThis.__MG.safeTop || 0;
+screen.width = Math.round(W * DPR);
+screen.height = Math.round(H * DPR);
 const ctx = screen.getContext('2d');
 const glCanvas = globalThis.__MG.glCanvas;
 const audio = createMiniAudio();
@@ -59,6 +62,8 @@ const towers = {
   lightning: { name: '诸葛连弩台', cost: 140, range: 2.8, damage: 25, delay: 1.2 }
 };
 const towerIcon = { arrow: '🏹', fire: '🪨', ice: '🥁', lightning: '⚡' };
+const towerShort = { arrow: '弓弩箭楼', fire: '霹雳投石', ice: '战鼓营寨', lightning: '诸葛连弩' };
+const towerRole = { arrow: '速射', fire: '溅射', ice: '减速', lightning: '高伤' };
 const chapterKindNames = [
   { normal: '黄巾步卒', fast: '黄巾快兵', armor: '黄巾力士', boss: '张角' },
   { normal: '西凉步卒', fast: '西凉铁骑', armor: '董卓甲士', boss: '董卓' },
@@ -140,6 +145,7 @@ let adOverlay = null;
 let selectedTower = 'arrow';
 let pageScroll = 0;
 let slotPick = -1;
+let heroesReturn = 'home';
 let reward = null;
 let boonChoices = null;
 let rankMode = 'campaign';
@@ -343,10 +349,15 @@ function roundRect(x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
-function fillRound(x, y, w, h, r, color) {
+function fillRound(x, y, w, h, r, color, stroke, lineWidth) {
   roundRect(x, y, w, h, r);
   ctx.fillStyle = color;
   ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = lineWidth || 1;
+    ctx.stroke();
+  }
 }
 function fillRoundGrad(x, y, w, h, r, stops) {
   const grad = ctx.createLinearGradient(0, y, 0, y + h);
@@ -563,6 +574,11 @@ function assignSlot(slot, kind) {
   saveRoster();
   syncRoster();
   slotPick = -1;
+  if (heroesReturn === 'battle') {
+    screenName = 'battle';
+    heroesReturn = 'home';
+    message = slotNames[slot] + '：已安排 ' + (kind ? heroNames[kind] : '空位');
+  }
 }
 function unlockFeaturedByStars(level) {
   const chapter = Math.floor(level / 3);
@@ -741,6 +757,7 @@ function openScreen(name) {
   screenName = name;
   pageScroll = 0;
   slotPick = -1;
+  if (name === 'heroes') heroesReturn = 'home';
   if (name === 'rank') loadRanks(rankMode);
 }
 
@@ -972,7 +989,7 @@ function featuredSkillText(kind) {
 
 function drawHeroes() {
   pageScroll = Math.max(0, Math.min(heroMaxScroll(), pageScroll));
-  drawHeader('桃园义军', () => { screenName = 'home'; });
+  drawHeader('桃园义军', () => { screenName = heroesReturn; heroesReturn = 'home'; });
   beginScrollClip();
   fillRound(16, 66, W - 32, 36, 12, 'rgba(223,176,92,.16)');
   text('义军令 ' + roster.tokens + ' · 每天签到、点赞、分享、看广告各 +1', 28, 84, 12, '#ffe9a8');
@@ -1297,7 +1314,8 @@ function drawRank() {
 }
 
 function battleBox() {
-  return { top: 84, height: Math.max(160, H - 84 - 352) };
+  const top = SAFE_TOP + 84;
+  return { top, height: Math.max(200, H - top - 268) };
 }
 function kindNames() { return chapterKindNames[campaignMode() ? currentChapter() : 0]; }
 function waveSize(wave) {
@@ -1420,36 +1438,39 @@ function drawBattle() {
       const lw = kind === 'xingbao' ? 62 : 40;
       fillRound(lx - lw / 2, ly - 9, lw, 18, 9, kind ? '#fff8e6' : '#e7f6d8');
       text(label, lx, ly, 10, '#173a2f', 'center');
-      hit(lx - lw / 2, ly - 12, lw, 24, () => { screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
+      hit(lx - lw / 2, ly - 12, lw, 24, () => { heroesReturn = 'battle'; screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
     });
     drawPops(box);
   } else {
     text(loadingText || '正在载入战场…', W / 2, 320, 16, '#173a2f', 'center');
   }
 
-  fillRound(8, 8, W - 16, 34, 12, '#1d382f');
-  text(stageLabel(), 16, 25, 12, '#fff0bd');
-  fillRoundGrad(W - 148, 11, 40, 28, 8, [[0, '#3d4a38'], [1, '#243024']]);
-  text(audio.muted() ? '静' : '声', W - 128, 25, 12, '#fff2cf', 'center');
-  hit(W - 148, 11, 40, 28, () => { audio.toggle(); message = audio.muted() ? '声音已关闭' : '声音已打开'; });
-  fillRoundGrad(W - 102, 11, 44, 28, 8, [[0, '#2b5043'], [1, '#1a352c']]);
-  text('首页', W - 80, 25, 12, '#fff2cf', 'center');
-  hit(W - 102, 11, 44, 28, () => leaveBattle());
-  fillRoundGrad(W - 52, 11, 44, 28, 8, [[0, '#53312b'], [1, '#371e1b']]);
-  text('重开', W - 30, 25, 12, '#ffe8d2', 'center');
-  hit(W - 52, 11, 44, 28, () => resetBattle());
+  const topY = SAFE_TOP + 8;
+  fillRound(8, topY, W - 16, 34, 12, '#1d382f');
+  text(stageLabel(), 16, topY + 17, 12, '#fff0bd');
+  fillRoundGrad(W - 148, topY + 3, 40, 28, 8, [[0, '#3d4a38'], [1, '#243024']]);
+  text(audio.muted() ? '静' : '声', W - 128, topY + 17, 12, '#fff2cf', 'center');
+  hit(W - 148, topY + 3, 40, 28, () => { audio.toggle(); message = audio.muted() ? '声音已关闭' : '声音已打开'; });
+  fillRoundGrad(W - 102, topY + 3, 44, 28, 8, [[0, '#2b5043'], [1, '#1a352c']]);
+  text('首页', W - 80, topY + 17, 12, '#fff2cf', 'center');
+  hit(W - 102, topY + 3, 44, 28, () => leaveBattle());
+  fillRoundGrad(W - 52, topY + 3, 44, 28, 8, [[0, '#53312b'], [1, '#371e1b']]);
+  text('重开', W - 30, topY + 17, 12, '#ffe8d2', 'center');
+  hit(W - 52, topY + 3, 44, 28, () => resetBattle());
 
+  const hudY = SAFE_TOP + 48;
   const hpW = 72, goldW = 96;
-  fillRound(12, 48, hpW, 28, 14, '#fff');
-  icon('❤️', 26, 62, 13);
-  text(String(game.hp), 48, 62, 13, '#9f1239');
-  fillRound(90, 48, goldW, 28, 14, '#fff');
-  text('军饷 ' + game.gold, 90 + goldW / 2, 62, 12, '#92400e', 'center');
-  fillRound(192, 48, W - 204, 28, 14, '#fff');
+  fillRound(12, hudY, hpW, 28, 14, '#fff');
+  icon('❤️', 26, hudY + 14, 13);
+  text(String(game.hp), 48, hudY + 14, 13, '#9f1239');
+  fillRound(90, hudY, goldW, 28, 14, '#fff');
+  text('军饷 ' + game.gold, 90 + goldW / 2, hudY + 14, 12, '#92400e', 'center');
+  fillRound(192, hudY, W - 204, 28, 14, '#fff');
   const waveText = game.endless ? '第 ' + Math.max(1, game.wave) + ' 波' : '第 ' + Math.max(1, game.wave) + ' / ' + waveLimit() + ' 波';
-  text(waveText, 192 + (W - 204) / 2, 62, 12, '#173a2f', 'center');
+  text(waveText, 192 + (W - 204) / 2, hudY + 14, 12, '#173a2f', 'center');
 
   const panelY = box.top + box.height + 6;
+  fillRound(6, panelY - 2, W - 12, H - panelY - 4, 16, '#f7f1df', '#d7c69c', 1.5);
   const next = Math.min(waveLimit(), game.wave + 1);
   let line = message;
   if (!game.active && !game.ended && Number.isFinite(next)) {
@@ -1457,10 +1478,10 @@ function drawBattle() {
     const plan = wavePlan(counts);
     line = '斥候 · 第' + next + '波 ' + rosterText(counts) + '。' + plan.tip;
   }
-  wrapText(line, 12, panelY + 10, W - 24, 11, '#173a2f');
-  text('横向拖动转视角，双指缩放。', 12, panelY + 48, 11, '#3f5a4c');
+  wrapText(line, 14, panelY + 10, W - 28, 11, '#173a2f');
+  text('横向拖动转视角，双指缩放。', 14, panelY + 42, 10.5, '#4b6356');
 
-  let y = panelY + 64;
+  let y = panelY + 56;
   if (supplyAvailable()) {
     supplyOptions.forEach((opt, i) => {
       const w = (W - 32) / 3;
@@ -1473,17 +1494,27 @@ function drawBattle() {
     y += 32;
   }
 
-  Object.keys(towers).forEach((kind, i) => {
-    const x = 12 + (i % 2) * ((W - 32) / 2 + 8);
-    const ty = y + Math.floor(i / 2) * 36;
-    const tw = (W - 32) / 2;
-    if (selectedTower === kind) fillRoundGrad(x, ty, tw, 32, 10, [[0, '#fff3c4'], [1, '#ffd56a']]);
-    else fillRound(x, ty, tw, 32, 10, '#fffdf6');
-    icon(towerIcon[kind], x + 16, ty + 16, 14);
-    text(towers[kind].name + ' ' + towers[kind].cost, x + tw / 2 + 8, ty + 16, 11, '#4a3014', 'center');
-    hit(x, ty, tw, 32, () => buildOrSelect(kind));
+  const towerKinds = Object.keys(towers);
+  const tGap = 6;
+  const tw = (W - 24 - tGap * (towerKinds.length - 1)) / towerKinds.length;
+  const th = 64;
+  towerKinds.forEach((kind, i) => {
+    const def = towers[kind];
+    const x = 12 + i * (tw + tGap);
+    const selected = selectedTower === kind;
+    const afford = game.gold >= def.cost;
+    if (selected) {
+      fillRoundGrad(x, y, tw, th, 12, [[0, '#fff5cc'], [1, '#ffd466']]);
+      strokeRound(x, y, tw, th, 12, '#d98a16', 2);
+    } else {
+      fillRound(x, y, tw, th, 12, afford ? '#fffdf6' : '#efe9da', afford ? '#e5d3a7' : '#d6ccb4', 1.2);
+    }
+    icon(towerIcon[kind], x + tw / 2, y + 18, 22);
+    text(towerShort[kind], x + tw / 2, y + 39, 10.5, afford ? '#3f2610' : '#7b6c58', 'center', 700);
+    text(def.cost + ' · ' + towerRole[kind], x + tw / 2, y + 54, 9.5, afford ? '#b45309' : '#9b4d3e', 'center', 700);
+    hit(x, y, tw, th, () => buildOrSelect(kind));
   });
-  y += 76;
+  y += th + 8;
 
   const chosen = game.towers.find(t => t.pad === game.selectedPad);
   if (chosen) {
@@ -1499,19 +1530,29 @@ function drawBattle() {
     y += 30;
   }
 
-  const actionW = (W - 36) / 4;
+  const startLabel = game.ended ? '已结束' : game.active ? '战斗中' : game.wave === 0 ? '⚔️ 开始战斗' : '⚔️ 迎战';
+  const totalW = W - 24;
+  const gap = 5;
+  const primaryW = Math.round((totalW - gap * 3) * 0.34);
+  const subW = (totalW - gap * 3 - primaryW) / 3;
   const actions = [
-    [game.ended ? '已结束' : game.active ? '战斗中' : '迎战', () => beginWave(), true],
-    [chosen && chosen.level < 3 ? '升级' + (70 * chosen.level) : '升级', () => upgradeSelected(), false],
-    ['速度 ×' + game.speed, () => { game.speed = game.speed === 1 ? 2 : 1; }, false],
-    [game.paused ? '继续' : '暂停', () => togglePause(), false]
+    [startLabel, () => beginWave(), true, primaryW],
+    [chosen && chosen.level < 3 ? '升级' + (70 * chosen.level) : '升级', () => upgradeSelected(), false, subW],
+    ['速度×' + game.speed, () => { game.speed = game.speed === 1 ? 2 : 1; }, false, subW],
+    [game.paused ? '继续' : '暂停', () => togglePause(), false, subW]
   ];
-  actions.forEach((item, i) => {
-    const x = 12 + i * (actionW + 4);
-    if (item[2]) fillRoundGrad(x, y, actionW, 36, 12, [[0, '#ffbd4a'], [1, '#ff7a1a']]);
-    else fillRound(x, y, actionW, 36, 12, '#fffdf6');
-    text(item[0], x + actionW / 2, y + 18, 12, item[2] ? '#fff' : '#3d2513', 'center');
-    hit(x, y, actionW, 36, item[1]);
+  let ax = 12;
+  actions.forEach((item) => {
+    const bw = item[3];
+    if (item[2]) {
+      fillRoundGrad(ax, y, bw, 38, 12, [[0, '#ffc954'], [1, '#f06e14']]);
+      strokeRound(ax, y, bw, 38, 12, '#fff0b3', 1.5);
+    } else {
+      fillRound(ax, y, bw, 38, 12, '#fffdf6', '#dfd0ab', 1.2);
+    }
+    text(item[0], ax + bw / 2, y + 19, 12, item[2] ? '#fff' : '#3d2513', 'center', 800);
+    hit(ax, y, bw, 38, item[1]);
+    ax += bw + gap;
   });
 
   const fabY = box.top + box.height - 34;
@@ -1647,6 +1688,9 @@ function finishOverlay(ok) {
 }
 
 function draw() {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = true;
+  if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   hits.length = 0;
   if (screenName === 'home') drawHome();
   else if (screenName === 'heroes') drawHeroes();
@@ -1842,10 +1886,11 @@ function damage(enemy, amount, src = 'tower') {
     game.combo = combo;
     game.comboUntil = game.time + 1.7;
   }
+  const popColors = { arrow: '#ffe68a', fire: '#ff9044', ice: '#7ae8ff', lightning: '#c4b5fd', hero: '#6effb2', skill: '#5dffb0' };
   const gold = enemy.kind === 'boss' ? 180 : enemy.elite ? 22 : 12;
   game.fx.push({ t: 'hit', x: enemy.pos[0], z: enemy.pos[1], amount, src, kind: enemy.kind, kill, boss: enemy.kind === 'boss', gold, combo });
-  pushPop(enemy.pos[0], enemy.pos[1], String(Math.round(amount)), '#fff7d6', false);
-  if (src !== 'skill') audio.hit();
+  pushPop(enemy.pos[0], enemy.pos[1], String(Math.round(amount)), popColors[src] || '#fff7d6', src === 'skill' || src === 'lightning');
+  if (src !== 'skill') audio.hit(src);
   if (kill) {
     game.kills = (game.kills || 0) + 1;
     progression.track('kills');
@@ -1854,10 +1899,10 @@ function damage(enemy, amount, src = 'tower') {
     game.fallen.push({ ...enemy, expires: game.time + 1.05 });
   }
 }
-function shot(x, z, enemy, type) {
-  const flight = { fire: .58, arrow: .44, lightning: .28, ice: .42, hero: .36 };
-  game.shots.push({ x, z, tx: enemy.pos[0], tz: enemy.pos[1], type, time: game.time, duration: flight[type] || .3 });
-  audio.shot();
+function shot(x, z, enemy, type, level = 1) {
+  const flight = { fire: .56, arrow: .38, lightning: .24, ice: .42, hero: .36 };
+  game.shots.push({ x, z, tx: enemy.pos[0], tz: enemy.pos[1], type, level, time: game.time, duration: flight[type] || .3 });
+  audio.shot(type);
 }
 function heroAttack(enemy, amount) {
   const post = heroPost('guan') || heroPost(deployedFeatured());
@@ -1892,14 +1937,14 @@ function update(dt) {
     const enemy = marked && Math.hypot(marked.pos[0] - x, marked.pos[1] - z) < def.range ? marked : selectTarget(game.enemies, x, z, def.range, tower.order);
     if (!enemy) continue;
     const amount = def.damage * (1 + .6 * (tower.level - 1)) * game.towerDamage * game.volley;
-    damage(enemy, amount);
+    damage(enemy, amount, tower.type);
     if (tower.type === 'ice') enemy.slow = 1.5;
     if (tower.type === 'fire') {
       for (const near of game.enemies) {
-        if (near !== enemy && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < .8) damage(near, Math.round(amount * .35));
+        if (near !== enemy && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < .8) damage(near, Math.round(amount * .35), 'fire');
       }
     }
-    shot(x, z, enemy, tower.type);
+    shot(x, z, enemy, tower.type, tower.level);
     tower.lastFire = game.time;
     tower.target = [...enemy.pos];
     tower.cool = def.delay;
@@ -2079,10 +2124,17 @@ async function ensureField() {
         return node;
       });
       const box = battleBox();
-      glCanvas.width = W;
-      glCanvas.height = box.height;
-      glCanvas.clientWidth = W;
-      glCanvas.clientHeight = box.height;
+      glCanvas.logicalWidth = W;
+      glCanvas.logicalHeight = box.height;
+      glCanvas.width = Math.round(W * DPR);
+      glCanvas.height = Math.round(box.height * DPR);
+      if (globalThis.__MG.isWx) {
+        glCanvas.clientWidth = W;
+        glCanvas.clientHeight = box.height;
+      } else if (glCanvas.style) {
+        glCanvas.style.width = W + 'px';
+        glCanvas.style.height = box.height + 'px';
+      }
       field = new Battlefield(glCanvas, buttons, []);
       await field.load((n, total) => { loadingText = '载入模型 ' + n + ' / ' + total; });
       battleReady = true;

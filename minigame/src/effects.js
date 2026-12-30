@@ -216,61 +216,68 @@ export class Effects {
 
   trail(type,x,y,z) {
     if (type === 'fire') {
-      this.glow.spawn(x,y,z,rand(-.3,.3),rand(.2,.8),rand(-.3,.3),.34,.55,.14,Math.random()<.5?0xff5a12:0xffc14a,1,0,1);
-      if (Math.random()<.45*this.density) this.soft.spawn(x,y,z,0,.35,0,.55,.3,.7,0x6a4030,.5,-.1,1);
+      this.glow.spawn(x,y,z,rand(-.35,.35),rand(.25,.9),rand(-.35,.35),.38,.62,.15,Math.random()<.5?0xff4d10:0xffc84a,1,0,1);
+      if (Math.random()<.55*this.density) this.soft.spawn(x,y,z,rand(-.1,.1),.4,rand(-.1,.1),.6,.34,.78,0x5a3a2c,.58,-.1,1);
     } else if (type === 'ice') {
-      this.glow.spawn(x,y+.05,z,0,0,0,.28,.7,.2,0xbff8ff,.85);
-      this.glow.spawn(x,y,z,0,.05,0,.4,.35,.08,0xffffff,.7);
+      this.glow.spawn(x,y+.06,z,rand(-.2,.2),.12,rand(-.2,.2),.3,.75,.22,0x8cf4ff,.9);
+      this.glow.spawn(x,y,z,0,.08,0,.42,.38,.08,0xffffff,.75);
     } else if (type === 'lightning') {
-      this.glow.spawn(x,y,z,0,0,0,.16,.4,.08,0xf4fbff,1);
-      this.glow.spawn(x,y,z,0,0,0,.14,.22,.04,0x3d82ff,1);
+      this.glow.spawn(x+rand(-.1,.1),y+rand(-.08,.08),z+rand(-.1,.1),0,0,0,.15,.46,.08,0xe8f6ff,1);
+      this.glow.spawn(x+rand(-.14,.14),y,z+rand(-.14,.14),0,0,0,.16,.32,.05,0x7a6bff,1);
     } else if (type === 'hero') {
       this.glow.spawn(x,y,z,0,.1,0,.22,.48,.1,0x3dff9a,1);
       this.glow.spawn(x,y,z,rand(-.15,.15),rand(0,.2),rand(-.15,.15),.18,.18,.03,0xeafff4,.9);
     } else {
-      this.glow.spawn(x,y,z,0,.12,0,.22,.28,.05,0xffe7a0,1);
-      if (Math.random()<.35) this.glow.spawn(x,y,z,0,0,0,.16,.16,.03,0xff5a48,.95);
+      this.glow.spawn(x,y,z,0,.08,0,.24,.34,.05,0xffe785,1);
+      if (Math.random()<.45) this.glow.spawn(x,y,z,0,0,0,.18,.18,.03,0xff5a40,.95);
     }
   }
 
   impact(type,x,z) {
     if (type === 'fire') {
-      this.sparks(x,.25,z,0xffa040,18,3.4,{size:.32,life:.55,grav:5});
-      for (let i=0,c=this.count(8);i<c;i++) this.glow.spawn(x+rand(-.2,.2),.2,z+rand(-.2,.2),rand(-.5,.5),rand(.6,1.4),rand(-.5,.5),.4,.9,.3,i%2?0xff6a1e:0xffd060,1,0,2.5);
-      this.smoke(x,.3,z,0x5f534c,9,{size:.7,life:1.1,speed:1});
-      for (let i=0,c=this.count(6);i<c;i++) this.soft.spawn(x,.3,z,rand(-1.6,1.6),rand(1.5,3),rand(-1.6,1.6),.9,.14,.12,0x6b4a2f,1,9,0);
-      this.ring(x,z,0xff8a3a,{from:.2,to:1.15,life:.45,width:.16,fill:.6});
-      this.shake(.16);
+      this.sparks(x,.28,z,0xff9636,22,3.8,{size:.36,life:.58,grav:5.2});
+      for (let i=0,c=this.count(10);i<c;i++) this.glow.spawn(x+rand(-.25,.25),.22,z+rand(-.25,.25),rand(-.6,.6),rand(.7,1.6),rand(-.6,.6),.42,1.0,.32,i%2?0xff5514:0xffd45c,1,0,2.4);
+      this.smoke(x,.32,z,0x554840,10,{size:.76,life:1.15,speed:1.1});
+      for (let i=0,c=this.count(7);i<c;i++) this.soft.spawn(x,.3,z,rand(-1.8,1.8),rand(1.6,3.2),rand(-1.8,1.8),.92,.16,.12,0x6b4a2f,1,9,0);
+      this.ring(x,z,0xff6a24,{from:.2,to:1.35,life:.48,width:.18,fill:.65});
+      this.ring(x,z,0xffd66b,{from:.15,to:.85,life:.32,width:.12,fill:.4});
+      this.pillar(x,z,0xff7426,{radius:.42,height:1.8,life:.34});
+      this.shake(.2);
     } else if (type === 'ice') {
-      this.ring(x,z,0xe9fbff,{from:.2,to:1.35,life:.55,width:.08,fill:.15});
-      this.ring(x,z,0x3ec8e6,{from:.15,to:.85,life:.7,width:.16,fill:.45});
-      for (let i=0,c=this.count(5);i<c;i++) this.soft.spawn(x+rand(-.35,.35),.55,z+rand(-.35,.35),0,-.35,0,.9,.1,.06,0xffffff,.95,0,0,.4);
+      this.ring(x,z,0xe9fbff,{from:.2,to:1.45,life:.58,width:.09,fill:.2});
+      this.ring(x,z,0x34c6eb,{from:.15,to:.95,life:.72,width:.16,fill:.5});
+      for (let i=0,c=this.count(8);i<c;i++) this.glow.spawn(x+rand(-.45,.45),.25,z+rand(-.45,.45),rand(-.3,.3),rand(.45,1.1),rand(-.3,.3),.65,.22,.05,i%2?0xb8f6ff:0xffffff,.95,0,1.2);
     } else if (type === 'lightning') {
+      this.pillar(x,z,0x7c8cff,{radius:.24,height:2.7,life:.22});
+      this.ring(x,z,0x8ea8ff,{from:.12,to:.92,life:.28,width:.12,fill:.45});
       for (const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[.7,.7],[-.7,.7],[.7,-.7],[-.7,-.7]]) {
-        this.glow.spawn(x,.45,z,dx*3.2,.35,dz*3.2,.16,.16,.03,0xf7fbff,1);
+        this.glow.spawn(x,.45,z,dx*3.8,.45,dz*3.8,.2,.22,.04,0xe8f6ff,1);
+        this.glow.spawn(x,.45,z,dx*2.4,.2,dz*2.4,.22,.18,.04,0x8866ff,1);
       }
-      this.glow.spawn(x,.5,z,0,0,0,.1,.9,.25,0xd7ecff,1);
+      this.glow.spawn(x,.55,z,0,0,0,.14,1.1,.28,0xd7ecff,1);
     } else if (type === 'hero') {
       this.slash(x,z,0x3dff9a,{radius:1.05,start:-.4,sweep:Math.PI*1.15,life:.28,y:.65});
       this.sparks(x,.55,z,0x7dffb2,6,2.2,{size:.18,life:.26,grav:1.5});
     } else {
-      this.sparks(x,.55,z,0xffe08a,8,2.2,{size:.18,life:.28,grav:3});
-      this.sparks(x,.5,z,0xff4d3a,4,1.6,{size:.12,life:.22,grav:2});
-      this.ring(x,z,0xffe7a0,{from:.05,to:.42,life:.22,width:.1,fill:.7});
+      this.sparks(x,.58,z,0xffe485,10,2.5,{size:.22,life:.3,grav:3.2});
+      this.sparks(x,.52,z,0xff523b,5,1.8,{size:.14,life:.24,grav:2.2});
+      this.ring(x,z,0xffe796,{from:.06,to:.52,life:.24,width:.11,fill:.75});
     }
   }
 
   muzzle(type,x,y,z,range) {
     if (type === 'ice') {
-      this.ring(x,z,0x8fe8ff,{from:.2,to:range,life:.55,width:.06,alpha:.8});
-      this.ring(x,z,0xffffff,{from:.3,to:range*.7,life:.4,width:.05,alpha:.5});
+      this.ring(x,z,0x7ae8ff,{from:.22,to:range,life:.58,width:.08,alpha:.85});
+      this.ring(x,z,0xffffff,{from:.3,to:range*.72,life:.42,width:.06,alpha:.6});
     } else if (type === 'fire') {
-      this.smoke(x,y,z,0xd8c8a8,4,{size:.35,life:.5,speed:.5,alpha:.5});
+      this.smoke(x,y+.15,z,0xd8c8a8,5,{size:.4,life:.55,speed:.6,alpha:.55});
+      this.glow.spawn(x,y+.2,z,0,.35,0,.18,.75,.15,0xff8c2e,1);
     } else if (type === 'lightning') {
-      for (const dx of [-.2,0,.2]) this.glow.spawn(x+dx,y,z,0,.15,0,.1,.28,.06,0xf4fbff,1);
+      this.ring(x,z,0x8c9eff,{from:.12,to:.68,life:.2,y:.95,width:.12,alpha:.85});
+      for (const dx of [-.24,0,.24]) this.glow.spawn(x+dx,y+.1,z,0,.22,0,.14,.36,.06,dx===0?0xf4fbff:0x7e6bff,1);
     } else {
-      this.glow.spawn(x,y,z,0,.2,0,.12,.55,.1,0xfff0b0,1);
-      this.glow.spawn(x,y,z,0,.1,0,.1,.18,.04,0xff4d3a,1);
+      this.glow.spawn(x,y+.18,z,0,.22,0,.15,.65,.12,0xfff2a8,1);
+      this.glow.spawn(x,y+.12,z,0,.12,0,.12,.22,.05,0xff523b,1);
     }
   }
 
