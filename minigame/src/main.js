@@ -227,9 +227,9 @@ function placementLine() {
 }
 function starScore() { return game.hp >= 16 ? 3 : game.hp >= 9 ? 2 : 1; }
 function starGoalLine(score) {
-  if (score >= 3) return '三星达成：耐久留到了 16。';
-  if (score === 2) return '二星。再战并把耐久留到 16，就能拿三星。';
-  return '一星。耐久留到 9 拿二星，留到 16 拿三星。';
+  if (score >= 3) return '三星达成：剩余耐久 ' + game.hp + '（≥16）。';
+  if (score === 2) return '二星（剩余耐久 ' + game.hp + '）。耐久留到 16 可拿三星。';
+  return '一星（剩余耐久 ' + game.hp + '）。耐久留到 9 拿二星，16 拿三星。';
 }
 function nextRewardLine() {
   const save = progression.read();
@@ -1069,9 +1069,10 @@ function drawHeroes() {
 function drawSlotPicker() {
   ctx.fillStyle = 'rgba(8,16,14,.72)';
   ctx.fillRect(0, 0, W, H);
+  hit(0, 0, W, H, () => { slotPick = -1; });
   fillRound(24, 120, W - 48, 520, 18, '#143028');
+  hit(24, 120, W - 48, 520, () => {});
   text(slotNames[slotPick] + ' · 选择武将', W / 2, 150, 16, '#fff0bd', 'center');
-  hit(24, 120, W - 48, 40, () => {});
   const choices = [null, ...allHeroes];
   choices.forEach((kind, i) => {
     const y = 176 + i * 46;
@@ -1225,7 +1226,7 @@ function drawCamp() {
   fillRoundGrad(16, 888, W - 32, 44, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
   text('开始无尽守城', W / 2, 910, 15, '#472004', 'center');
   scrollHit(16, 888, W - 32, 44, () => startEndless());
-  text(message, W / 2, 952, 12, '#ffe9a8', 'center');
+  wrapText(message, 16, 944, W - 32, 11.5, '#ffe9a8');
   ctx.restore();
 }
 function heroNamesForCamp(i) { return ['刘备', '关羽', '张飞'][i]; }
@@ -1606,6 +1607,7 @@ function pushPop(x, z, label, color, big) {
 function drawReward() {
   ctx.fillStyle = 'rgba(8,16,14,.62)';
   ctx.fillRect(0, 0, W, H);
+  hit(0, 0, W, H, () => {});
   fillRound(20, 150, W - 40, 460, 18, '#fff8ea');
   fillRoundGrad(28, 162, 44, 36, 18, [[0, '#fff8e6'], [1, '#f3ddb0']]);
   text('‹', 50, 180, 22, '#6a4314', 'center');
@@ -1643,6 +1645,7 @@ function drawReward() {
 function drawBoon() {
   ctx.fillStyle = 'rgba(8,16,14,.62)';
   ctx.fillRect(0, 0, W, H);
+  hit(0, 0, W, H, () => {});
   fillRound(24, 240, W - 48, 220, 18, '#fff8ea');
   text('守城强化 · 任选其一', W / 2, 274, 16, '#173a2f', 'center');
   boonChoices.forEach((choice, i) => {
@@ -2338,6 +2341,12 @@ function bindInput() {
       drag = null;
     });
     screen.addEventListener('wheel', e => {
+      if (scrollableScreen() && slotPick < 0 && !reward && !boonChoices) {
+        e.preventDefault();
+        pageScroll = Math.max(0, pageScroll + e.deltaY * 0.8);
+        draw();
+        return;
+      }
       if (screenName !== 'battle' || (!e.ctrlKey && !e.altKey)) return;
       e.preventDefault();
       zoomBattle(e.deltaY > 0 ? 1.06 : 1 / 1.06);

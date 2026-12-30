@@ -17333,9 +17333,9 @@ void main(){
     return game.hp >= 16 ? 3 : game.hp >= 9 ? 2 : 1;
   }
   function starGoalLine(score) {
-    if (score >= 3) return "\u4E09\u661F\u8FBE\u6210\uFF1A\u8010\u4E45\u7559\u5230\u4E86 16\u3002";
-    if (score === 2) return "\u4E8C\u661F\u3002\u518D\u6218\u5E76\u628A\u8010\u4E45\u7559\u5230 16\uFF0C\u5C31\u80FD\u62FF\u4E09\u661F\u3002";
-    return "\u4E00\u661F\u3002\u8010\u4E45\u7559\u5230 9 \u62FF\u4E8C\u661F\uFF0C\u7559\u5230 16 \u62FF\u4E09\u661F\u3002";
+    if (score >= 3) return "\u4E09\u661F\u8FBE\u6210\uFF1A\u5269\u4F59\u8010\u4E45 " + game.hp + "\uFF08\u226516\uFF09\u3002";
+    if (score === 2) return "\u4E8C\u661F\uFF08\u5269\u4F59\u8010\u4E45 " + game.hp + "\uFF09\u3002\u8010\u4E45\u7559\u5230 16 \u53EF\u62FF\u4E09\u661F\u3002";
+    return "\u4E00\u661F\uFF08\u5269\u4F59\u8010\u4E45 " + game.hp + "\uFF09\u3002\u8010\u4E45\u7559\u5230 9 \u62FF\u4E8C\u661F\uFF0C16 \u62FF\u4E09\u661F\u3002";
   }
   function nextRewardLine() {
     const save = progression.read();
@@ -18383,10 +18383,13 @@ void main(){
   function drawSlotPicker() {
     ctx.fillStyle = "rgba(8,16,14,.72)";
     ctx.fillRect(0, 0, W, H);
-    fillRound(24, 120, W - 48, 520, 18, "#143028");
-    text(slotNames[slotPick] + " \xB7 \u9009\u62E9\u6B66\u5C06", W / 2, 150, 16, "#fff0bd", "center");
-    hit(24, 120, W - 48, 40, () => {
+    hit(0, 0, W, H, () => {
+      slotPick = -1;
     });
+    fillRound(24, 120, W - 48, 520, 18, "#143028");
+    hit(24, 120, W - 48, 520, () => {
+    });
+    text(slotNames[slotPick] + " \xB7 \u9009\u62E9\u6B66\u5C06", W / 2, 150, 16, "#fff0bd", "center");
     const choices = [null, ...allHeroes];
     choices.forEach((kind, i) => {
       const y2 = 176 + i * 46;
@@ -18566,7 +18569,7 @@ void main(){
     fillRoundGrad(16, 888, W - 32, 44, 14, [[0, "#ffe066"], [1, "#ef7b16"]]);
     text("\u5F00\u59CB\u65E0\u5C3D\u5B88\u57CE", W / 2, 910, 15, "#472004", "center");
     scrollHit(16, 888, W - 32, 44, () => startEndless());
-    text(message, W / 2, 952, 12, "#ffe9a8", "center");
+    wrapText(message, 16, 944, W - 32, 11.5, "#ffe9a8");
     ctx.restore();
   }
   function heroNamesForCamp(i) {
@@ -18954,6 +18957,8 @@ void main(){
   function drawReward() {
     ctx.fillStyle = "rgba(8,16,14,.62)";
     ctx.fillRect(0, 0, W, H);
+    hit(0, 0, W, H, () => {
+    });
     fillRound(20, 150, W - 40, 460, 18, "#fff8ea");
     fillRoundGrad(28, 162, 44, 36, 18, [[0, "#fff8e6"], [1, "#f3ddb0"]]);
     text("\u2039", 50, 180, 22, "#6a4314", "center");
@@ -19004,6 +19009,8 @@ void main(){
   function drawBoon() {
     ctx.fillStyle = "rgba(8,16,14,.62)";
     ctx.fillRect(0, 0, W, H);
+    hit(0, 0, W, H, () => {
+    });
     fillRound(24, 240, W - 48, 220, 18, "#fff8ea");
     text("\u5B88\u57CE\u5F3A\u5316 \xB7 \u4EFB\u9009\u5176\u4E00", W / 2, 274, 16, "#173a2f", "center");
     boonChoices.forEach((choice, i) => {
@@ -19782,6 +19789,12 @@ void main(){
         drag = null;
       });
       screen.addEventListener("wheel", (e) => {
+        if (scrollableScreen() && slotPick < 0 && !reward && !boonChoices) {
+          e.preventDefault();
+          pageScroll = Math.max(0, pageScroll + e.deltaY * 0.8);
+          draw();
+          return;
+        }
         if (screenName !== "battle" || !e.ctrlKey && !e.altKey) return;
         e.preventDefault();
         zoomBattle(e.deltaY > 0 ? 1.06 : 1 / 1.06);
