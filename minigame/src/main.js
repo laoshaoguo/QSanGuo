@@ -1876,6 +1876,20 @@ function drawBattle() {
       text('👹 ' + kindNames().boss, bx + 10, by + 14, 11, '#ffe48f', 'left', 800);
       text(Math.ceil(boss.hp) + '/' + Math.ceil(boss.max), bx + 64 + (bw - 74) / 2, by + 14, 9.5, '#fff', 'center', 800);
     }
+    if (game.boonTags && game.boonTags.length) {
+      let bx = 10;
+      let by = boss ? box.top + 42 : box.top + 8;
+      for (const tag of game.boonTags.slice(0, 6)) {
+        const label = '✨' + tag;
+        ctx.font = '700 9.5px ' + FONT;
+        const tw = Math.ceil(ctx.measureText(label).width) + 14;
+        if (bx + tw > W - 10) { bx = 10; by += 22; }
+        fillRoundGrad(bx, by, tw, 18, 9, [[0, 'rgba(32,66,54,.86)'], [1, 'rgba(18,40,33,.88)']]);
+        strokeRound(bx, by, tw, 18, 9, '#f5c65c', 1.1);
+        text(label, bx + tw / 2, by + 9, 9.5, '#ffe89c', 'center', 700);
+        bx += tw + 5;
+      }
+    }
     drawCoinFlies();
     drawBannerFx(box);
     drawDefeatAnim(box);
@@ -2280,12 +2294,15 @@ function drawReward() {
   if (reward.mode === 'revive') {
     drawBrokenGateMini(40, 204, W - 80, 108);
     text('城门失守 · 敌军破关而入', W / 2, 330, 14.5, '#991b1b', 'center', 800);
-    wrapTextTight('看一次激励视频可紧急重铸城门：耐久恢复至 8，本波敌军清退重新迎战（每局限 1 次）。', 40, 356, W - 80, 12.5, '#4a3d31');
-    const revBtn = drawButton(40, 434, W - 80, 50, 'gold', { r: 16, depth: 4, borderWidth: 2 });
-    drawSheen(40, 434, W - 80, 46, 16);
-    drawVectorIcon('tv', 68, revBtn.cy, 15);
-    text('看视频 · 重铸城门复活', W / 2 + 10, revBtn.cy, 15, '#472004', 'center', 800);
-    hit(40, 434, W - 80, 50, () => onRewarded('revive'));
+    const canRevive = !game.revived;
+    wrapTextTight(canRevive ? '看一次激励视频可紧急重铸城门：耐久恢复至 8，本波敌军清退重新迎战（每局限 1 次）。' : '本局已使用过重铸复活，请调整军械布局或前往营地强化武将再战！', 40, 356, W - 80, 12.5, '#4a3d31');
+    const revBtn = drawButton(40, 434, W - 80, 50, canRevive ? 'gold' : 'disabledLight', { r: 16, depth: 4, borderWidth: 2 });
+    if (canRevive) {
+      drawSheen(40, 434, W - 80, 46, 16);
+      drawVectorIcon('tv', 68, revBtn.cy, 15);
+    }
+    text(canRevive ? '看视频 · 重铸城门复活' : '本局已使用复活', W / 2 + (canRevive ? 10 : 0), revBtn.cy, 15, revBtn.color, 'center', 800);
+    if (canRevive) hit(40, 434, W - 80, 50, () => onRewarded('revive'));
     const retryBtn = drawButton(40, 496, (W - 88) / 2, 44, 'green', { r: 14, depth: 3.5 });
     text('↺ 重开本关', 40 + (W - 88) / 4, retryBtn.cy, 13.5, '#fff', 'center', 800);
     hit(40, 496, (W - 88) / 2, 44, () => { reward = null; resetBattle(); });
@@ -2524,6 +2541,7 @@ function resetBattle() {
   pruneFeaturedSlots();
   reward = null;
   boonChoices = null;
+  adOverlay = null;
   pops.length = 0;
   coinFlies.length = 0;
   shakeAmt = 0;
@@ -2656,7 +2674,7 @@ function update(dt) {
     game.fx.push({ t: 'defeat' });
     audio.defeat();
     message = '城破关失！可看视频重铸城门复活，或重开本关';
-    startDefeatAnim(!game.revived);
+    startDefeatAnim(true);
     return;
   }
   for (const tower of game.towers) {

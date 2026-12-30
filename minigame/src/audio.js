@@ -8,6 +8,44 @@ export function createMiniAudio() {
   try { muted = globalThis.localStorage.getItem(MUTE_KEY) === '1'; } catch {}
   let ctx;
   let master;
+  let bgmTimer = null;
+  let bgmStep = 0;
+  // Cheerful Chinese pentatonic melody (D major pentatonic: D4 E4 F#4 A4 B4 D5 E5 F#5 A5)
+  const melody = [
+    587.33, 659.25, 739.99, 880.0, 739.99, 659.25, 587.33, 0,
+    440.0, 587.33, 659.25, 739.99, 659.25, 587.33, 440.0, 0,
+    587.33, 739.99, 880.0, 987.77, 880.0, 739.99, 659.25, 587.33,
+    493.88, 587.33, 659.25, 587.33, 440.0, 0, 587.33, 0
+  ];
+  const bass = [293.66, 0, 220.0, 0, 246.94, 0, 220.0, 0];
+
+  function pluck(freq, dur, vol, type) {
+    if (!ctx || muted || ctx.state !== 'running' || !freq) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t);
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.014);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function startBgm() {
+    if (bgmTimer) return;
+    bgmTimer = setInterval(() => {
+      if (!ctx || muted || ctx.state !== 'running') return;
+      const note = melody[bgmStep % melody.length];
+      if (note) pluck(note, 0.32, 0.026, 'triangle');
+      const b = bass[bgmStep % bass.length];
+      if (b) pluck(b, 0.42, 0.018, 'sine');
+      bgmStep = (bgmStep + 1) % melody.length;
+    }, 340);
+  }
 
   function ensure() {
     if (ctx) return ctx;
@@ -26,6 +64,7 @@ export function createMiniAudio() {
   function unlock() {
     const audio = ensure();
     if (audio && audio.state === 'suspended' && audio.resume) audio.resume();
+    startBgm();
   }
 
   function beep(freq, dur, type, peak) {

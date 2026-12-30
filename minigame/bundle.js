@@ -16566,122 +16566,143 @@ void main(){
   var MUTE_KEY = "mengjiang_v25_mute";
   function createMiniAudio() {
     let muted = false;
-    try {
-      muted = globalThis.localStorage.getItem(MUTE_KEY) === "1";
-    } catch {
-    }
-    let ctx2;
+    try { muted = globalThis.localStorage.getItem(MUTE_KEY) === '1'; } catch {}
+    let ctx;
     let master;
+    let bgmTimer = null;
+    let bgmStep = 0;
+    // Cheerful Chinese pentatonic melody (D major pentatonic: D4 E4 F#4 A4 B4 D5 E5 F#5 A5)
+    const melody = [
+      587.33, 659.25, 739.99, 880.0, 739.99, 659.25, 587.33, 0,
+      440.0, 587.33, 659.25, 739.99, 659.25, 587.33, 440.0, 0,
+      587.33, 739.99, 880.0, 987.77, 880.0, 739.99, 659.25, 587.33,
+      493.88, 587.33, 659.25, 587.33, 440.0, 0, 587.33, 0
+    ];
+    const bass = [293.66, 0, 220.0, 0, 246.94, 0, 220.0, 0];
+
+    function pluck(freq, dur, vol, type) {
+      if (!ctx || muted || ctx.state !== 'running' || !freq) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime;
+      osc.type = type || 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(vol, t + 0.014);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
+    function startBgm() {
+      if (bgmTimer) return;
+      bgmTimer = setInterval(() => {
+        if (!ctx || muted || ctx.state !== 'running') return;
+        const note = melody[bgmStep % melody.length];
+        if (note) pluck(note, 0.32, 0.026, 'triangle');
+        const b = bass[bgmStep % bass.length];
+        if (b) pluck(b, 0.42, 0.018, 'sine');
+        bgmStep = (bgmStep + 1) % melody.length;
+      }, 340);
+    }
+
     function ensure() {
-      if (ctx2) return ctx2;
-      if (typeof wx !== "undefined" && wx.createWebAudioContext) ctx2 = wx.createWebAudioContext();
+      if (ctx) return ctx;
+      if (typeof wx !== 'undefined' && wx.createWebAudioContext) ctx = wx.createWebAudioContext();
       else {
         const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
-        if (AC) ctx2 = new AC();
+        if (AC) ctx = new AC();
       }
-      if (!ctx2) return null;
-      master = ctx2.createGain();
+      if (!ctx) return null;
+      master = ctx.createGain();
       master.gain.value = muted ? 0 : 0.8;
-      master.connect(ctx2.destination);
-      return ctx2;
+      master.connect(ctx.destination);
+      return ctx;
     }
+
     function unlock() {
-      const audio2 = ensure();
-      if (audio2 && audio2.state === "suspended" && audio2.resume) audio2.resume();
+      const audio = ensure();
+      if (audio && audio.state === 'suspended' && audio.resume) audio.resume();
+      startBgm();
     }
+
     function beep(freq, dur, type, peak) {
       if (!ensure() || muted) return;
-      if (ctx2.state === "suspended") return;
-      const osc = ctx2.createOscillator();
-      const gain = ctx2.createGain();
-      const t2 = ctx2.currentTime;
-      osc.type = type || "sine";
-      osc.frequency.setValueAtTime(freq, t2);
-      gain.gain.setValueAtTime(1e-4, t2);
-      gain.gain.exponentialRampToValueAtTime(peak || 0.08, t2 + 0.01);
-      gain.gain.exponentialRampToValueAtTime(1e-4, t2 + dur);
+      if (ctx.state === 'suspended') return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime;
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(peak || 0.08, t + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       osc.connect(gain);
       gain.connect(master);
       osc.start();
-      osc.stop(t2 + dur + 0.02);
+      osc.stop(t + dur + 0.02);
     }
+
+    function sweep(f0, f1, dur, type, peak, delay) {
+      if (!ensure() || muted) return;
+      if (ctx.state === 'suspended') return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + (delay || 0);
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(peak || 0.06, t + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(gain);
+      gain.connect(master);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    }
+
     return {
       unlock,
-      muted() {
-        return muted;
-      },
+      muted() { return muted; },
       setMuted(value) {
         muted = !!value;
-        try {
-          globalThis.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-        } catch {
-        }
+        try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
         if (master) master.gain.value = muted ? 0 : 0.8;
         return muted;
       },
-      toggle() {
-        return this.setMuted(!muted);
-      },
+      toggle() { return this.setMuted(!muted); },
       shot(kind) {
-        const sweep = (f0, f1, dur, type, peak, delay) => {
-          if (!ensure() || muted || ctx2.state === "suspended") return;
-          const osc = ctx2.createOscillator(), gain = ctx2.createGain(), t2 = ctx2.currentTime + (delay || 0);
-          osc.type = type || "sine";
-          osc.frequency.setValueAtTime(f0, t2);
-          osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t2 + dur);
-          gain.gain.setValueAtTime(1e-4, t2);
-          gain.gain.exponentialRampToValueAtTime(peak || 0.06, t2 + 8e-3);
-          gain.gain.exponentialRampToValueAtTime(1e-4, t2 + dur);
-          osc.connect(gain);
-          gain.connect(master);
-          osc.start(t2);
-          osc.stop(t2 + dur + 0.02);
-        };
-        if (kind === "fire") {
-          sweep(170, 62, 0.19, "sawtooth", 0.075);
-          sweep(120, 48, 0.16, "triangle", 0.06, 0.03);
-        } else if (kind === "ice") {
-          sweep(145, 58, 0.22, "sine", 0.095);
-          sweep(290, 120, 0.1, "triangle", 0.045);
-        } else if (kind === "lightning") {
-          sweep(1240, 520, 0.065, "sawtooth", 0.055);
-          sweep(1520, 680, 0.07, "square", 0.048, 0.045);
-        } else if (kind === "hero") {
-          sweep(620, 260, 0.12, "sawtooth", 0.065);
+        if (kind === 'fire') {
+          sweep(170, 62, 0.19, 'sawtooth', 0.075);
+          sweep(120, 48, 0.16, 'triangle', 0.06, 0.03);
+        } else if (kind === 'ice') {
+          sweep(145, 58, 0.22, 'sine', 0.095);
+          sweep(290, 120, 0.1, 'triangle', 0.045);
+        } else if (kind === 'lightning') {
+          sweep(1240, 520, 0.065, 'sawtooth', 0.055);
+          sweep(1520, 680, 0.07, 'square', 0.048, 0.045);
+        } else if (kind === 'hero') {
+          sweep(620, 260, 0.12, 'sawtooth', 0.065);
         } else {
-          sweep(780, 340, 0.075, "triangle", 0.055);
+          sweep(780, 340, 0.075, 'triangle', 0.055);
         }
       },
       hit(kind) {
-        if (kind === "fire") beep(115, 0.12, "sawtooth", 0.06);
-        else if (kind === "lightning") beep(840, 0.055, "square", 0.045);
-        else if (kind === "ice") beep(380, 0.08, "sine", 0.045);
-        else beep(210, 0.055, "triangle", 0.045);
+        if (kind === 'fire') sweep(130, 48, 0.14, 'sawtooth', 0.065);
+        else if (kind === 'lightning') sweep(960, 340, 0.06, 'square', 0.045);
+        else if (kind === 'ice') sweep(460, 220, 0.08, 'sine', 0.045);
+        else beep(210, 0.055, 'triangle', 0.045);
       },
-      leak() {
-        beep(110, 0.16, "sawtooth", 0.06);
-      },
-      skill() {
-        beep(880, 0.16, "sawtooth", 0.07);
-      },
-      order() {
-        beep(523, 0.12, "square", 0.08);
-      },
-      roar() {
-        beep(82, 0.28, "sawtooth", 0.08);
-      },
-      win() {
-        beep(660, 0.18, "sine", 0.07);
-      },
-      victory() {
-        beep(784, 0.2, "triangle", 0.08);
-      },
-      defeat() {
-        beep(196, 0.24, "sine", 0.08);
-      },
-      tap() {
-        beep(520, 0.05, "sine", 0.04);
-      }
+      leak() { beep(110, 0.16, 'sawtooth', 0.06); },
+      skill() { beep(880, 0.16, 'sawtooth', 0.07); },
+      order() { beep(523, 0.12, 'square', 0.08); },
+      roar() { beep(82, 0.28, 'sawtooth', 0.08); },
+      win() { beep(660, 0.18, 'sine', 0.07); },
+      victory() { beep(784, 0.2, 'triangle', 0.08); },
+      defeat() { beep(196, 0.24, 'sine', 0.08); },
+      tap() { beep(520, 0.05, 'sine', 0.04); }
     };
   }
 
@@ -19182,6 +19203,20 @@ void main(){
         text('👹 ' + kindNames().boss, bx + 10, by + 14, 11, '#ffe48f', 'left', 800);
         text(Math.ceil(boss.hp) + '/' + Math.ceil(boss.max), bx + 64 + (bw - 74) / 2, by + 14, 9.5, '#fff', 'center', 800);
       }
+      if (game.boonTags && game.boonTags.length) {
+        let bx = 10;
+        let by = boss ? box.top + 42 : box.top + 8;
+        for (const tag of game.boonTags.slice(0, 6)) {
+          const label = '✨' + tag;
+          ctx.font = '700 9.5px ' + FONT;
+          const tw = Math.ceil(ctx.measureText(label).width) + 14;
+          if (bx + tw > W - 10) { bx = 10; by += 22; }
+          fillRoundGrad(bx, by, tw, 18, 9, [[0, 'rgba(32,66,54,.86)'], [1, 'rgba(18,40,33,.88)']]);
+          strokeRound(bx, by, tw, 18, 9, '#f5c65c', 1.1);
+          text(label, bx + tw / 2, by + 9, 9.5, '#ffe89c', 'center', 700);
+          bx += tw + 5;
+        }
+      }
       drawCoinFlies();
       drawBannerFx(box);
       drawDefeatAnim(box);
@@ -19587,12 +19622,15 @@ void main(){
     if (reward.mode === 'revive') {
       drawBrokenGateMini(40, 204, W - 80, 108);
       text('城门失守 · 敌军破关而入', W / 2, 330, 14.5, '#991b1b', 'center', 800);
-      wrapTextTight('看一次激励视频可紧急重铸城门：耐久恢复至 8，本波敌军清退重新迎战（每局限 1 次）。', 40, 356, W - 80, 12.5, '#4a3d31');
-      const revBtn = drawButton(40, 434, W - 80, 50, 'gold', { r: 16, depth: 4, borderWidth: 2 });
-      drawSheen(40, 434, W - 80, 46, 16);
-      drawVectorIcon('tv', 68, revBtn.cy, 15);
-      text('看视频 · 重铸城门复活', W / 2 + 10, revBtn.cy, 15, '#472004', 'center', 800);
-      hit(40, 434, W - 80, 50, () => onRewarded('revive'));
+      const canRevive = !game.revived;
+      wrapTextTight(canRevive ? '看一次激励视频可紧急重铸城门：耐久恢复至 8，本波敌军清退重新迎战（每局限 1 次）。' : '本局已使用过重铸复活，请调整军械布局或前往营地强化武将再战！', 40, 356, W - 80, 12.5, '#4a3d31');
+      const revBtn = drawButton(40, 434, W - 80, 50, canRevive ? 'gold' : 'disabledLight', { r: 16, depth: 4, borderWidth: 2 });
+      if (canRevive) {
+        drawSheen(40, 434, W - 80, 46, 16);
+        drawVectorIcon('tv', 68, revBtn.cy, 15);
+      }
+      text(canRevive ? '看视频 · 重铸城门复活' : '本局已使用复活', W / 2 + (canRevive ? 10 : 0), revBtn.cy, 15, revBtn.color, 'center', 800);
+      if (canRevive) hit(40, 434, W - 80, 50, () => onRewarded('revive'));
       const retryBtn = drawButton(40, 496, (W - 88) / 2, 44, 'green', { r: 14, depth: 3.5 });
       text('↺ 重开本关', 40 + (W - 88) / 4, retryBtn.cy, 13.5, '#fff', 'center', 800);
       hit(40, 496, (W - 88) / 2, 44, () => { reward = null; resetBattle(); });
@@ -19842,6 +19880,7 @@ void main(){
     pruneFeaturedSlots();
     reward = null;
     boonChoices = null;
+    adOverlay = null;
     pops.length = 0;
     coinFlies.length = 0;
     shakeAmt = 0;
@@ -19973,7 +20012,7 @@ void main(){
       game.fx.push({ t: 'defeat' });
       audio.defeat();
       message = '城破关失！可看视频重铸城门复活，或重开本关';
-      startDefeatAnim(!game.revived);
+      startDefeatAnim(true);
       return;
     }
     for (const tower of game.towers) {
