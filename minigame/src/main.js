@@ -78,10 +78,14 @@ const supplyOptions = [
   ['抢修城门', '恢复 4 耐久', () => { game.hp = Math.min(20, game.hp + 4); }]
 ];
 const boons = [
-  ['军械伤害 +15%', () => { game.towerDamage *= 1.15; }],
-  ['城寨恢复 5 耐久', () => { game.hp = Math.min(20, game.hp + 5); }],
-  ['青龙斩冷却缩短 2 秒', () => { game.quickSkill = Math.min(10, game.quickSkill + 2); }],
-  ['获得 180 军饷', () => { gainGold(180); }]
+  ['箭楼齐射 +1', '所有弓弩箭楼每次多射 1 支副箭', '弓弩流', () => { game.arrowSplit = (game.arrowSplit || 0) + 1; }],
+  ['霹雳灼烧', '投石命中附带 3 秒烈火灼烧伤害', '火攻流', () => { game.fireBurn = true; }],
+  ['战鼓寒冰', '战鼓重击附加深度减速与碎冰加伤', '控制流', () => { game.iceFreeze = true; }],
+  ['连弩弹射', '诸葛连弩电弧额外弹射附近 2 名敌军', '雷电流', () => { game.chainLightning = true; }],
+  ['全军伤害 +18%', '所有军械基础攻击力永久提升 18%', '通用', () => { game.towerDamage *= 1.18; }],
+  ['疾风射速 +15%', '所有军械装填与发射速度提升 15%', '通用', () => { game.fireRate = (game.fireRate || 1) * 1.15; }],
+  ['城门抢修 +5', '立刻抢修城门，恢复 5 点耐久', '守城', () => { game.hp = Math.min(20, game.hp + 5); }],
+  ['军饷补给 +180', '立刻获得 180 军饷用于建塔升级', '经济', () => { gainGold(180); }]
 ];
 const segments = path.slice(1).map(([x, z], i) => {
   const [sx, sz] = path[i];
@@ -97,7 +101,53 @@ const GIFT_KEY = 'mengjiang_v25_chapter_gift';
 const NAME_KEY = 'mengjiang_v24_player_name';
 const ID_KEY = 'mengjiang_v24_player_id';
 const DAILY_BEST_KEY = 'mengjiang_v24_daily_personal_best';
+const IDLE_KEY = 'mengjiang_v27_idle';
+const AD_FREQ_KEY = 'mengjiang_v27_ad_freq';
 const progression = createProgression(() => globalThis.localStorage, 'mengjiang_v25_camp', todayKey);
+
+function readIdleState() {
+  const now = Date.now();
+  const saved = readJSON(IDLE_KEY, null);
+  if (!saved || typeof saved.lastAt !== 'number') {
+    const init = { lastAt: now - 30 * 60000 };
+    writeJSON(IDLE_KEY, init);
+    return init;
+  }
+  return saved;
+}
+function idleHarvest() {
+  const saved = readIdleState();
+  const mins = Math.max(0, Math.min(480, Math.floor((Date.now() - saved.lastAt) / 60000)));
+  return { mins, coins: mins * 2 };
+}
+function claimIdle(mult) {
+  const h = idleHarvest();
+  if (h.coins <= 0) { message = '屯田铜钱正在累积中，稍后再来收获吧。'; return 0; }
+  const total = h.coins * (mult || 1);
+  const save = progression.read();
+  save.coins = (save.coins || 0) + total;
+  writeJSON('mengjiang_v25_camp', save);
+  writeJSON(IDLE_KEY, { lastAt: Date.now() });
+  audio.tap();
+  message = (mult > 1 ? '双倍屯田收获！' : '屯田收获！') + '军营铜钱 +' + total;
+  return total;
+}
+let lastInterstitialAt = 0;
+function maybeShowInterstitial() {
+  const freq = readJSON(AD_FREQ_KEY, { battles: 0 });
+  freq.battles = (freq.battles || 0) + 1;
+  writeJSON(AD_FREQ_KEY, freq);
+  if (freq.battles <= 2 || freq.battles % 2 !== 0) return;
+  if (Date.now() - lastInterstitialAt < 90000) return;
+  if (!privacyAgreed()) return;
+  lastInterstitialAt = Date.now();
+  if (globalThis.__MG.isWx && typeof wx !== 'undefined' && wx.createInterstitialAd) {
+    try {
+      const ad = wx.createInterstitialAd({ adUnitId: 'adunit-placeholder-interstitial-test' });
+      ad.show().catch(() => {});
+    } catch {}
+  }
+}
 
 function defaultRoster() {
   return { unlocked: { liu: true, guan: false, zhang: false }, slots: ['liu', null, null], tokens: 0, likes: 0, shares: 0, ads: 0, dailyToken: '', likesDay: '', sharesDay: '', adsDay: '' };
@@ -136,6 +186,17 @@ stars = stars.map(n => Number.isInteger(n) ? Math.max(0, Math.min(3, n)) : 0);
 const portraits = {};
 const hits = [];
 const pops = [];
+const coinFlies = [];
+let shakeAmt = 0;
+let bannerFx = null;
+let defeatAnim = null;
+const ambientSeeds = Array.from({ length: 16 }, (_, i) => ({
+  x: ((i * 73) % 100) / 100,
+  y: ((i * 41) % 100) / 100,
+  s: 0.7 + (i % 4) * 0.28,
+  v: 0.045 + (i % 5) * 0.015,
+  p: i * 1.17
+}));
 let screenName = 'home';
 let message = '先点地基，再选军械';
 let field = null;
@@ -164,6 +225,8 @@ const game = {
   volley: 1, claimedWave: 0, pendingBoon: false, towerDamage: 1, quickSkill: 0,
   guestCooldown: 0, guestAttack: 0, heroCooldown: 0, roarCooldown: 0,
   earned: 0, revived: false, goldDoubled: false,
+  adGoldUsed: false, speed3x: false, trialGuan: false,
+  arrowSplit: 0, fireBurn: false, iceFreeze: false, chainLightning: false, fireRate: 1, boonTags: [],
   heroTraining: [{ level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }]
 };
 
@@ -183,20 +246,29 @@ function frontierLevel() {
   return firstOpen >= 0 ? firstOpen : levels.length - 1;
 }
 function heroGrowthPoints() { return Math.min(9, stars.reduce((total, n) => total + n, 0)); }
-function heroDeployed(kind) { return roster.slots.includes(kind); }
+function activeSlots() { return screenName === 'battle' ? game.slots : roster.slots; }
+function heroDeployed(kind) { return activeSlots().includes(kind); }
 function heroPost(kind) {
-  const slot = roster.slots.indexOf(kind);
+  const slot = activeSlots().indexOf(kind);
   return slot < 0 ? null : slotPosts[slot];
 }
 function heroReady(kind) {
   if (!kind) return false;
   if (roster.unlocked[kind]) return true;
+  if (kind === 'guan' && game.trialGuan) return true;
   const feat = featuredHeroes[kind];
   return !!(feat && campaignMode() && currentChapter() === feat.chapter);
 }
 function syncRoster() {
   game.slots = [...roster.slots];
   game.unlocked = { ...roster.unlocked };
+  if (game.trialGuan) {
+    game.unlocked.guan = true;
+    if (!game.slots.includes('guan')) {
+      const empty = game.slots.indexOf(null);
+      game.slots[empty >= 0 ? empty : 1] = 'guan';
+    }
+  }
 }
 function pruneFeaturedSlots() {
   let changed = false;
@@ -391,6 +463,79 @@ function strokeRound(x, y, w, h, r, color, width) {
   roundRect(x, y, w, h, r);
   ctx.stroke();
 }
+const BTN_THEMES = {
+  gold: { lip: '#9e4706', stops: [[0, '#ffe87c'], [0.52, '#ffa926'], [1, '#eb7212']], border: '#fff6c7', text: '#4a1f03', gloss: 'rgba(255,255,255,.38)' },
+  green: { lip: '#165735', stops: [[0, '#62d696'], [0.55, '#35a96b'], [1, '#23834f']], border: '#bdf6d4', text: '#ffffff', gloss: 'rgba(255,255,255,.28)' },
+  jade: { lip: '#0c1f19', stops: [[0, '#326052'], [1, '#1d3c33']], border: '#548d7a', text: '#fff2c8', gloss: 'rgba(255,255,255,.14)' },
+  cream: { lip: '#cbb486', stops: [[0, '#fffefb'], [1, '#f4e6c7']], border: '#e3c88e', text: '#47280d', gloss: 'rgba(255,255,255,.55)' },
+  crimson: { lip: '#4b1a15', stops: [[0, '#b9483b'], [1, '#7c2921']], border: '#f2a99c', text: '#fff0e6', gloss: 'rgba(255,255,255,.2)' },
+  disabled: { lip: '#18211e', stops: [[0, '#33403c'], [1, '#26312d']], border: '#465650', text: '#94aba2', gloss: 'rgba(255,255,255,.06)' },
+  disabledLight: { lip: '#c8bea8', stops: [[0, '#ebe4d5'], [1, '#ded5c2']], border: '#d0c5ad', text: '#8d806d', gloss: 'rgba(255,255,255,.2)' }
+};
+function drawButton(x, y, w, h, themeName, opts) {
+  const t = BTN_THEMES[themeName] || BTN_THEMES.jade;
+  const o = opts || {};
+  const r = o.r != null ? o.r : Math.min(14, h / 2);
+  const depth = o.depth != null ? o.depth : (h >= 40 ? 4 : 3);
+  const faceH = Math.max(8, h - depth);
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  roundRect(x, y + 2, w, h, r);
+  ctx.fill();
+  fillRound(x, y + depth, w, faceH, r, t.lip);
+  fillRoundGrad(x, y, w, faceH, r, t.stops);
+  if (o.gloss !== false && faceH >= 18) {
+    ctx.save();
+    roundRect(x + 2, y + 1.5, w - 4, Math.max(6, faceH * 0.44), Math.max(4, r - 2));
+    ctx.fillStyle = t.gloss;
+    ctx.fill();
+    ctx.restore();
+  }
+  strokeRound(x + 0.5, y + 0.5, w - 1, faceH - 1, r, o.border || t.border, o.borderWidth || 1.5);
+  ctx.restore();
+  return { cy: y + faceH / 2, color: t.text };
+}
+function drawPanel(x, y, w, h, r, variant) {
+  ctx.save();
+  if (variant === 'goldBanner') {
+    fillRoundGrad(x, y, w, h, r, [[0, 'rgba(244,197,104,.24)'], [1, 'rgba(186,126,38,.14)']]);
+    strokeRound(x, y, w, h, r, 'rgba(242,199,112,.48)', 1.2);
+  } else if (variant === 'darkCardHighlight') {
+    fillRoundGrad(x, y, w, h, r, [[0, 'rgba(66,46,18,.92)'], [1, 'rgba(42,29,12,.92)']]);
+    strokeRound(x, y, w, h, r, '#e6b255', 1.6);
+  } else if (variant === 'parchment') {
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    roundRect(x, y + 3, w, h, r);
+    ctx.fill();
+    fillRoundGrad(x, y, w, h, r, [[0, '#fffaf0'], [1, '#f7ebd1']]);
+    strokeRound(x, y, w, h, r, '#e1a84f', 2.4);
+  } else {
+    fillRoundGrad(x, y, w, h, r, [[0, 'rgba(25,54,45,.82)'], [1, 'rgba(14,32,27,.86)']]);
+    strokeRound(x, y, w, h, r, 'rgba(130,189,165,.26)', 1.2);
+  }
+  ctx.restore();
+}
+function drawModalShell(x, y, w, h, title, dark) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0,0,0,.38)';
+  roundRect(x, y + 6, w, h, 20);
+  ctx.fill();
+  if (dark) {
+    fillRoundGrad(x, y, w, h, 20, [[0, '#1c4438'], [1, '#102821']]);
+    strokeRound(x, y, w, h, 20, '#d8a850', 2.2);
+    strokeRound(x + 4, y + 4, w - 8, h - 8, 16, 'rgba(255,232,168,.2)', 1);
+  } else {
+    fillRoundGrad(x, y, w, h, 20, [[0, '#fffbf2'], [1, '#f8ebd0']]);
+    strokeRound(x, y, w, h, 20, '#dfa54a', 2.5);
+    strokeRound(x + 4, y + 4, w - 8, h - 8, 16, 'rgba(223,165,74,.28)', 1);
+  }
+  if (title) {
+    fillRoundGrad(x + 28, y - 16, w - 56, 34, 17, [[0, '#ffe374'], [0.55, '#f8a224'], [1, '#dc6d10']]);
+    strokeRound(x + 28, y - 16, w - 56, 34, 17, '#fff6ca', 1.8);
+    text(title, x + w / 2, y + 1, 16, '#4a1f03', 'center', 800);
+  }
+  ctx.restore();
+}
 function drawSprite(img, dx, dy, dw, dh) {
   const scale = Math.min(dw / img.width, dh / img.height);
   const w = img.width * scale;
@@ -402,6 +547,132 @@ function icon(glyph, x, y, size) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(glyph, x, y);
+}
+function drawVectorIcon(kind, x, y, size) {
+  const s = size * 0.5;
+  ctx.save();
+  ctx.translate(x, y);
+  if (kind === 'coin') {
+    const g = ctx.createRadialGradient(-s * 0.3, -s * 0.3, s * 0.1, 0, 0, s);
+    g.addColorStop(0, '#fff5a8'); g.addColorStop(0.55, '#f6b724'); g.addColorStop(1, '#c46f09');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9a4f04'; ctx.lineWidth = Math.max(1, s * 0.16); ctx.stroke();
+    ctx.fillStyle = '#8b4506';
+    ctx.fillRect(-s * 0.26, -s * 0.26, s * 0.52, s * 0.52);
+    ctx.strokeStyle = '#ffe994'; ctx.lineWidth = Math.max(0.8, s * 0.1);
+    ctx.strokeRect(-s * 0.26, -s * 0.26, s * 0.52, s * 0.52);
+  } else if (kind === 'heart') {
+    const g = ctx.createLinearGradient(0, -s, 0, s);
+    g.addColorStop(0, '#ff6b81'); g.addColorStop(1, '#c81d45');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, s * 0.85);
+    ctx.bezierCurveTo(-s * 1.15, s * 0.15, -s * 1.05, -s * 0.9, 0, -s * 0.3);
+    ctx.bezierCurveTo(s * 1.05, -s * 0.9, s * 1.15, s * 0.15, 0, s * 0.85);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    ctx.beginPath(); ctx.arc(-s * 0.34, -s * 0.28, s * 0.2, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'flag') {
+    ctx.strokeStyle = '#8b4c14'; ctx.lineWidth = Math.max(1.5, s * 0.22); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-s * 0.45, -s * 0.85); ctx.lineTo(-s * 0.45, s * 0.9); ctx.stroke();
+    ctx.fillStyle = '#e03131';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.38, -s * 0.8); ctx.lineTo(s * 0.88, -s * 0.42); ctx.lineTo(-s * 0.38, s * 0.08);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#ffd466'; ctx.lineWidth = Math.max(0.8, s * 0.12); ctx.stroke();
+  } else if (kind === 'sound' || kind === 'mute') {
+    ctx.fillStyle = '#fff2cf';
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.72, -s * 0.3); ctx.lineTo(-s * 0.28, -s * 0.3); ctx.lineTo(s * 0.18, -s * 0.72);
+    ctx.lineTo(s * 0.18, s * 0.72); ctx.lineTo(-s * 0.28, s * 0.3); ctx.lineTo(-s * 0.72, s * 0.3);
+    ctx.closePath(); ctx.fill();
+    if (kind === 'sound') {
+      ctx.strokeStyle = '#ffe082'; ctx.lineWidth = Math.max(1.4, s * 0.18); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(s * 0.2, 0, s * 0.42, -0.7, 0.7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s * 0.2, 0, s * 0.74, -0.7, 0.7); ctx.stroke();
+    } else {
+      ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = Math.max(1.8, s * 0.22); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(s * 0.35, -s * 0.42); ctx.lineTo(s * 0.88, s * 0.42);
+      ctx.moveTo(s * 0.88, -s * 0.42); ctx.lineTo(s * 0.35, s * 0.42); ctx.stroke();
+    }
+  } else if (kind === 'arrow') {
+    ctx.rotate(-0.68);
+    ctx.strokeStyle = '#7c4314'; ctx.lineWidth = Math.max(2, s * 0.26); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-s * 0.15, 0, s * 0.78, -1.15, 1.15); ctx.stroke();
+    ctx.strokeStyle = '#f5e4bc'; ctx.lineWidth = Math.max(1, s * 0.12);
+    ctx.beginPath(); ctx.moveTo(s * 0.16, -s * 0.72); ctx.lineTo(-s * 0.45, 0); ctx.lineTo(s * 0.16, s * 0.72); ctx.stroke();
+    ctx.strokeStyle = '#5a2d0c'; ctx.lineWidth = Math.max(1.8, s * 0.2);
+    ctx.beginPath(); ctx.moveTo(-s * 0.78, 0); ctx.lineTo(s * 0.72, 0); ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(s * 0.96, 0); ctx.lineTo(s * 0.48, -s * 0.3); ctx.lineTo(s * 0.48, s * 0.3); ctx.closePath(); ctx.fill();
+  } else if (kind === 'fire') {
+    const g = ctx.createRadialGradient(-s * 0.2, -s * 0.25, s * 0.1, 0, s * 0.08, s * 0.85);
+    g.addColorStop(0, '#fff3a0'); g.addColorStop(0.42, '#ff7b1c'); g.addColorStop(0.85, '#b82412'); g.addColorStop(1, '#581108');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, s * 0.12, s * 0.76, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffcb47';
+    ctx.beginPath(); ctx.moveTo(-s * 0.4, -s * 0.45); ctx.quadraticCurveTo(0, -s * 1.15, s * 0.42, -s * 0.42); ctx.quadraticCurveTo(0, -s * 0.65, -s * 0.4, -s * 0.45); ctx.fill();
+  } else if (kind === 'ice') {
+    ctx.fillStyle = '#b91c1c';
+    ctx.beginPath(); ctx.ellipse(0, s * 0.1, s * 0.82, s * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f5c242'; ctx.lineWidth = Math.max(1.5, s * 0.18); ctx.stroke();
+    ctx.fillStyle = '#fff5d6';
+    ctx.beginPath(); ctx.ellipse(0, -s * 0.18, s * 0.66, s * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7c4314'; ctx.lineWidth = Math.max(1.6, s * 0.18); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-s * 0.72, -s * 0.76); ctx.lineTo(-s * 0.16, -s * 0.2); ctx.moveTo(s * 0.72, -s * 0.76); ctx.lineTo(s * 0.16, -s * 0.2); ctx.stroke();
+  } else if (kind === 'lightning') {
+    const g = ctx.createLinearGradient(0, -s, 0, s);
+    g.addColorStop(0, '#fff7a8'); g.addColorStop(0.5, '#facc15'); g.addColorStop(1, '#9333ea');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(s * 0.16, -s * 0.94); ctx.lineTo(-s * 0.56, s * 0.08); ctx.lineTo(-s * 0.02, s * 0.08);
+    ctx.lineTo(-s * 0.22, s * 0.96); ctx.lineTo(s * 0.58, -s * 0.12); ctx.lineTo(s * 0.04, -s * 0.12);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#581c87'; ctx.lineWidth = Math.max(1, s * 0.12); ctx.stroke();
+  } else if (kind === 'tv') {
+    fillRound(-s * 0.9, -s * 0.68, s * 1.8, s * 1.36, s * 0.32, '#fff5cc', '#a44a06', Math.max(1.2, s * 0.14));
+    ctx.fillStyle = '#d9480f';
+    ctx.beginPath(); ctx.moveTo(-s * 0.24, -s * 0.34); ctx.lineTo(s * 0.44, 0); ctx.lineTo(-s * 0.24, s * 0.34); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+function drawSheen(x, y, w, h, r) {
+  const phase = (performance.now() * 0.00055) % 2.2;
+  if (phase > 1) return;
+  const sx = x - w * 0.3 + phase * (w * 1.6);
+  ctx.save();
+  roundRect(x, y, w, h, r);
+  ctx.clip();
+  const grad = ctx.createLinearGradient(sx - 26, y, sx + 26, y + h);
+  grad.addColorStop(0, 'rgba(255,255,255,0)');
+  grad.addColorStop(0.5, 'rgba(255,255,255,.42)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(sx - 34, y, 68, h);
+  ctx.restore();
+}
+function drawAmbientParticles(x, y, w, h, chapter, alpha) {
+  const now = performance.now() * 0.001;
+  const colors = ['#ffb7c5', '#e7d5b5', '#ff9b54', '#d8f0e4', '#ff7b29', '#ffffff'];
+  const color = colors[Math.max(0, Math.min(5, chapter | 0))];
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.globalAlpha = alpha || 0.72;
+  ctx.fillStyle = color;
+  for (const p of ambientSeeds) {
+    const py = y + ((p.y + now * p.v) % 1) * h;
+    const px = x + ((p.x + Math.sin(now * 1.3 + p.p) * 0.04 + 1) % 1) * w;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(now * 1.4 + p.p);
+    ctx.beginPath();
+    if (chapter === 5 || chapter === 4) ctx.arc(0, 0, 2.4 * p.s, 0, Math.PI * 2);
+    else ctx.ellipse(0, 0, 3.8 * p.s, 2.0 * p.s, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
 }
 function wrapText(str, x, y, max, size, color) {
   ctx.font = '500 ' + size + 'px ' + FONT;
@@ -534,8 +805,21 @@ async function onRewarded(kind) {
   audio.tap();
   if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   if (kind === 'ads' && collectClaimed('ads')) { message = '今日看广告已经领过义军令了。'; draw(); return; }
+  const titles = {
+    startGold: ['天降军饷 · 激励视频', '看完视频立刻获得 +180 开局军饷（每局限领 1 次）。'],
+    speed3x: ['三倍疾行 · 激励视频', '看完视频本局解锁 3× 极速战斗，畅快推关！'],
+    trialGuan: ['武圣助战 · 激励视频', '看完视频关羽本局免费上阵，可释放全屏青龙斩！'],
+    supplyAll: ['军需全收 · 激励视频', '看完视频一次性领走全部 3 项波间补给！'],
+    boonAll: ['强化全拿 · 激励视频', '看完视频同时获得全部 3 项肉鸽流派强化！'],
+    idleDouble: ['双倍屯田 · 激励视频', '看完视频双倍领取军营离线屯田铜钱！']
+  };
   if (!globalThis.__MG.isWx) {
-    adOverlay = { kind: kind || 'rewarded', title: '激励视频 · 测试占位', body: '广告位 ' + REWARDED_AD_UNIT_ID + '。看完才发奖励。' };
+    const info = titles[kind];
+    adOverlay = {
+      kind: kind || 'rewarded',
+      title: info ? info[0] : '激励视频 · 测试占位',
+      body: info ? info[1] + '（广告位 ' + REWARDED_AD_UNIT_ID + '）' : '广告位 ' + REWARDED_AD_UNIT_ID + '。看完才发奖励。'
+    };
     draw();
     return;
   }
@@ -543,11 +827,58 @@ async function onRewarded(kind) {
   finishRewardAd(kind, ended);
   draw();
 }
+function triggerShake(power) { shakeAmt = Math.min(10, Math.max(shakeAmt, power || 4)); }
+function triggerBanner(title, sub, theme, heroKind) {
+  bannerFx = { title, sub: sub || '', theme: theme || 'gold', hero: heroKind || null, start: performance.now(), duration: 1900 };
+}
+function spawnCoinFly(x, z) {
+  if (!field) return;
+  const box = battleBox();
+  const [px, py] = field.project(x, 0.9, z);
+  const sx = px / 100 * W;
+  const sy = box.top + py / 100 * box.height;
+  coinFlies.push({ sx, sy, tx: 108, ty: SAFE_TOP + 64, start: performance.now(), duration: 540 });
+}
 function finishRewardAd(kind, ended) {
   if (!ended) { message = '广告未看完，奖励未发放'; return; }
   if (kind === 'ads') grantCollect('ads');
   else if (kind === 'revive') grantRevive();
   else if (kind === 'double') grantDouble();
+  else if (kind === 'startGold') {
+    if (!game.adGoldUsed) {
+      game.adGoldUsed = true;
+      gainGold(180);
+      triggerBanner('天降军饷！', '+180 军饷已入账', 'gold');
+      message = '已领取开局 +180 军饷！';
+    }
+  } else if (kind === 'speed3x') {
+    game.speed3x = true;
+    game.speed = 3;
+    triggerBanner('三倍疾行！', '本局已解锁 3× 极速战斗', 'gold');
+    message = '本局已解锁 3× 速度！';
+  } else if (kind === 'trialGuan') {
+    game.trialGuan = true;
+    syncRoster();
+    triggerBanner('武圣助战！', '关羽本局免费上阵，可放青龙斩', 'green', 'guan');
+    message = '关羽已临时助战本局！敌军靠近即可释放青龙斩。';
+  } else if (kind === 'supplyAll') {
+    if (supplyAvailable()) {
+      for (const opt of supplyOptions) opt[2]();
+      game.claimedWave = game.wave;
+      triggerBanner('军需全收！', '粮饷 +80 · 伤害 +30% · 城门修复', 'gold');
+      message = '已领走全部 3 项波间补给！';
+    }
+  } else if (kind === 'boonAll') {
+    if (boonChoices) {
+      for (const c of boonChoices) { c[3](); if (!game.boonTags.includes(c[0])) game.boonTags.push(c[0]); }
+      game.pendingBoon = false;
+      boonChoices = null;
+      triggerBanner('流派全拿！', '三项肉鸽强化已同时激活', 'gold');
+      message = '已同时激活全部 3 项守城强化！';
+    }
+  } else if (kind === 'idleDouble') {
+    claimIdle(2);
+  }
 }
 function unlockHero(kind) {
   const cost = heroCosts[kind] || 0;
@@ -592,13 +923,19 @@ function unlockFeaturedByStars(level) {
 }
 
 function drawHeader(title, back) {
-  ctx.fillStyle = '#0d1c18';
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#193d33');
+  bg.addColorStop(0.5, '#112a23');
+  bg.addColorStop(1, '#0a1b17');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
-  fillRoundGrad(12, 14, 44, 36, 18, [[0, '#fff8e6'], [1, '#f3ddb0']]);
-  strokeRound(12, 14, 44, 36, 18, '#e2bc72', 1.5);
-  text('‹', 34, 32, 24, '#6a4314', 'center');
-  hit(12, 14, 44, 36, back);
-  text(title, W / 2, 32, 20, '#fff0bd', 'center');
+  fillRoundGrad(0, 0, W, 58, 0, [[0, 'rgba(34,78,65,.92)'], [1, 'rgba(18,45,37,.92)']]);
+  ctx.fillStyle = 'rgba(232,188,104,.35)';
+  ctx.fillRect(0, 57, W, 1.5);
+  const backBtn = drawButton(12, 11, 44, 36, 'cream', { r: 18, depth: 3 });
+  text('‹', 34, backBtn.cy - 1, 24, '#6a4314', 'center', 800);
+  hit(12, 11, 44, 36, back);
+  text(title, W / 2, 30, 19, '#fff0bd', 'center', 800);
 }
 function beginScrollClip() {
   pageScroll = Math.max(0, pageScroll);
@@ -719,15 +1056,17 @@ function drawHomeScene(x, y, w, h, chapter) {
     ['guan', 292, 168, 104, 156, 28, 102],
     ['liu', 178, 170, 112, 154, 30, 0]
   ];
+  const nowSec = performance.now() * 0.001;
   for (const [kind, fx, fy, fw, fh, shadow, lockY] of figures) {
     const img = portraits[kind];
     const locked = kind !== 'liu' && !roster.unlocked[kind];
+    const bob = locked ? 0 : Math.sin(nowSec * 2.6 + (kind === 'liu' ? 0 : kind === 'guan' ? 1.8 : 3.4)) * 2.6;
     ctx.fillStyle = pal.shadow;
     ctx.beginPath();
-    ctx.ellipse(x + fx * sx, y + (fy + 3) * sy, shadow * sx, 5.2 * sy, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + fx * sx, y + (fy + 3) * sy, shadow * sx * (1 - bob * 0.015), 5.2 * sy, 0, 0, Math.PI * 2);
     ctx.fill();
     const dx = x + (fx - fw / 2) * sx;
-    const dy = y + (fy - fh) * sy;
+    const dy = y + (fy - fh) * sy + bob * sy;
     if (img) {
       ctx.save();
       if (locked) {
@@ -746,6 +1085,7 @@ function drawHomeScene(x, y, w, h, chapter) {
       icon('🔒', x + fx * sx, y + lockY * sy, lockSize);
     }
   }
+  drawAmbientParticles(x, y, w, h, chapter, 0.78);
   ctx.restore();
   ctx.strokeStyle = '#e0b36a';
   ctx.lineWidth = 2.5;
@@ -792,12 +1132,11 @@ function drawHome() {
   } else text('载入中…', W - L.pad - 38.9, L.pad + 13.2, 11, '#164f33', 'center');
 
   const stageX = L.pad, stageY = L.stageY, stageW = W - L.pad * 2;
-  fillRound(stageX, stageY, stageW, L.stageH, 22, '#fff6e4');
-  ctx.strokeStyle = '#e3a74d'; ctx.lineWidth = 3;
-  roundRect(stageX, stageY, stageW, L.stageH, 22); ctx.stroke();
+  drawPanel(stageX, stageY, stageW, L.stageH, 22, 'parchment');
 
   if (L.ribbon) {
-    fillRound(W / 2 - L.ribbonW / 2, L.ribbonY, L.ribbonW, L.ribbonH, 10, '#e5525d');
+    fillRoundGrad(W / 2 - L.ribbonW / 2, L.ribbonY, L.ribbonW, L.ribbonH, 10, [[0, '#f46a74'], [1, '#d63e4a']]);
+    strokeRound(W / 2 - L.ribbonW / 2, L.ribbonY, L.ribbonW, L.ribbonH, 10, '#ffc7cc', 1.2);
     icon('🌸', W / 2 - 78, L.ribbonY + L.ribbonH / 2, 11);
     text('Q萌三国 · 三维沙盘塔防', W / 2, L.ribbonY + L.ribbonH / 2, 11, '#fff', 'center');
     icon('🌸', W / 2 + 78, L.ribbonY + L.ribbonH / 2, 11);
@@ -808,8 +1147,9 @@ function drawHome() {
   const titleW = glyphs.length * tile + (glyphs.length - 1) * gap;
   let tx = (W - titleW) / 2;
   for (const g of glyphs) {
+    fillRound(tx, L.titleY + 2.5, tile, L.titleH, 10, '#d7a24e');
     fillRoundGrad(tx, L.titleY, tile, L.titleH, 10, [[0, '#fffef8'], [1, '#ffe3b0']]);
-    strokeRound(tx, L.titleY, tile, L.titleH, 10, '#ffffff', 2);
+    strokeRound(tx, L.titleY, tile, L.titleH, 10, '#ffffff', 1.8);
     ctx.fillStyle = '#c2410c';
     ctx.font = '400 ' + L.titleSize + 'px QTitle, ' + FONT;
     ctx.textAlign = 'center';
@@ -825,49 +1165,42 @@ function drawHome() {
     const speech = !roster.unlocked.guan && !roster.unlocked.zhang
       ? '“主公！刘备已整装待发，收集义军令可请关羽、张飞出山~”'
       : '“' + chapters[chapterIndex] + ' · ' + homeMoods[chapterIndex] + '，前往 ' + levels[focus] + '~”';
-    fillRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, '#fff');
-    strokeRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, '#e6b35c', 2);
+    fillRound(stageX + 12, L.speechY, stageW - 24, L.speechH, 13, '#fffdf7', '#e6b35c', 1.6);
     text(speech, W / 2, L.speechY + L.speechH / 2, W < 380 ? 10 : 11.5, '#5c3112', 'center');
   }
-  fillRound(stageX + 12, L.hookY, stageW - 24, L.hookH, 12, '#fff6df');
-  strokeRound(stageX + 12, L.hookY, stageW - 24, L.hookH, 12, '#e2c27a', 1.5);
-  text(nextRewardLine(), W / 2, L.hookY + L.hookH / 2, L.short ? 11 : 12, '#6a3d12', 'center');
+  const hookBtn = drawButton(stageX + 12, L.hookY, stageW - 24, L.hookH, 'cream', { r: 12, depth: 3 });
+  text(nextRewardLine(), W / 2, hookBtn.cy, L.short ? 11 : 12, '#6a3d12', 'center', 700);
   hit(stageX + 12, L.hookY, stageW - 24, L.hookH, () => {
     if (!roster.unlocked.zhang || !roster.unlocked.guan) openScreen('heroes');
     else openScreen('camp');
   });
-  fillRound(stageX + 12, L.playY, stageW - 24, L.playH, 24, '#a84e07');
-  fillRoundGrad(stageX + 12, L.playY, stageW - 24, L.playH - 5, 22, [[0, '#ffe066'], [0.56, '#ffa826'], [1, '#ef7b16']]);
-  strokeRound(stageX + 12, L.playY, stageW - 24, L.playH - 5, 22, '#fff6c9', 2);
+  const playBtn = drawButton(stageX + 12, L.playY, stageW - 24, L.playH, 'gold', { r: 22, depth: 5, borderWidth: 2 });
+  drawSheen(stageX + 12, L.playY, stageW - 24, L.playH - 5, 22);
   const playLabel = cleared > 0 ? '继续第 ' + (focus + 1) + ' 关 · ' + levels[focus] : '开始守城！';
   ctx.font = '800 16px ' + FONT;
   const playTextW = ctx.measureText(playLabel).width;
   const playIcon = 16;
   const playGroup = playIcon + 4 + playTextW;
-  icon('⚔️', W / 2 - playGroup / 2 + playIcon / 2, L.playY + L.playH / 2 - 1, playIcon);
-  text(playLabel, W / 2 - playGroup / 2 + playIcon + 4, L.playY + L.playH / 2 - 1, playLabel.length > 10 ? 13 : 16, '#472004', 'left', 800);
+  icon('⚔️', W / 2 - playGroup / 2 + playIcon / 2, playBtn.cy, playIcon);
+  text(playLabel, W / 2 - playGroup / 2 + playIcon + 4, playBtn.cy, playLabel.length > 10 ? 13 : 16, '#472004', 'left', 800);
   hit(stageX + 12, L.playY, stageW - 24, L.playH, () => startCampaign(focus));
-  fillRound(stageX + 12, L.routeBtnY, stageW - 24, 44, 22, '#1d643f');
-  fillRoundGrad(stageX + 12, L.routeBtnY, stageW - 24, 39, 20, [[0, '#58c78a'], [1, '#2f9660']]);
-  strokeRound(stageX + 12, L.routeBtnY, stageW - 24, 39, 20, '#b9f3cf', 2);
+  const routeBtn = drawButton(stageX + 12, L.routeBtnY, stageW - 24, 44, 'green', { r: 20, depth: 4, borderWidth: 2 });
   const routeLabel = '征战路线图（六章十八关）';
   const routeSize = W < 380 ? 11 : 13;
   ctx.font = '800 ' + routeSize + 'px ' + FONT;
   const routeTextW = ctx.measureText(routeLabel).width;
   const routeIcon = 14;
   const routeGroup = routeIcon + 4 + routeTextW;
-  icon('🗺️', W / 2 - routeGroup / 2 + routeIcon / 2, L.routeBtnY + 21, routeIcon);
-  text(routeLabel, W / 2 - routeGroup / 2 + routeIcon + 4, L.routeBtnY + 21, routeSize, '#fff', 'left', 800);
+  icon('🗺️', W / 2 - routeGroup / 2 + routeIcon / 2, routeBtn.cy, routeIcon);
+  text(routeLabel, W / 2 - routeGroup / 2 + routeIcon + 4, routeBtn.cy, routeSize, '#fff', 'left', 800);
   hit(stageX + 12, L.routeBtnY, stageW - 24, 44, () => openScreen('route'));
 
-  fillRound(L.pad, L.routeY, W - L.pad * 2, L.routeH, 18, '#fff6e4');
-  strokeRound(L.pad, L.routeY, W - L.pad * 2, L.routeH, 18, '#dda54e', 2.5);
+  drawPanel(L.pad, L.routeY, W - L.pad * 2, L.routeH, 18, 'parchment');
   icon('🗺️', L.pad + 18, L.headY, 14);
-  text('闯关路线', L.pad + 32, L.headY, 13, '#7c3f12');
-  fillRound(W - L.pad - 96, L.headY - 22, 86, 44, 22, '#ffe6a8');
-  strokeRound(W - L.pad - 96, L.headY - 22, 86, 44, 22, '#dfa244', 1.5);
-  text('全部 18 关 ›', W - L.pad - 53, L.headY, 11.5, '#7a3f10', 'center', 800);
-  hit(W - L.pad - 96, L.headY - 22, 86, 44, () => openScreen('route'));
+  text('闯关路线', L.pad + 32, L.headY, 13, '#7c3f12', 'left', 800);
+  const allBtn = drawButton(W - L.pad - 98, L.headY - 17, 88, 34, 'gold', { r: 17, depth: 3 });
+  text('全部 18 关 ›', W - L.pad - 54, allBtn.cy, 11, '#5a2a04', 'center', 800);
+  hit(W - L.pad - 98, L.headY - 22, 88, 44, () => openScreen('route'));
 
   const gapC = 6;
   const cardW = (W - L.pad * 2 - 20 - gapC * 2) / 3;
@@ -878,15 +1211,18 @@ function drawHome() {
     const start = c * 3;
     const unlocked = start === 0 || stars[start - 1] > 0;
     const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
-    fillRound(cx, cy, cardW, L.cardH, 12, unlocked ? (c === chapterIndex ? '#ffe08a' : '#fff') : '#ede4d2');
-    strokeRound(cx, cy, cardW, L.cardH, 12, unlocked ? (c === chapterIndex ? '#ef9c24' : '#e7c27c') : '#cfc2ab', 2);
+    const isCur = unlocked && c === chapterIndex;
+    fillRound(cx, cy + 2.5, cardW, L.cardH - 2, 12, isCur ? '#cc7d14' : unlocked ? '#d6ba82' : '#bfb39c');
+    if (isCur) fillRoundGrad(cx, cy, cardW, L.cardH - 2.5, 12, [[0, '#fff2b2'], [1, '#ffd460']]);
+    else fillRoundGrad(cx, cy, cardW, L.cardH - 2.5, 12, unlocked ? [[0, '#ffffff'], [1, '#fbf3e0']] : [[0, '#efe7d7'], [1, '#e1d6c0']]);
+    strokeRound(cx, cy, cardW, L.cardH - 2.5, 12, isCur ? '#ef9c24' : unlocked ? '#e5c17b' : '#ccc0aa', isCur ? 2 : 1.5);
     ctx.fillStyle = unlocked ? '#d97a26' : '#988b76';
     ctx.beginPath(); ctx.arc(cx + cardW / 2, cy + (L.short ? 12 : 14), 9, 0, Math.PI * 2); ctx.fill();
-    text(String(c + 1), cx + cardW / 2, cy + (L.short ? 12 : 14), 10, '#fff', 'center');
-    text(chapterShort[c], cx + cardW / 2, cy + (L.short ? 32 : 34), 12, '#4f2c10', 'center');
+    text(String(c + 1), cx + cardW / 2, cy + (L.short ? 12 : 14), 10, '#fff', 'center', 800);
+    text(chapterShort[c], cx + cardW / 2, cy + (L.short ? 31 : 33), 12, '#4f2c10', 'center', 800);
     if (!L.short) {
-      if (unlocked) text('★' + chapterStars + '/9', cx + cardW / 2, cy + 50, 10, '#a65c14', 'center');
-      else icon('🔒', cx + cardW / 2, cy + 50, 12);
+      if (unlocked) text('★' + chapterStars + '/9', cx + cardW / 2, cy + 49, 10, '#a65c14', 'center', 700);
+      else icon('🔒', cx + cardW / 2, cy + 49, 12);
     }
     hit(cx, cy, cardW, L.cardH, () => openScreen('route'));
   }
@@ -894,19 +1230,26 @@ function drawHome() {
   const modeGap = 7;
   const modeW = (W - L.pad * 2 - modeGap * 3) / 4;
   const modes = [
-    ['📅', '每日挑战', paid ? '今日已入账' : '通关领 180 铜钱', [[0, '#ffe5e3'], [1, '#ffc2bd']], '#ffaaa3', '#6b1d1a', () => openScreen('daily')],
-    ['⛺', '义军营地', '', [[0, '#defce9'], [1, '#b3f0cb']], '#8fe0b1', '#134a2d', () => openScreen('camp')],
-    ['🏆', '排行榜', '', [[0, '#fff3cc'], [1, '#ffdf85']], '#f5c65c', '#5e3606', () => { rankMode = 'campaign'; openScreen('rank'); }],
-    ['⚔️', '桃园武将', '', [[0, '#efe4ff'], [1, '#d8c2ff']], '#c3a4fa', '#381e66', () => openScreen('heroes')]
+    ['📅', '每日挑战', paid ? '今日已入账' : '领 180 铜钱', [[0, '#ffecea'], [1, '#ffc0ba']], '#d67c75', '#ffbab3', '#6b1d1a', () => openScreen('daily')],
+    ['⛺', '义军营地', '', [[0, '#e5fdf0'], [1, '#aeeec8']], '#4ea877', '#9ae4b9', '#134a2d', () => openScreen('camp')],
+    ['🏆', '排行榜', '', [[0, '#fff6d6'], [1, '#ffdc7d']], '#c98e2a', '#fae092', '#5e3606', () => { rankMode = 'campaign'; openScreen('rank'); }],
+    ['⚔️', '桃园武将', '', [[0, '#f3ebff'], [1, '#d5bcff']], '#8c69c9', '#d2bafb', '#381e66', () => openScreen('heroes')]
   ];
   modes.forEach((m, i) => {
     const x = L.pad + i * (modeW + modeGap);
-    fillRoundGrad(x, L.modeY, modeW, L.modeH, 16, m[3]);
-    strokeRound(x, L.modeY, modeW, L.modeH, 16, m[4], 2);
-    icon(m[0], x + modeW / 2, L.modeY + (L.sub ? 16 : L.modeH / 2 - 8), L.short ? 16 : 18);
-    text(m[1], x + modeW / 2, L.modeY + (L.sub ? 36 : L.modeH / 2 + 10), modeW < 90 ? 10 : 12, m[5], 'center', 'bold');
-    if (L.sub && m[2]) text(m[2], x + modeW / 2, L.modeY + 52, 10, '#6b1d1a', 'center', 'bold');
-    hit(x, L.modeY, modeW, L.modeH, m[6]);
+    fillRound(x, L.modeY + 4, modeW, L.modeH - 4, 16, m[4]);
+    fillRoundGrad(x, L.modeY, modeW, L.modeH - 4, 16, m[3]);
+    fillRound(x + 3, L.modeY + 2, modeW - 6, (L.modeH - 4) * 0.4, 12, 'rgba(255,255,255,.38)');
+    strokeRound(x, L.modeY, modeW, L.modeH - 4, 16, m[5], 1.8);
+    icon(m[0], x + modeW / 2, L.modeY + (L.sub ? 16 : L.modeH / 2 - 9), L.short ? 16 : 19);
+    text(m[1], x + modeW / 2, L.modeY + (L.sub ? 35 : L.modeH / 2 + 9), modeW < 90 ? 10 : 12, m[6], 'center', 800);
+    if (L.sub && m[2]) text(m[2], x + modeW / 2, L.modeY + 50, 9.5, '#6b1d1a', 'center', 700);
+    if (i === 1 && idleHarvest().coins >= 20) {
+      ctx.fillStyle = '#e03131';
+      ctx.beginPath(); ctx.arc(x + modeW - 10, L.modeY + 10, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+    hit(x, L.modeY, modeW, L.modeH, m[7]);
   });
   drawAgeNotice();
   if (privacyDeclined && !privacyPopup) {
@@ -935,37 +1278,39 @@ function drawAgeNotice() {
 
 function drawAgeNoticeDialog() {
   if (!ageNoticeOpen) return;
-  ctx.fillStyle = 'rgba(8,16,14,.62)';
+  ctx.fillStyle = 'rgba(8,16,14,.66)';
   ctx.fillRect(0, 0, W, H);
-  fillRound(28, 250, W - 56, 280, 18, '#fff8ea');
-  text(AGE_NOTICE.title + ' ' + AGE_NOTICE.rating, W / 2, 292, 20, '#173a2f', 'center');
-  wrapText(AGE_NOTICE.detail, 52, 340, W - 104, 14, '#3f3a32');
-  fillRoundGrad(52, 450, W - 104, 44, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
-  text('知道了', W / 2, 472, 15, '#472004', 'center');
-  hit(52, 450, W - 104, 44, () => { ageNoticeOpen = false; });
+  hit(0, 0, W, H, () => { ageNoticeOpen = false; });
+  drawModalShell(28, 250, W - 56, 280, AGE_NOTICE.title + ' ' + AGE_NOTICE.rating, false);
+  hit(28, 250, W - 56, 280, () => {});
+  wrapText(AGE_NOTICE.detail, 52, 316, W - 104, 14, '#3f3a32');
+  const okBtn = drawButton(52, 456, W - 104, 46, 'gold', { r: 16, depth: 4 });
+  text('知道了', W / 2, okBtn.cy, 15, '#472004', 'center', 800);
+  hit(52, 456, W - 104, 46, () => { ageNoticeOpen = false; });
 }
 
 function drawPrivacyPopup() {
   if (!privacyPopup) return;
-  ctx.fillStyle = 'rgba(8,16,14,.72)';
+  ctx.fillStyle = 'rgba(8,16,14,.74)';
   ctx.fillRect(0, 0, W, H);
-  fillRound(22, 150, W - 44, 520, 18, '#fff8ea');
-  text('用户隐私保护提示', W / 2, 188, 20, '#173a2f', 'center');
-  wrapText('在使用广告、分享、排行榜昵称和联网成绩前，请阅读并同意' + (privacyPopup.contractName || privacyContractName) + '。拒绝后仍可继续游戏，但这些功能会保持关闭。', 44, 230, W - 88, 14, '#3f3a32');
-  text(privacyPopup.contractName || privacyContractName, W / 2, 360, 14, '#1d4ed8', 'center');
-  hit(44, 344, W - 88, 32, () => {
+  hit(0, 0, W, H, () => {});
+  drawModalShell(22, 150, W - 44, 510, '用户隐私保护提示', false);
+  wrapText('在使用广告、分享、排行榜昵称和联网成绩前，请阅读并同意' + (privacyPopup.contractName || privacyContractName) + '。拒绝后仍可继续游戏，但这些功能会保持关闭。', 44, 212, W - 88, 14, '#3f3a32');
+  fillRound(44, 342, W - 88, 36, 10, '#eef4ff', '#bfd4ff', 1.2);
+  text(privacyPopup.contractName || privacyContractName, W / 2, 360, 13.5, '#1d4ed8', 'center', 700);
+  hit(44, 342, W - 88, 36, () => {
     openPrivacyContract().then(ok => {
       if (!ok) message = '暂时无法打开隐私保护指引。';
       draw();
     });
   });
-  wrapText('请点击下方按钮作出选择。同意后才会调用广告、分享和用户信息相关能力。', 44, 400, W - 88, 13, '#5c5346');
-  fillRound(44, 560, 130, 46, 14, '#efe4cc');
-  text('拒绝', 109, 583, 16, '#173a2f', 'center');
-  hit(44, 560, 130, 46, () => finishPrivacyChoice(false));
-  fillRoundGrad(W - 174, 560, 130, 46, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
-  text('同意', W - 109, 583, 16, '#472004', 'center');
-  hit(W - 174, 560, 130, 46, () => finishPrivacyChoice(true));
+  wrapText('请点击下方按钮作出选择。同意后才会调用广告、分享和用户信息相关能力。', 44, 404, W - 88, 13, '#5c5346');
+  const noBtn = drawButton(44, 566, 130, 48, 'cream', { r: 16, depth: 4 });
+  text('拒绝', 109, noBtn.cy, 15, '#47280d', 'center', 800);
+  hit(44, 566, 130, 48, () => finishPrivacyChoice(false));
+  const yesBtn = drawButton(W - 174, 566, 130, 48, 'gold', { r: 16, depth: 4 });
+  text('同意', W - 109, yesBtn.cy, 15, '#472004', 'center', 800);
+  hit(W - 174, 566, 130, 48, () => finishPrivacyChoice(true));
 }
 
 function finishPrivacyChoice(agreed) {
@@ -991,73 +1336,74 @@ function drawHeroes() {
   pageScroll = Math.max(0, Math.min(heroMaxScroll(), pageScroll));
   drawHeader('桃园义军', () => { screenName = heroesReturn; heroesReturn = 'home'; });
   beginScrollClip();
-  fillRound(16, 66, W - 32, 36, 12, 'rgba(223,176,92,.16)');
-  text('义军令 ' + roster.tokens + ' · 每天签到、点赞、分享、看广告各 +1', 28, 84, 12, '#ffe9a8');
+  drawPanel(16, 66, W - 32, 38, 12, 'goldBanner');
+  text('🎖️ 义军令 ' + roster.tokens + ' · 每日签到/点赞/分享/广告各 +1', 26, 85, 11.5, '#ffe9a8', 'left', 700);
 
   const aw = (W - 48) / 3;
   const collect = [
-    ['👍', collectClaimed('likes') ? '今日已点赞' : '点赞 +1', () => grantCollect('likes')],
-    ['📣', collectClaimed('shares') ? '今日已分享' : '分享 +1', () => onShare()],
-    ['📺', collectClaimed('ads') ? '今日已看广告' : '看广告 +1', () => onRewarded('ads')]
+    ['👍', collectClaimed('likes') ? '今日已赞' : '点赞 +1', collectClaimed('likes'), () => grantCollect('likes')],
+    ['📣', collectClaimed('shares') ? '今日已享' : '分享 +1', collectClaimed('shares'), () => onShare()],
+    ['📺', collectClaimed('ads') ? '今日已看' : '广告 +1', collectClaimed('ads'), () => onRewarded('ads')]
   ];
   collect.forEach((a, i) => {
     const x = 16 + i * (aw + 8);
-    if (i === 2) fillRoundGrad(x, 112, aw, 44, 12, [[0, '#fae094'], [0.56, '#e4ac47'], [1, '#bc7e22']]);
-    else fillRoundGrad(x, 112, aw, 44, 12, [[0, '#2b4e43'], [1, '#1d382f']]);
-    icon(a[0], x + 16, 134, W < 380 ? 14 : 16);
-    text(a[1], x + aw / 2 + 8, 134, W < 380 ? 10 : 12, i === 2 ? '#3d2513' : '#fff0bd', 'center');
-    scrollHit(x, 112, aw, 44, a[2]);
+    const theme = a[2] ? 'disabled' : (i === 2 ? 'gold' : 'jade');
+    const b = drawButton(x, 112, aw, 44, theme, { r: 13, depth: 3 });
+    icon(a[0], x + 16, b.cy, W < 380 ? 13 : 15);
+    text(a[1], x + aw / 2 + 8, b.cy, W < 380 ? 10.5 : 12, b.color, 'center', 800);
+    scrollHit(x, 112, aw, 44, a[3]);
   });
 
   const claimed = progression.read().lastClaim >= todayKey() || progression.read().loginDay >= 7;
-  fillRoundGrad(16, 166, W - 32, 44, 12, [[0, '#2b4e43'], [1, '#1d382f']]);
-  icon('🗓️', 36, 188, 16);
-  text(claimed ? '今日已签到' : '每日签到 · 铜钱 + 义军令 +1', W / 2 + 8, 188, 13, '#fff0bd', 'center');
+  const signBtn = drawButton(16, 166, W - 32, 44, claimed ? 'disabled' : 'green', { r: 14, depth: 4 });
+  icon('🗓️', 36, signBtn.cy, 16);
+  text(claimed ? '今日已签到' : '每日签到 · 铜钱 + 义军令 +1', W / 2 + 8, signBtn.cy, 13, signBtn.color, 'center', 800);
   scrollHit(16, 166, W - 32, 44, () => checkIn());
   text('开局只有刘备。张飞 12 枚，约 3 天；关羽 20 枚，约 5 天。', 20, 226, 11, '#b9ccc2');
 
   const slotW = (W - 48) / 3;
   slotNames.forEach((name, i) => {
     const x = 16 + i * (slotW + 8);
-    fillRound(x, 242, slotW, 52, 10, 'rgba(10,21,18,.62)');
-    text(name, x + 10, 258, 12, '#fff0bd');
     const kind = roster.slots[i];
-    text(kind ? heroNames[kind] : '空位', x + 10, 278, 12, '#f7eed6');
-    scrollHit(x, 242, slotW, 52, () => { slotPick = i; });
+    drawButton(x, 240, slotW, 56, kind ? 'jade' : 'disabled', { r: 12, depth: 3, border: kind ? '#e0b35c' : '#4a6058' });
+    text(name + ' ▾', x + slotW / 2, 257, 11, '#ffe49e', 'center', 700);
+    text(kind ? heroNames[kind] : '点击上阵', x + slotW / 2, 277, 12.5, kind ? '#ffffff' : '#a9bfb5', 'center', 800);
+    scrollHit(x, 240, slotW, 56, () => { slotPick = i; });
   });
 
   let y = 310;
   for (const kind of allHeroes) {
-    const cardH = 156;
-    fillRound(16, y, W - 32, cardH, 12, 'rgba(10,21,18,.72)');
+    const cardH = 158;
+    const deployed = heroDeployed(kind);
+    drawPanel(16, y, W - 32, cardH, 14, deployed ? 'darkCardHighlight' : 'darkCard');
     const img = portraits[kind];
     const locked = !roster.unlocked[kind] && !heroReady(kind);
+    fillRound(24, y + 22, 68, 86, 12, 'rgba(255,244,214,.09)', deployed ? 'rgba(244,197,104,.55)' : 'rgba(130,189,165,.25)', 1.2);
     if (img) {
       ctx.save();
       if (locked) { ctx.globalAlpha = 0.7; ctx.filter = 'grayscale(0.85)'; }
-      drawSprite(img, 24, y + 28, 64, 78);
+      drawSprite(img, 26, y + 26, 64, 78);
       ctx.restore();
     }
-    if (locked) icon('🔒', 56, y + 68, 18);
+    if (locked) icon('🔒', 58, y + 66, 18);
     const guest = featuredHeroes[kind] && !roster.unlocked[kind] && heroReady(kind);
-    const state = roster.unlocked[kind] ? (heroDeployed(kind) ? ' · 已上阵' : ' · 待命') : guest ? ' · 本章客将' : ' · 未解锁';
-    text(heroNames[kind] + ' · ' + heroRoles[kind] + state, 100, y + 16, 12, '#fff0bd');
+    const state = roster.unlocked[kind] ? (deployed ? ' · 已上阵' : ' · 待命') : guest ? ' · 本章客将' : ' · 未解锁';
+    text(heroNames[kind] + ' · ' + heroRoles[kind] + state, 102, y + 18, 12, '#fff0bd', 'left', 800);
     const blurb = kind === 'liu' ? '开局即可上阵，坐镇城门。' : kind === 'guan' ? '20 枚义军令解锁，约 5 天。上阵后可放青龙斩。' : kind === 'zhang' ? '12 枚义军令解锁，约 3 天。上阵后怒吼减速。' : featuredHeroes[kind].blurb;
-    const blurbEnd = wrapTextTight(blurb, 100, y + 36, W - 132, 11, '#b9ccc2');
+    const blurbEnd = wrapTextTight(blurb, 102, y + 38, W - 134, 11, '#c3d6cc');
     const skill = kind === 'liu' ? '技能 · 集火令：下令后，能打到的军械集火靠近城门的敌军 4 秒。'
       : kind === 'guan' ? '技能 · 青龙斩：对周身要道大范围敌军造成爆发伤害。'
       : kind === 'zhang' ? '技能 · 燕人怒吼：周期性威慑，减缓附近敌军推进。'
       : '技能 · ' + featuredHeroes[kind].skill + '：' + featuredSkillText(kind);
-    wrapTextTight(skill, 100, blurbEnd + 18, W - 132, 11, '#ffe9a8');
+    wrapTextTight(skill, 102, blurbEnd + 18, W - 134, 11, '#ffe9a8');
     if (!roster.unlocked[kind] && kind !== 'liu') {
       const can = roster.tokens >= heroCosts[kind];
-      const by = y + cardH - 28;
-      if (can) fillRoundGrad(100, by, W - 132, 22, 8, [[0, '#fae094'], [1, '#bc7e22']]);
-      else fillRound(100, by, W - 132, 22, 8, '#3a4038');
-      text(can ? '消耗 ' + heroCosts[kind] + ' 义军令解锁' : '还差 ' + (heroCosts[kind] - roster.tokens) + ' 枚义军令', 100 + (W - 132) / 2, by + 11, 11, can ? '#3d2513' : '#fff', 'center');
-      if (can) scrollHit(100, by, W - 132, 22, () => unlockHero(kind));
+      const by = y + cardH - 32;
+      const ub = drawButton(102, by, W - 134, 26, can ? 'gold' : 'disabled', { r: 9, depth: 2.5 });
+      text(can ? '消耗 ' + heroCosts[kind] + ' 义军令解锁' : '还差 ' + (heroCosts[kind] - roster.tokens) + ' 枚义军令', 102 + (W - 134) / 2, ub.cy, 11, ub.color, 'center', 800);
+      if (can) scrollHit(102, by, W - 134, 26, () => unlockHero(kind));
     }
-    y += cardH + 8;
+    y += cardH + 10;
   }
   text('义军声望 ' + heroGrowthPoints() + ' / 9 星 · 武将伤害 +' + (heroGrowthPoints() * 4) + '%', 20, y + 8, 12, '#ffe9a8');
   text('星级累积为义军声望，每颗星让武将伤害提升 4%。', 20, y + 28, 11, '#b9ccc2');
@@ -1067,23 +1413,22 @@ function drawHeroes() {
 }
 
 function drawSlotPicker() {
-  ctx.fillStyle = 'rgba(8,16,14,.72)';
+  ctx.fillStyle = 'rgba(8,16,14,.74)';
   ctx.fillRect(0, 0, W, H);
   hit(0, 0, W, H, () => { slotPick = -1; });
-  fillRound(24, 120, W - 48, 520, 18, '#143028');
-  hit(24, 120, W - 48, 520, () => {});
-  text(slotNames[slotPick] + ' · 选择武将', W / 2, 150, 16, '#fff0bd', 'center');
+  drawModalShell(24, 124, W - 48, 520, slotNames[slotPick] + ' · 选择上阵武将', true);
+  hit(24, 124, W - 48, 520, () => {});
   const choices = [null, ...allHeroes];
   choices.forEach((kind, i) => {
-    const y = 176 + i * 46;
+    const y = 160 + i * 48;
     const ready = !kind || heroReady(kind);
-    fillRound(40, y, W - 80, 40, 10, ready ? '#1d3d32' : '#24302c');
+    const active = roster.slots[slotPick] === kind;
+    const b = drawButton(42, y, W - 84, 42, active ? 'gold' : ready ? 'jade' : 'disabled', { r: 12, depth: 3 });
     const guest = kind && featuredHeroes[kind] && !roster.unlocked[kind] && heroReady(kind);
-    text(!kind ? '空位' : heroNames[kind] + (ready ? (guest ? ' · 本章客将' : '') : ' · 未解锁'), W / 2, y + 20, 13, ready ? '#fff0bd' : '#8aa399', 'center');
-    if (ready) hit(40, y, W - 80, 40, () => assignSlot(slotPick, kind));
+    const label = !kind ? '空位（暂不上阵）' : heroNames[kind] + (active ? ' · 当前' : ready ? (guest ? ' · 本章客将' : '') : ' · 未解锁');
+    text(label, W / 2, b.cy, 13, b.color, 'center', 800);
+    if (ready) hit(42, y, W - 84, 42, () => assignSlot(slotPick, kind));
   });
-  hit(0, 0, W, 120, () => { slotPick = -1; });
-  hit(0, 640, W, H - 640, () => { slotPick = -1; });
 }
 
 function routeContentBottom() { return 180 + chapters.length * 268; }
@@ -1094,37 +1439,40 @@ function drawRoute() {
   beginScrollClip();
   const cleared = stars.filter(Boolean).length;
   const starsTotal = stars.reduce((a, b) => a + b, 0);
-  text('已征服 ' + cleared + ' / 18 关 · 累计星级 ' + starsTotal + ' / 54 ★', 20, 78, 13, '#ffe9a8');
-  text('当前难度：' + rules().name, 20, 100, 12, '#b9ccc2');
+  drawPanel(16, 66, W - 32, 42, 12, 'goldBanner');
+  text('🚩 已征服 ' + cleared + ' / 18 关 · 累计星级 ' + starsTotal + ' / 54 ★', W / 2, 87, 12.5, '#ffe9a8', 'center', 700);
   difficulties.forEach((diff, i) => {
-    const x = 16 + i * ((W - 48) / 3 + 8);
     const w = (W - 48) / 3;
-    if (game.difficulty === i) fillRoundGrad(x, 116, w, 32, 10, [[0, '#ffe066'], [1, '#ef7b16']]);
-    else fillRound(x, 116, w, 32, 10, '#1d3d32');
-    text(diff.name, x + w / 2, 132, 13, game.difficulty === i ? '#472004' : '#fff0bd', 'center');
-    scrollHit(x, 116, w, 32, () => { game.difficulty = i; message = '战役难度：' + diff.name; });
+    const x = 16 + i * (w + 8);
+    const active = game.difficulty === i;
+    const b = drawButton(x, 118, w, 36, active ? 'gold' : 'jade', { r: 12, depth: 3 });
+    text(diff.name + (active ? ' ✓' : ''), x + w / 2, b.cy, 13, b.color, 'center', 800);
+    scrollHit(x, 118, w, 36, () => { game.difficulty = i; message = '战役难度：' + diff.name; });
   });
-  let y = 164;
+  let y = 166;
   chapters.forEach((chapterName, c) => {
     const start = c * 3;
     const unlocked = start === 0 || stars[start - 1] > 0;
     const chapterStars = stars.slice(start, start + 3).reduce((a, b) => a + b, 0);
-    fillRound(16, y, W - 32, 252, 14, unlocked ? 'rgba(255,246,228,.08)' : 'rgba(255,255,255,.04)');
-    text('第 ' + (c + 1) + ' 章  ' + chapterName, 28, y + 20, 14, '#fff0bd');
-    text(chapterTags[c] + ' · 每关 ' + campaignWaves(start) + ' 波', 28, y + 40, 11, '#b9ccc2');
-    text(unlocked ? '★ ' + chapterStars + ' / 9' : '待解锁', W - 28, y + 20, 12, '#ffe9a8', 'right');
+    drawPanel(16, y, W - 32, 254, 16, unlocked ? 'darkCard' : 'darkCard');
+    fillRoundGrad(18, y + 2, W - 36, 48, 14, unlocked ? [[0, 'rgba(232,184,96,.18)'], [1, 'rgba(232,184,96,.04)']] : [[0, 'rgba(255,255,255,.04)'], [1, 'rgba(255,255,255,.01)']]);
+    text('第 ' + (c + 1) + ' 章  ' + chapterName, 28, y + 20, 14, unlocked ? '#fff0bd' : '#a8bab2', 'left', 800);
+    text(chapterTags[c] + ' · 每关 ' + campaignWaves(start) + ' 波', 28, y + 39, 10.5, '#b9ccc2');
+    fillRound(W - 96, y + 12, 68, 24, 12, unlocked ? 'rgba(244,197,104,.2)' : 'rgba(255,255,255,.07)', unlocked ? 'rgba(244,197,104,.55)' : 'rgba(255,255,255,.15)', 1);
+    text(unlocked ? '★ ' + chapterStars + ' / 9' : '待解锁', W - 62, y + 24, 11, unlocked ? '#ffe694' : '#9eb2aa', 'center', 700);
     for (let offset = 0; offset < 3; offset++) {
       const idx = start + offset;
       const locked = idx > 0 && !stars[idx - 1];
-      const ny = y + 56 + offset * 62;
-      fillRound(28, ny, W - 56, 56, 10, locked ? '#2c3834' : (idx === game.level && campaignMode() ? '#3a2a12' : '#1d3d32'));
-      const starText = stars[idx] ? '★'.repeat(stars[idx]) + '☆'.repeat(3 - stars[idx]) : locked ? '需前关通关' : '可出战';
-      text('第 ' + (idx + 1) + ' 关  ' + levels[idx], 40, ny + 14, 12, locked ? '#d5e4dc' : '#fff0bd');
-      text(levelDescriptions[idx], 40, ny + 32, 10, locked ? '#8aa399' : '#b9ccc2');
-      text(starText, W - 40, ny + 42, 11, '#ffe9a8', 'right');
+      const ny = y + 58 + offset * 62;
+      const isCur = !locked && idx === game.level && campaignMode();
+      drawButton(28, ny, W - 56, 56, locked ? 'disabled' : (isCur ? 'gold' : 'jade'), { r: 12, depth: 3 });
+      const starText = stars[idx] ? '★'.repeat(stars[idx]) + '☆'.repeat(3 - stars[idx]) : locked ? '🔒 待解锁' : '⚔️ 出战 ›';
+      text('第 ' + (idx + 1) + ' 关  ' + levels[idx], 40, ny + 17, 12.5, locked ? '#9bb0a7' : isCur ? '#4a1f03' : '#fff0bd', 'left', 800);
+      text(levelDescriptions[idx], 40, ny + 36, 10, locked ? '#7d938a' : isCur ? '#6e3406' : '#c2d8cd');
+      text(starText, W - 40, ny + 17, 11.5, locked ? '#8ea39a' : isCur ? '#6a2f03' : '#ffe48f', 'right', 800);
       if (!locked) scrollHit(28, ny, W - 56, 56, () => startCampaign(idx));
     }
-    y += 264;
+    y += 266;
   });
   ctx.restore();
 }
@@ -1136,24 +1484,25 @@ function drawDaily() {
   let best = 0;
   try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch {}
   const paid = progression.read().dailyPaid === day;
-  fillRound(16, 70, W - 32, 250, 16, 'rgba(255,246,228,.08)');
-  text('挑战日期：' + day, 32, 96, 14, '#fff0bd');
-  text('今日词条：' + rule.name, 32, 124, 14, '#fff0bd');
-  wrapText(rule.description, 32, 152, W - 64, 13, '#b9ccc2');
-  text(best ? '本设备今日最佳：' + best + ' 分' : '本设备今日最佳：尚未通关', 32, 196, 13, '#ffe9a8');
-  wrapText(paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。', 32, 228, W - 64, 12, '#b9ccc2');
-  text('排行榜昵称：' + getPlayerName(), 32, 292, 13, '#fff0bd');
-  fillRound(W - 120, 276, 88, 32, 10, '#1d3d32');
-  text('改名', W - 76, 292, 12, '#fff0bd', 'center');
-  hit(W - 120, 276, 88, 32, () => editName());
-  wrapText('通关后自动更新联网排行。总榜按通关关卡、星级和军功排序；每日榜按当天挑战分数排序。', 20, 340, W - 40, 12, '#b9ccc2');
-  fillRoundGrad(16, 400, W - 32, 48, 16, [[0, '#ffe066'], [0.56, '#ffa826'], [1, '#ef7b16']]);
-  text('开始今日挑战', W / 2, 424, 16, '#472004', 'center');
-  hit(16, 400, W - 32, 48, () => startDaily());
-  fillRound(16, 460, W - 32, 44, 14, '#1d3d32');
-  text('查看今日排行', W / 2, 482, 15, '#fff0bd', 'center');
-  hit(16, 460, W - 32, 44, () => { rankMode = 'daily'; openScreen('rank'); });
-  text(message, W / 2, 530, 12, '#ffe9a8', 'center');
+  drawPanel(16, 70, W - 32, 254, 16, 'darkCard');
+  fillRoundGrad(18, 72, W - 36, 44, 14, [[0, 'rgba(232,184,96,.2)'], [1, 'rgba(232,184,96,.04)']]);
+  text('📅 挑战日期：' + day, 32, 94, 14, '#fff0bd', 'left', 800);
+  text('今日词条：' + rule.name, 32, 134, 14, '#ffe48f', 'left', 800);
+  wrapText(rule.description, 32, 160, W - 64, 13, '#c8dbd1');
+  text(best ? '🏆 本设备今日最佳：' + best + ' 分' : '🏆 本设备今日最佳：尚未通关', 32, 204, 13, '#ffe9a8', 'left', 700);
+  wrapText(paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。', 32, 234, W - 64, 12, '#b9ccc2');
+  text('排行榜昵称：' + getPlayerName(), 32, 296, 13, '#fff0bd', 'left', 700);
+  const renameBtn = drawButton(W - 118, 278, 86, 34, 'jade', { r: 12, depth: 3 });
+  text('✏️ 改名', W - 75, renameBtn.cy, 12, '#fff0bd', 'center', 800);
+  hit(W - 118, 278, 86, 34, () => editName());
+  wrapText('通关后自动更新联网排行。总榜按通关关卡、星级和军功排序；每日榜按当天挑战分数排序。', 20, 344, W - 40, 12, '#b9ccc2');
+  const startBtn = drawButton(16, 400, W - 32, 50, 'gold', { r: 18, depth: 4, borderWidth: 2 });
+  text('⚔️ 开始今日挑战', W / 2, startBtn.cy, 16, '#472004', 'center', 800);
+  hit(16, 400, W - 32, 50, () => startDaily());
+  const rankBtn = drawButton(16, 464, W - 32, 46, 'green', { r: 16, depth: 4 });
+  text('🏆 查看今日排行', W / 2, rankBtn.cy, 15, '#fff', 'center', 800);
+  hit(16, 464, W - 32, 46, () => { rankMode = 'daily'; openScreen('rank'); });
+  text(message, W / 2, 534, 12, '#ffe9a8', 'center');
 }
 
 function editName() {
@@ -1171,62 +1520,78 @@ function editName() {
 function drawCamp() {
   const save = progression.read();
   const points = progression.activity(save);
-  const contentBottom = 980;
+  const idle = idleHarvest();
+  const contentBottom = 1106;
   pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
   drawHeader('义军营地', () => { screenName = 'home'; });
   beginScrollClip();
-  fillRound(16, 68, W - 32, 44, 12, 'rgba(223,176,92,.16)');
-  text('军营铜钱', 28, 90, 13, '#ffe9a8');
-  text('🪙 ' + save.coins, W - 28, 90, 16, '#fff0bd', 'right');
+  drawPanel(16, 68, W - 32, 46, 14, 'goldBanner');
+  text('军营铜钱', 28, 91, 13.5, '#ffe9a8', 'left', 700);
+  drawVectorIcon('coin', W - 82, 91, 16);
+  text(String(save.coins), W - 28, 91, 17, '#fff0bd', 'right', 800);
 
-  text('七日签到  ' + save.loginDay + ' / 7 天', 20, 132, 14, '#fff0bd');
-  text('每天领一档铜钱，并送 1 枚义军令。漏签保留进度。', 20, 154, 11, '#b9ccc2');
+  drawPanel(16, 124, W - 32, 102, 14, 'darkCardHighlight');
+  text('🌾 军营屯田 · 离线挂机收益', 28, 144, 13, '#ffe89c', 'left', 800);
+  text('已挂机 ' + idle.mins + ' 分钟 · 可领 ' + idle.coins + ' 铜钱（上限 8 小时）', 28, 165, 11, '#d8e6de');
+  const hw = (W - 64) / 2;
+  const c1 = drawButton(28, 178, hw, 38, idle.coins > 0 ? 'green' : 'disabled', { r: 12, depth: 3 });
+  text(idle.coins > 0 ? '领取 +' + idle.coins : '累积中…', 28 + hw / 2, c1.cy, 12, c1.color, 'center', 800);
+  if (idle.coins > 0) scrollHit(28, 178, hw, 38, () => claimIdle(1));
+  const c2 = drawButton(36 + hw, 178, hw, 38, idle.coins > 0 ? 'gold' : 'disabled', { r: 12, depth: 3 });
+  if (idle.coins > 0) drawVectorIcon('tv', 50 + hw, c2.cy, 13);
+  text(idle.coins > 0 ? '双倍 +' + (idle.coins * 2) : '双倍领取', 42 + hw + hw / 2, c2.cy, 12, c2.color, 'center', 800);
+  if (idle.coins > 0) scrollHit(36 + hw, 178, hw, 38, () => onRewarded('idleDouble'));
+
+  const oy = 114;
+  text('🗓️ 七日签到  ' + save.loginDay + ' / 7 天', 20, 134 + oy, 14, '#fff0bd', 'left', 800);
+  text('每天领一档铜钱，并送 1 枚义军令。漏签保留进度。', 20, 154 + oy, 11, '#b9ccc2');
   const loginDone = save.lastClaim >= save.day || save.loginDay >= 7;
-  fillRoundGrad(16, 170, W - 32, 40, 12, [[0, '#2b4e43'], [1, '#1d382f']]);
-  text(save.loginDay >= 7 ? '七日奖励领完' : loginDone ? '今日已领' : '领取第 ' + (save.loginDay + 1) + ' 天奖励 · 义军令 +1', W / 2, 190, 13, '#fff0bd', 'center');
-  if (!loginDone) scrollHit(16, 170, W - 32, 40, () => checkIn());
+  const checkBtn = drawButton(16, 170 + oy, W - 32, 44, loginDone ? 'disabled' : 'green', { r: 14, depth: 4 });
+  text(save.loginDay >= 7 ? '七日奖励领完' : loginDone ? '今日已领' : '领取第 ' + (save.loginDay + 1) + ' 天奖励 · 义军令 +1', W / 2, checkBtn.cy, 13, checkBtn.color, 'center', 800);
+  if (!loginDone) scrollHit(16, 170 + oy, W - 32, 44, () => checkIn());
 
-  text('每日任务  ' + points + ' / 100 活跃', 20, 232, 14, '#fff0bd');
-  fillRound(16, 248, W - 32, 10, 5, '#1d382f');
-  fillRound(16, 248, Math.max(8, (W - 32) * Math.min(100, points) / 100), 10, 5, '#e4ac47');
+  text('📋 每日任务  ' + points + ' / 100 活跃', 20, 234 + oy, 14, '#fff0bd', 'left', 800);
+  fillRound(16, 250 + oy, W - 32, 12, 6, '#142a23', 'rgba(130,189,165,.3)', 1);
+  if (points > 0) fillRoundGrad(16, 250 + oy, Math.max(12, (W - 32) * Math.min(100, points) / 100), 12, 6, [[0, '#ffe272'], [1, '#e8931a']]);
   retreatTasks.forEach((task, i) => {
     const cur = save.counts[task[0]] || 0;
     const done = cur >= task[2];
-    text((done ? '✅ ' : '• ') + task[1] + '  ' + cur + '/' + task[2] + ' · +' + task[3], 24, 278 + i * 22, 12, done ? '#b9f3cf' : '#f7eed6');
+    text((done ? '✅ ' : '• ') + task[1] + '  ' + cur + '/' + task[2] + ' · +' + task[3], 24, 280 + oy + i * 22, 12, done ? '#b9f3cf' : '#f7eed6');
   });
   chestRewards.forEach((chest, i) => {
-    const x = 16 + i * ((W - 48) / 3 + 8);
     const w = (W - 48) / 3;
-    const ready = points >= chest[0] && !save.chests.includes(i);
-    fillRound(x, 396, w, 40, 10, ready ? '#3a2a12' : '#24302c');
-    text(chest[0] + ' 活跃 · ' + (save.chests.includes(i) ? '已领' : '宝箱'), x + w / 2, 416, 11, '#fff0bd', 'center');
-    if (ready) scrollHit(x, 396, w, 40, () => { progression.chest(i); message = '宝箱已领取'; });
+    const x = 16 + i * (w + 8);
+    const opened = save.chests.includes(i);
+    const ready = points >= chest[0] && !opened;
+    const cb = drawButton(x, 396 + oy, w, 42, ready ? 'gold' : 'disabled', { r: 12, depth: 3 });
+    text((opened ? '✓ ' : '🎁 ') + chest[0] + ' 活跃', x + w / 2, cb.cy, 11.5, cb.color, 'center', 800);
+    if (ready) scrollHit(x, 396 + oy, w, 42, () => { progression.chest(i); message = '宝箱已领取'; });
   });
 
-  text('武将养成', 20, 460, 14, '#fff0bd');
-  text('养成加成于下一局战役或无尽守城生效。', 20, 480, 11, '#b9ccc2');
+  text('⚔️ 武将养成', 20, 462 + oy, 14, '#fff0bd', 'left', 800);
+  text('养成加成于下一局战役或无尽守城生效。', 20, 482 + oy, 11, '#b9ccc2');
   save.heroes.forEach((hero, i) => {
-    const y = 500 + i * 118;
-    fillRound(16, y, W - 32, 108, 12, 'rgba(10,21,18,.72)');
-    text(heroNamesForCamp(i) + '  Lv.' + hero.level + ' · 装备 ' + hero.gear + ' · 技能 ' + hero.skill + ' · 碎片 ' + save.shards[i], 28, y + 18, 12, '#fff0bd');
+    const y = 500 + oy + i * 118;
+    drawPanel(16, y, W - 32, 108, 14, 'darkCard');
+    text(heroNamesForCamp(i) + '  Lv.' + hero.level + ' · 装备 ' + hero.gear + ' · 技能 ' + hero.skill + ' · 碎片 ' + save.shards[i], 28, y + 20, 12, '#fff0bd', 'left', 800);
     const labels = [
       [hero.level >= 10 ? '等级满' : '升级 ' + hero.level * 100, 'level', hero.level < 10 && save.coins >= hero.level * 100],
       [hero.gear >= 3 ? '装备满' : '强化 ' + (hero.gear + 1) * 250, 'gear', hero.gear < 3 && save.coins >= (hero.gear + 1) * 250],
       [hero.skill >= 3 ? '技能满' : '技能 ' + (hero.skill + 1) * 3 + '碎片', 'skill', hero.skill < 3 && save.shards[i] >= (hero.skill + 1) * 3]
     ];
     labels.forEach((item, n) => {
-      const x = 28 + n * ((W - 72) / 3 + 6);
       const w = (W - 72) / 3;
-      fillRound(x, y + 40, w, 48, 10, item[2] ? '#1d3d32' : '#24302c');
-      text(item[0], x + w / 2, y + 64, 11, '#fff0bd', 'center');
-      if (item[2]) scrollHit(x, y + 40, w, 48, () => { progression.upgrade(i, item[1]); message = heroNamesForCamp(i) + '养成已更新'; });
+      const x = 28 + n * (w + 6);
+      const ub = drawButton(x, y + 42, w, 48, item[2] ? 'green' : 'disabled', { r: 12, depth: 3 });
+      text(item[0], x + w / 2, ub.cy, 11, ub.color, 'center', 800);
+      if (item[2]) scrollHit(x, y + 42, w, 48, () => { progression.upgrade(i, item[1]); message = heroNamesForCamp(i) + '养成已更新'; });
     });
   });
-  text('无尽守城  纪录 ' + save.bestWave + ' 波', 20, 868, 14, '#fff0bd');
-  fillRoundGrad(16, 888, W - 32, 44, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
-  text('开始无尽守城', W / 2, 910, 15, '#472004', 'center');
-  scrollHit(16, 888, W - 32, 44, () => startEndless());
-  wrapText(message, 16, 944, W - 32, 11.5, '#ffe9a8');
+  text('🔥 无尽守城  纪录 ' + save.bestWave + ' 波', 20, 868 + oy, 14, '#fff0bd', 'left', 800);
+  const endBtn = drawButton(16, 888 + oy, W - 32, 48, 'gold', { r: 16, depth: 4, borderWidth: 2 });
+  text('⚔️ 开始无尽守城', W / 2, endBtn.cy, 15.5, '#472004', 'center', 800);
+  scrollHit(16, 888 + oy, W - 32, 48, () => startEndless());
+  wrapText(message, 16, 948 + oy, W - 32, 11.5, '#ffe9a8');
   ctx.restore();
 }
 function heroNamesForCamp(i) { return ['刘备', '关羽', '张飞'][i]; }
@@ -1261,30 +1626,31 @@ async function loadRanks(mode) {
 }
 
 function drawRank() {
-  const contentBottom = 180 + Math.max(1, rankState.entries.length) * 36 + (rankMode === 'previous' ? 120 : 0);
+  const contentBottom = 180 + Math.max(1, rankState.entries.length) * 44 + (rankMode === 'previous' ? 120 : 0);
   pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
   drawHeader('三国排行榜', () => { screenName = 'home'; });
   const tabs = [['campaign', '闯关总榜'], ['daily', '每日挑战'], ['weekly', '每周赛季'], ['previous', '上周结算']];
   tabs.forEach((tab, i) => {
     const w = (W - 40) / 4;
     const x = 12 + i * (w + 4);
-    if (rankMode === tab[0]) fillRoundGrad(x, 62, w, 32, 10, [[0, '#ffe066'], [1, '#ef7b16']]);
-    else fillRound(x, 62, w, 32, 10, '#1d3d32');
-    text(tab[1], x + w / 2, 78, 11, rankMode === tab[0] ? '#472004' : '#fff0bd', 'center');
-    hit(x, 62, w, 32, () => loadRanks(tab[0]));
+    const active = rankMode === tab[0];
+    const tb = drawButton(x, 64, w, 36, active ? 'gold' : 'jade', { r: 11, depth: 3 });
+    text(tab[1], x + w / 2, tb.cy, 11, tb.color, 'center', 800);
+    hit(x, 64, w, 36, () => loadRanks(tab[0]));
   });
   beginScrollClip();
-  text(rankState.loading ? '正在加载联网排行…' : (rankState.error || rankState.title), 20, 116, 12, '#ffe9a8');
-  let y = 144;
+  drawPanel(16, 108, W - 32, 34, 10, 'goldBanner');
+  text(rankState.loading ? '正在加载联网排行…' : (rankState.error || rankState.title), W / 2, 125, 12, '#ffe9a8', 'center', 700);
+  let y = 154;
   if (rankMode === 'previous') {
     wrapText('前 3 名 600 铜钱，前 10 名 400，前 100 名 250，其余参赛者 120。三位武将各得 4、3、2 或 1 枚碎片。奖励在本周内领取。', 20, y, W - 40, 12, '#b9ccc2');
-    y += 48;
+    y += 50;
     const prize = seasonPrize(rankState.personal && rankState.personal.rank);
     if (prize) {
       const claimed = (progression.read().lastSeason || '') >= rankState.week;
-      fillRound(16, y, W - 32, 40, 12, claimed ? '#24302c' : '#3a2a12');
-      text(claimed ? '本设备已领取' : '领取 ' + prize.coins + ' 铜钱 · 每将 ' + prize.shards + ' 碎片', W / 2, y + 20, 13, '#fff0bd', 'center');
-      if (!claimed) scrollHit(16, y, W - 32, 40, () => {
+      const pb = drawButton(16, y, W - 32, 44, claimed ? 'disabled' : 'gold', { r: 14, depth: 4 });
+      text(claimed ? '本设备已领取' : '领取 ' + prize.coins + ' 铜钱 · 每将 ' + prize.shards + ' 碎片', W / 2, pb.cy, 13, pb.color, 'center', 800);
+      if (!claimed) scrollHit(16, y, W - 32, 44, () => {
         if (rankState.week && Date.now() >= Date.parse(rankState.week + 'T00:00:00+08:00') + 14 * 86400000) {
           loadRanks('previous');
           return;
@@ -1292,31 +1658,35 @@ function drawRank() {
         progression.claimSeason(rankState.week, rankState.personal.rank);
         message = '上周赛季奖励已领取';
       });
-      y += 52;
+      y += 56;
     } else {
       text('上周没有你的挑战成绩。完成本周每日挑战，下周可来领取奖励。', 20, y, 12, '#b9ccc2');
       y += 28;
     }
   }
   if (!rankState.loading && !rankState.error && !rankState.entries.length) {
-    text(rankMode === 'daily' ? '今天还没有人完成挑战' : rankMode === 'campaign' ? '暂时还没有通关记录' : '暂无挑战成绩', 20, y, 13, '#b9ccc2');
+    drawPanel(16, y, W - 32, 64, 14, 'darkCard');
+    text(rankMode === 'daily' ? '今天还没有人完成挑战' : rankMode === 'campaign' ? '暂时还没有通关记录' : '暂无挑战成绩', W / 2, y + 32, 13, '#b9ccc2', 'center');
+    y += 76;
   }
   rankState.entries.forEach((entry, index) => {
+    drawPanel(16, y, W - 32, 36, 10, index < 3 ? 'darkCardHighlight' : 'darkCard');
+    const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : String(index + 1) + '.';
     const line = rankMode === 'weekly' || rankMode === 'previous'
-      ? entry.name + '  ' + entry.score + ' 分 · ' + entry.days + ' 天'
+      ? medal + ' ' + entry.name + '  ' + entry.score + ' 分 · ' + entry.days + ' 天'
       : rankMode === 'daily'
-        ? (index + 1) + '. ' + entry.name + '  ' + entry.score + ' 分  城寨 ' + entry.hp + '  ' + entry.seconds + ' 秒'
-        : (index + 1) + '. ' + entry.name + '  通关第 ' + entry.highest_level + ' 关  ' + entry.stars_total + ' 星  军功 ' + entry.campaign_score;
-    text(line, 20, y, 12, '#f7eed6');
-    y += 28;
+        ? medal + ' ' + entry.name + '  ' + entry.score + ' 分  城寨 ' + entry.hp + '  ' + entry.seconds + ' 秒'
+        : medal + ' ' + entry.name + '  第 ' + entry.highest_level + ' 关  ' + entry.stars_total + '★  军功 ' + entry.campaign_score;
+    text(line, 26, y + 18, 12, index < 3 ? '#fff0bd' : '#f7eed6', 'left', index < 3 ? 700 : 500);
+    y += 42;
   });
-  text('所有玩家共用排行榜，通关成绩会自动上传。', 20, y + 12, 11, '#8aa399');
+  text('所有玩家共用排行榜，通关成绩会自动上传。', W / 2, y + 14, 11, '#8aa399', 'center');
   ctx.restore();
 }
 
 function battleBox() {
-  const top = SAFE_TOP + 84;
-  return { top, height: Math.max(200, H - top - 268) };
+  const top = SAFE_TOP + 86;
+  return { top, height: Math.max(200, H - top - 252) };
 }
 function kindNames() { return chapterKindNames[campaignMode() ? currentChapter() : 0]; }
 function waveSize(wave) {
@@ -1408,21 +1778,70 @@ function drawBattle() {
   const padScreens = [];
   if (field && battleReady) {
     field.render(game, game.paused || game.ended ? 0 : 0.016);
-    ctx.drawImage(glCanvas, 0, box.top, W, box.height);
+    const sxOff = shakeAmt > 0.2 ? (Math.random() - 0.5) * shakeAmt * 2 : 0;
+    const syOff = shakeAmt > 0.2 ? (Math.random() - 0.5) * shakeAmt * 2 : 0;
+    shakeAmt *= 0.84;
+    if (shakeAmt < 0.2) shakeAmt = 0;
+    ctx.drawImage(glCanvas, sxOff, box.top + syOff, W, box.height);
+    drawAmbientParticles(0, box.top, W, box.height, currentChapter(), 0.55);
+
+    if (game.selectedPad >= 0 && game.selectedPad < pads.length) {
+      const [rx, rz] = pads[game.selectedPad];
+      const builtAt = game.towers.find(t => t.pad === game.selectedPad);
+      const range = towers[builtAt ? builtAt.type : selectedTower].range;
+      ctx.save();
+      ctx.beginPath();
+      for (let k = 0; k <= 28; k++) {
+        const a = (k / 28) * Math.PI * 2;
+        const [px, py] = field.project(rx + Math.cos(a) * range, 0.08, rz + Math.sin(a) * range);
+        const cx = px / 100 * W;
+        const cy = box.top + py / 100 * box.height;
+        if (k === 0) ctx.moveTo(cx, cy); else ctx.lineTo(cx, cy);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255,224,102,.16)';
+      ctx.fill();
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,214,68,.92)';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const showGuide = campaignMode() && game.level === 0 && game.wave === 0 && game.towers.length === 0 && !game.ended;
     pads.forEach(([x, z], i) => {
       const [px, py] = field.project(x, 0.15, z);
       const sx = px / 100 * W;
       const sy = box.top + py / 100 * box.height;
       padScreens.push({ x: sx, y: sy });
       const built = game.towers.find(t => t.pad === i);
+      if (showGuide && i === 1 && game.selectedPad < 0) {
+        const pulse = (performance.now() * 0.003) % 1;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 12 + pulse * 14, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255,214,64,' + (1 - pulse) + ')';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        const gy = sy - 26 - Math.sin(performance.now() * 0.008) * 3;
+        fillRoundGrad(sx - 30, gy - 10, 60, 20, 10, [[0, '#ffe374'], [1, '#f07814']]);
+        strokeRound(sx - 30, gy - 10, 60, 20, 10, '#fff6ca', 1.4);
+        text('点此建塔', sx, gy, 10, '#4a1f03', 'center', 800);
+      }
       ctx.beginPath();
-      ctx.arc(sx, sy, 11, 0, Math.PI * 2);
-      ctx.fillStyle = game.selectedPad === i ? '#f59e0b' : built ? '#166534' : 'rgba(255,255,255,.85)';
+      ctx.arc(sx, sy + 1.5, 12, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
       ctx.fill();
-      text(built ? 'Lv' + built.level : '+', sx, sy, 10, built ? '#fff' : '#173a2f', 'center');
+      ctx.beginPath();
+      ctx.arc(sx, sy, 11.5, 0, Math.PI * 2);
+      ctx.fillStyle = game.selectedPad === i ? '#f59e0b' : built ? '#1f7a49' : '#fffdf6';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = game.selectedPad === i ? '#fff5c0' : built ? '#a7f3d0' : '#d6b676';
+      ctx.stroke();
+      text(built ? 'Lv' + built.level : '+', sx, sy + 0.5, built ? 9.5 : 13, built || game.selectedPad === i ? '#fff' : '#5e3c16', 'center', 800);
       hit(sx - 16, sy - 16, 32, 32, () => choosePad(i));
     });
-    roster.slots.forEach((kind, slot) => {
+    activeSlots().forEach((kind, slot) => {
       const post = slotPosts[slot];
       const [px, py] = field.project(post[0], 1.6, post[1]);
       let lx = px / 100 * W;
@@ -1436,42 +1855,66 @@ function drawBattle() {
       lx = Math.max(24, Math.min(W - 24, lx));
       ly = Math.max(box.top + 14, ly);
       const label = kind ? heroNames[kind] : slotNames[slot];
-      const lw = kind === 'xingbao' ? 62 : 40;
-      fillRound(lx - lw / 2, ly - 9, lw, 18, 9, kind ? '#fff8e6' : '#e7f6d8');
-      text(label, lx, ly, 10, '#173a2f', 'center');
+      const lw = kind === 'xingbao' ? 66 : 44;
+      fillRound(lx - lw / 2, ly - 8, lw, 19, 9.5, 'rgba(0,0,0,.2)');
+      fillRoundGrad(lx - lw / 2, ly - 10, lw, 19, 9.5, kind ? [[0, '#fff9e6'], [1, '#ffe4a3']] : [[0, '#eefae0'], [1, '#d3f0b6']]);
+      strokeRound(lx - lw / 2, ly - 10, lw, 19, 9.5, kind ? '#dfa040' : '#78b86a', 1.4);
+      text(label, lx, ly - 0.5, 10, '#3f240b', 'center', 800);
       hit(lx - lw / 2, ly - 12, lw, 24, () => { heroesReturn = 'battle'; screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
     });
     drawPops(box);
+    const boss = game.enemies.find(e => e.kind === 'boss' && e.hp > 0 && !e.leaked);
+    if (boss) {
+      const bw = Math.min(260, W - 44);
+      const bx = (W - bw) / 2;
+      const by = box.top + 8;
+      fillRoundGrad(bx, by, bw, 28, 14, [[0, 'rgba(60,12,12,.88)'], [1, 'rgba(32,6,6,.88)']]);
+      strokeRound(bx, by, bw, 28, 14, '#f59e0b', 1.6);
+      const pct = Math.max(0, Math.min(1, boss.hp / boss.max));
+      fillRound(bx + 64, by + 8, bw - 74, 12, 6, 'rgba(255,255,255,.15)');
+      if (pct > 0) fillRoundGrad(bx + 64, by + 8, Math.max(10, (bw - 74) * pct), 12, 6, [[0, '#ff7b54'], [1, '#dc2626']]);
+      text('👹 ' + kindNames().boss, bx + 10, by + 14, 11, '#ffe48f', 'left', 800);
+      text(Math.ceil(boss.hp) + '/' + Math.ceil(boss.max), bx + 64 + (bw - 74) / 2, by + 14, 9.5, '#fff', 'center', 800);
+    }
+    drawCoinFlies();
+    drawBannerFx(box);
+    drawDefeatAnim(box);
   } else {
     text(loadingText || '正在载入战场…', W / 2, 320, 16, '#173a2f', 'center');
   }
 
-  const topY = SAFE_TOP + 8;
-  fillRound(8, topY, W - 16, 34, 12, '#1d382f');
-  text(stageLabel(), 16, topY + 17, 12, '#fff0bd');
-  fillRoundGrad(W - 148, topY + 3, 40, 28, 8, [[0, '#3d4a38'], [1, '#243024']]);
-  text(audio.muted() ? '静' : '声', W - 128, topY + 17, 12, '#fff2cf', 'center');
-  hit(W - 148, topY + 3, 40, 28, () => { audio.toggle(); message = audio.muted() ? '声音已关闭' : '声音已打开'; });
-  fillRoundGrad(W - 102, topY + 3, 44, 28, 8, [[0, '#2b5043'], [1, '#1a352c']]);
-  text('首页', W - 80, topY + 17, 12, '#fff2cf', 'center');
-  hit(W - 102, topY + 3, 44, 28, () => leaveBattle());
-  fillRoundGrad(W - 52, topY + 3, 44, 28, 8, [[0, '#53312b'], [1, '#371e1b']]);
-  text('重开', W - 30, topY + 17, 12, '#ffe8d2', 'center');
-  hit(W - 52, topY + 3, 44, 28, () => resetBattle());
+  const topY = SAFE_TOP + 6;
+  fillRoundGrad(8, topY, W - 16, 38, 13, [[0, '#234a3e'], [1, '#142d25']]);
+  strokeRound(8, topY, W - 16, 38, 13, 'rgba(229,184,102,.48)', 1.4);
+  text(stageLabel(), 16, topY + 19, 12, '#fff0bd', 'left', 800);
+  const muteBtn = drawButton(W - 152, topY + 4, 40, 30, 'jade', { r: 9, depth: 2.5 });
+  drawVectorIcon(audio.muted() ? 'mute' : 'sound', W - 132, muteBtn.cy, 15);
+  hit(W - 152, topY + 4, 40, 30, () => { audio.toggle(); message = audio.muted() ? '声音已关闭' : '声音已打开'; });
+  const homeBtn = drawButton(W - 107, topY + 4, 46, 30, 'jade', { r: 9, depth: 2.5 });
+  text('首页', W - 84, homeBtn.cy, 11.5, '#fff2cf', 'center', 800);
+  hit(W - 107, topY + 4, 46, 30, () => leaveBattle());
+  const resetBtn = drawButton(W - 56, topY + 4, 46, 30, 'crimson', { r: 9, depth: 2.5 });
+  text('重开', W - 33, resetBtn.cy, 11.5, '#fff0e6', 'center', 800);
+  hit(W - 56, topY + 4, 46, 30, () => resetBattle());
 
-  const hudY = SAFE_TOP + 48;
-  const hpW = 72, goldW = 96;
-  fillRound(12, hudY, hpW, 28, 14, '#fff');
-  icon('❤️', 26, hudY + 14, 13);
-  text(String(game.hp), 48, hudY + 14, 13, '#9f1239');
-  fillRound(90, hudY, goldW, 28, 14, '#fff');
-  text('军饷 ' + game.gold, 90 + goldW / 2, hudY + 14, 12, '#92400e', 'center');
-  fillRound(192, hudY, W - 204, 28, 14, '#fff');
+  const hudY = SAFE_TOP + 50;
+  const hpW = 74, goldW = 104;
+  fillRoundGrad(10, hudY, hpW, 28, 14, [[0, '#fffefb'], [1, '#fff1ec']]);
+  strokeRound(10, hudY, hpW, 28, 14, '#f0b7b0', 1.4);
+  drawVectorIcon('heart', 25, hudY + 14, 14);
+  text(String(game.hp), 50, hudY + 14, 13, '#9f1239', 'center', 800);
+  fillRoundGrad(90, hudY, goldW, 28, 14, [[0, '#fffdf4'], [1, '#ffefc4']]);
+  strokeRound(90, hudY, goldW, 28, 14, '#e6b85c', 1.4);
+  drawVectorIcon('coin', 106, hudY + 14, 14);
+  text(String(game.gold), 148, hudY + 14, 13, '#92400e', 'center', 800);
+  fillRoundGrad(200, hudY, W - 210, 28, 14, [[0, '#fffefb'], [1, '#edf7e4']]);
+  strokeRound(200, hudY, W - 210, 28, 14, '#9cc986', 1.4);
+  drawVectorIcon('flag', 216, hudY + 14, 14);
   const waveText = game.endless ? '第 ' + Math.max(1, game.wave) + ' 波' : '第 ' + Math.max(1, game.wave) + ' / ' + waveLimit() + ' 波';
-  text(waveText, 192 + (W - 204) / 2, hudY + 14, 12, '#173a2f', 'center');
+  text(waveText, 224 + (W - 234) / 2, hudY + 14, 12, '#173a2f', 'center', 800);
 
-  const panelY = box.top + box.height + 6;
-  fillRound(6, panelY - 2, W - 12, H - panelY - 4, 16, '#f7f1df', '#d7c69c', 1.5);
+  const panelY = box.top + box.height + 4;
+  drawPanel(6, panelY, W - 12, H - panelY - 6, 18, 'parchment');
   const next = Math.min(waveLimit(), game.wave + 1);
   let line = message;
   if (!game.active && !game.ended && Number.isFinite(next)) {
@@ -1479,40 +1922,46 @@ function drawBattle() {
     const plan = wavePlan(counts);
     line = '斥候 · 第' + next + '波 ' + rosterText(counts) + '。' + plan.tip;
   }
-  wrapText(line, 14, panelY + 10, W - 28, 11, '#173a2f');
-  text('横向拖动转视角，双指缩放。', 14, panelY + 42, 10.5, '#4b6356');
+  fillRound(12, panelY + 6, W - 24, 52, 10, 'rgba(255,255,255,.68)', 'rgba(218,186,120,.5)', 1);
+  const tipEnd = wrapTextTight(line, 18, panelY + 16, W - 36, 10.5, '#263a2f');
+  if (tipEnd <= panelY + 36) text('横向拖动转视角，双指缩放。', 18, panelY + 49, 9.8, '#6a7a6d');
 
-  let y = panelY + 56;
+  let y = panelY + 63;
   if (supplyAvailable()) {
+    const allW = 80;
+    const w = (W - 36 - allW) / 3;
     supplyOptions.forEach((opt, i) => {
-      const w = (W - 32) / 3;
       const x = 12 + i * (w + 4);
       const disabled = i === 2 && game.hp >= 20;
-      fillRound(x, y, w, 28, 8, disabled ? '#e7e0d2' : '#fff6df');
-      text(opt[0], x + w / 2, y + 14, 11, '#6a3d12', 'center');
-      if (!disabled) hit(x, y, w, 28, () => claimSupply(i));
+      const sb = drawButton(x, y, w, 30, disabled ? 'disabledLight' : 'cream', { r: 9, depth: 2.5 });
+      text(opt[0], x + w / 2, sb.cy, 10.5, disabled ? '#8d806d' : '#6a3d12', 'center', 800);
+      if (!disabled) hit(x, y, w, 30, () => claimSupply(i));
     });
-    y += 32;
+    const axAll = W - 12 - allW;
+    const sab = drawButton(axAll, y, allW, 30, 'gold', { r: 9, depth: 2.5 });
+    drawVectorIcon('tv', axAll + 14, sab.cy, 13);
+    text('全都要', axAll + 49, sab.cy, 10.5, '#4a1f03', 'center', 800);
+    hit(axAll, y, allW, 30, () => onRewarded('supplyAll'));
+    y += 34;
   }
 
   const towerKinds = Object.keys(towers);
   const tGap = 6;
   const tw = (W - 24 - tGap * (towerKinds.length - 1)) / towerKinds.length;
-  const th = 64;
+  const th = 68;
   towerKinds.forEach((kind, i) => {
     const def = towers[kind];
     const x = 12 + i * (tw + tGap);
     const selected = selectedTower === kind;
     const afford = game.gold >= def.cost;
     if (selected) {
-      fillRoundGrad(x, y, tw, th, 12, [[0, '#fff5cc'], [1, '#ffd466']]);
-      strokeRound(x, y, tw, th, 12, '#d98a16', 2);
+      drawButton(x, y, tw, th, 'gold', { r: 13, depth: 3.5, border: '#fff4bd', borderWidth: 2 });
     } else {
-      fillRound(x, y, tw, th, 12, afford ? '#fffdf6' : '#efe9da', afford ? '#e5d3a7' : '#d6ccb4', 1.2);
+      drawButton(x, y, tw, th, afford ? 'cream' : 'disabledLight', { r: 13, depth: 3 });
     }
-    icon(towerIcon[kind], x + tw / 2, y + 18, 22);
-    text(towerShort[kind], x + tw / 2, y + 39, 10.5, afford ? '#3f2610' : '#7b6c58', 'center', 700);
-    text(def.cost + ' · ' + towerRole[kind], x + tw / 2, y + 54, 9.5, afford ? '#b45309' : '#9b4d3e', 'center', 700);
+    drawVectorIcon(kind, x + tw / 2, y + 19, 24);
+    text(towerShort[kind], x + tw / 2, y + 40, 10.5, selected ? '#4a1f03' : afford ? '#3f2610' : '#857766', 'center', 800);
+    text(def.cost + ' · ' + towerRole[kind], x + tw / 2, y + 54, 9.5, selected ? '#6e2d04' : afford ? '#b45309' : '#9b5848', 'center', 700);
     hit(x, y, tw, th, () => buildOrSelect(kind));
   });
   y += th + 8;
@@ -1520,63 +1969,279 @@ function drawBattle() {
   const chosen = game.towers.find(t => t.pad === game.selectedPad);
   if (chosen) {
     const orders = [['auto', '自动'], ['gate', '近城'], ['heavy', '高血']];
+    const sellW = 78;
+    const w = (W - 36 - sellW) / 3;
     orders.forEach((item, i) => {
-      const w = (W - 32) / 3;
       const x = 12 + i * (w + 4);
-      if ((chosen.order || 'auto') === item[0]) fillRoundGrad(x, y, w, 26, 8, [[0, '#fff3c4'], [1, '#ffd56a']]);
-      else fillRound(x, y, w, 26, 8, '#fffdf6');
-      text(item[1], x + w / 2, y + 13, 11, '#4a3014', 'center');
-      hit(x, y, w, 26, () => { chosen.order = item[0]; message = '瞄准：' + item[1]; });
+      const act = (chosen.order || 'auto') === item[0];
+      const ob = drawButton(x, y, w, 28, act ? 'gold' : 'cream', { r: 9, depth: 2.5 });
+      text(item[1], x + w / 2, ob.cy, 11, act ? '#4a1f03' : '#4a3014', 'center', 800);
+      hit(x, y, w, 28, () => { chosen.order = item[0]; message = '瞄准：' + item[1]; });
     });
-    y += 30;
+    const refund = towerRefund(chosen);
+    const sx = W - 12 - sellW;
+    const sb = drawButton(sx, y, sellW, 28, 'crimson', { r: 9, depth: 2.5 });
+    text('拆 +' + refund, sx + sellW / 2, sb.cy, 11, '#fff0e6', 'center', 800);
+    hit(sx, y, sellW, 28, () => sellSelected());
+    y += 32;
   }
 
   const startLabel = game.ended ? '已结束' : game.active ? '战斗中' : game.wave === 0 ? '⚔️ 开始战斗' : '⚔️ 迎战';
   const totalW = W - 24;
   const gap = 5;
-  const primaryW = Math.round((totalW - gap * 3) * 0.34);
+  const primaryW = Math.round((totalW - gap * 3) * 0.35);
   const subW = (totalW - gap * 3 - primaryW) / 3;
+  const canUp = !!(chosen && chosen.level < 3 && game.gold >= 70 * chosen.level && !game.ended);
   const actions = [
-    [startLabel, () => beginWave(), true, primaryW],
-    [chosen && chosen.level < 3 ? '升级' + (70 * chosen.level) : '升级', () => upgradeSelected(), false, subW],
-    ['速度×' + game.speed, () => { game.speed = game.speed === 1 ? 2 : 1; }, false, subW],
-    [game.paused ? '继续' : '暂停', () => togglePause(), false, subW]
+    [startLabel, () => beginWave(), game.active || game.ended ? 'disabledLight' : 'gold', primaryW],
+    [chosen && chosen.level < 3 ? '⬆️' + (70 * chosen.level) : '⬆️ 升级', () => upgradeSelected(), canUp ? 'green' : 'cream', subW],
+    ['⏩×' + game.speed, () => { game.speed = game.speed3x ? (game.speed % 3) + 1 : (game.speed === 1 ? 2 : 1); }, game.speed > 1 ? 'gold' : 'cream', subW],
+    [game.paused ? '▶️继续' : '⏸️暂停', () => togglePause(), game.paused ? 'green' : 'cream', subW]
   ];
   let ax = 12;
-  actions.forEach((item) => {
+  actions.forEach((item, idx) => {
     const bw = item[3];
-    if (item[2]) {
-      fillRoundGrad(ax, y, bw, 38, 12, [[0, '#ffc954'], [1, '#f06e14']]);
-      strokeRound(ax, y, bw, 38, 12, '#fff0b3', 1.5);
-    } else {
-      fillRound(ax, y, bw, 38, 12, '#fffdf6', '#dfd0ab', 1.2);
-    }
-    text(item[0], ax + bw / 2, y + 19, 12, item[2] ? '#fff' : '#3d2513', 'center', 800);
-    hit(ax, y, bw, 38, item[1]);
+    const ab = drawButton(ax, y, bw, 42, item[2], { r: 13, depth: 3.5 });
+    if (idx === 0 && !game.active && !game.ended) drawSheen(ax, y, bw, 38.5, 13);
+    text(item[0], ax + bw / 2, ab.cy, 12, ab.color, 'center', 800);
+    hit(ax, y, bw, 42, item[1]);
     ax += bw + gap;
   });
+
+  if (!game.ended && !reward && !boonChoices) {
+    let adY = box.top + box.height - 34;
+    if (!game.adGoldUsed && game.wave === 0 && !game.active) {
+      const gb = drawButton(10, adY - 14, 106, 30, 'gold', { r: 15, depth: 2.5 });
+      drawSheen(10, adY - 14, 106, 27.5, 15);
+      drawVectorIcon('tv', 24, gb.cy, 13);
+      text('开局+180', 69, gb.cy, 10.5, '#4a1f03', 'center', 800);
+      hit(10, adY - 14, 106, 30, () => onRewarded('startGold'));
+      adY -= 36;
+    }
+    if (!roster.unlocked.guan && !game.trialGuan) {
+      const tb = drawButton(10, adY - 14, 106, 30, 'green', { r: 15, depth: 2.5 });
+      drawVectorIcon('tv', 24, tb.cy, 13);
+      text('试用关羽', 69, tb.cy, 10.5, '#fff', 'center', 800);
+      hit(10, adY - 14, 106, 30, () => onRewarded('trialGuan'));
+      adY -= 36;
+    }
+    if (!game.speed3x) {
+      const sb3 = drawButton(10, adY - 14, 86, 28, 'jade', { r: 14, depth: 2.5, border: '#f5c65c' });
+      drawVectorIcon('tv', 23, sb3.cy, 12);
+      text('3倍速', 58, sb3.cy, 10.5, '#ffe89c', 'center', 800);
+      hit(10, adY - 14, 86, 28, () => onRewarded('speed3x'));
+    }
+  }
 
   const fabY = box.top + box.height - 34;
   const focusing = game.focusUntil > game.time;
   const fabs = [
-    [W - 46, '🚩', !heroDeployed('liu') ? '未上阵' : focusing ? '集火中' : game.focusCooldown > 0 ? Math.ceil(game.focusCooldown) + '秒' : '集火', [[0, '#e7f1ff'], [0.55, '#3d7fd1'], [1, '#1a3f73']], () => castFocus()],
-    [W - 108, '🐉', !heroDeployed('guan') ? '未上阵' : game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + '秒' : '青龙斩', [[0, '#9dffd0'], [0.55, '#26a96c'], [1, '#0f5c3a']], () => castSkill()]
+    [W - 44, '🚩', !heroDeployed('liu') ? '未上阵' : focusing ? '集火中' : game.focusCooldown > 0 ? Math.ceil(game.focusCooldown) + '秒' : '集火', [[0, '#e7f1ff'], [0.55, '#3d7fd1'], [1, '#1a3f73']], '#a9d2ff', () => castFocus()],
+    [W - 106, '🐉', !heroDeployed('guan') ? '未上阵' : game.skillCooldown > 0 ? Math.ceil(game.skillCooldown) + '秒' : '青龙斩', [[0, '#9dffd0'], [0.55, '#26a96c'], [1, '#0f5c3a']], '#b8ffd9', () => castSkill()]
   ];
   const guest = deployedFeatured();
-  if (guest) fabs.push([W - 170, '⚔', game.guestCooldown > 0 ? Math.ceil(game.guestCooldown) + '秒' : featuredHeroes[guest].skill.slice(0, 2), [[0, '#ffe7c2'], [0.55, '#d97706'], [1, '#7c2d12']], () => castGuest()]);
+  if (guest) fabs.push([W - 168, '⚔️', game.guestCooldown > 0 ? Math.ceil(game.guestCooldown) + '秒' : featuredHeroes[guest].skill.slice(0, 2), [[0, '#ffe7c2'], [0.55, '#d97706'], [1, '#7c2d12']], '#ffe0a3', () => castGuest()]);
   for (const fab of fabs) {
-    fillCircleGrad(fab[0], fabY, 24, fab[3]);
-    icon(fab[1], fab[0], fabY - 6, 13);
-    text(fab[2], fab[0], fabY + 12, 9, '#fff', 'center');
-    hit(fab[0] - 26, fabY - 26, 52, 52, fab[4]);
+    ctx.beginPath();
+    ctx.arc(fab[0], fabY + 3, 25, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,.32)';
+    ctx.fill();
+    fillCircleGrad(fab[0], fabY, 25, fab[3]);
+    ctx.beginPath();
+    ctx.arc(fab[0], fabY, 25, 0, Math.PI * 2);
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = fab[4];
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(fab[0], fabY - 12, 13, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.28)';
+    ctx.fill();
+    icon(fab[1], fab[0], fabY - 6, 14);
+    text(fab[2], fab[0], fabY + 12, 9.5, '#fff', 'center', 800);
+    hit(fab[0] - 26, fabY - 26, 52, 52, fab[5]);
   }
   if (game.paused) {
-    ctx.fillStyle = 'rgba(15,23,42,.35)';
+    ctx.fillStyle = 'rgba(15,23,42,.42)';
     ctx.fillRect(0, box.top, W, box.height);
-    text('战斗已暂停', W / 2, box.top + box.height / 2, 22, '#fff', 'center');
+    fillRoundGrad(W / 2 - 84, box.top + box.height / 2 - 26, 168, 52, 26, [[0, '#234a3e'], [1, '#132b23']]);
+    strokeRound(W / 2 - 84, box.top + box.height / 2 - 26, 168, 52, 26, '#e6b85c', 2);
+    text('⏸️ 战斗已暂停', W / 2, box.top + box.height / 2, 18, '#fff0bd', 'center', 800);
   }
   if (reward) drawReward();
   if (boonChoices) drawBoon();
+}
+function drawCoinFlies() {
+  const now = performance.now();
+  for (let i = coinFlies.length - 1; i >= 0; i--) {
+    const c = coinFlies[i];
+    const t = (now - c.start) / c.duration;
+    if (t >= 1) { coinFlies.splice(i, 1); continue; }
+    const ease = 1 - (1 - t) * (1 - t);
+    const x = c.sx + (c.tx - c.sx) * ease;
+    const y = c.sy + (c.ty - c.sy) * ease - Math.sin(t * Math.PI) * 44;
+    drawVectorIcon('coin', x, y, 13 * (1 - t * 0.25));
+  }
+}
+function drawBannerFx(box) {
+  if (!bannerFx) return;
+  const elapsed = performance.now() - bannerFx.start;
+  if (elapsed >= bannerFx.duration) { bannerFx = null; return; }
+  const t = elapsed / bannerFx.duration;
+  const alpha = t < 0.14 ? t / 0.14 : t > 0.78 ? (1 - t) / 0.22 : 1;
+  const slide = t < 0.14 ? (1 - t / 0.14) * 32 : 0;
+  const by = box.top + 48 - slide;
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  const stops = bannerFx.theme === 'crimson'
+    ? [[0, 'rgba(175,30,30,.94)'], [1, 'rgba(105,14,14,.94)']]
+    : bannerFx.theme === 'green'
+      ? [[0, 'rgba(26,118,74,.94)'], [1, 'rgba(12,68,42,.94)']]
+      : [[0, 'rgba(196,108,16,.94)'], [1, 'rgba(124,58,8,.94)']];
+  fillRoundGrad(18, by, W - 36, 52, 16, stops);
+  strokeRound(18, by, W - 36, 52, 16, '#ffe694', 2);
+  if (bannerFx.hero && portraits[bannerFx.hero]) {
+    drawSprite(portraits[bannerFx.hero], 24, by + 4, 42, 46);
+  }
+  text(bannerFx.title, W / 2, by + (bannerFx.sub ? 18 : 26), 16, '#fff8d6', 'center', 800);
+  if (bannerFx.sub) text(bannerFx.sub, W / 2, by + 37, 11.5, '#ffe6a3', 'center', 700);
+  ctx.restore();
+}
+function startDefeatAnim(showReviveAfter) {
+  triggerShake(11);
+  const chunks = Array.from({ length: 18 }, (_, i) => ({
+    x: W * 0.72 + (Math.random() - 0.5) * 80,
+    y: 160 + (Math.random() - 0.5) * 90,
+    vx: -110 - Math.random() * 140,
+    vy: -130 - Math.random() * 120,
+    r: 5 + Math.random() * 9,
+    rot: Math.random() * 6.28,
+    vr: (Math.random() - 0.5) * 8,
+    col: i % 3 === 0 ? '#7c4a26' : i % 3 === 1 ? '#8c8377' : '#523422'
+  }));
+  const embers = Array.from({ length: 28 }, () => ({
+    x: Math.random() * W,
+    y: 100 + Math.random() * 420,
+    vx: -30 - Math.random() * 55,
+    vy: -50 - Math.random() * 90,
+    s: 2 + Math.random() * 3.5,
+    p: Math.random() * 6.28
+  }));
+  defeatAnim = { start: performance.now(), duration: 1700, showRevive: !!showReviveAfter, chunks, embers };
+}
+function drawBrokenGateMini(x, y, w, h) {
+  const now = performance.now() * 0.001;
+  ctx.save();
+  roundRect(x, y, w, h, 12);
+  ctx.clip();
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  sky.addColorStop(0, '#2c0b0e');
+  sky.addColorStop(0.55, '#6b1814');
+  sky.addColorStop(1, '#c2410c');
+  ctx.fillStyle = sky;
+  ctx.fillRect(x, y, w, h);
+  // Smoke plumes
+  for (let i = 0; i < 6; i++) {
+    const sx = x + 36 + i * (w - 72) / 5 + Math.sin(now * 1.4 + i) * 8;
+    const sy = y + h * 0.58 - ((now * 18 + i * 19) % 44);
+    ctx.fillStyle = 'rgba(28,16,18,.38)';
+    ctx.beginPath(); ctx.arc(sx, sy, 16 + (i % 3) * 6, 0, Math.PI * 2); ctx.fill();
+  }
+  // Broken left & right wall silhouettes
+  ctx.fillStyle = '#331c18';
+  ctx.beginPath();
+  ctx.moveTo(x, y + h); ctx.lineTo(x, y + h * 0.34); ctx.lineTo(x + w * 0.34, y + h * 0.34);
+  ctx.lineTo(x + w * 0.41, y + h * 0.56); ctx.lineTo(x + w * 0.37, y + h * 0.78); ctx.lineTo(x + w * 0.44, y + h);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(x + w, y + h); ctx.lineTo(x + w, y + h * 0.3); ctx.lineTo(x + w * 0.68, y + h * 0.3);
+  ctx.lineTo(x + w * 0.62, y + h * 0.52); ctx.lineTo(x + w * 0.66, y + h * 0.74); ctx.lineTo(x + w * 0.58, y + h);
+  ctx.closePath(); ctx.fill();
+  // Snapped banner pole tilted over ruins
+  ctx.strokeStyle = '#7c4314'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x + w * 0.24, y + h * 0.35); ctx.lineTo(x + w * 0.36, y + h * 0.14); ctx.stroke();
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath(); ctx.moveTo(x + w * 0.36, y + h * 0.14); ctx.lineTo(x + w * 0.5, y + h * 0.22 + Math.sin(now * 6) * 2.5); ctx.lineTo(x + w * 0.32, y + h * 0.26); ctx.closePath(); ctx.fill();
+  // Flickering breach flames in center
+  for (let i = 0; i < 7; i++) {
+    const fx = x + w * 0.36 + i * (w * 0.28 / 6);
+    const fh = 18 + Math.sin(now * 9 + i * 1.3) * 7 + (i === 3 ? 12 : 0);
+    ctx.fillStyle = i % 2 ? '#ff6a1a' : '#facc15';
+    ctx.beginPath();
+    ctx.moveTo(fx - 10, y + h); ctx.quadraticCurveTo(fx, y + h - fh * 1.4, fx + 10, y + h); ctx.fill();
+  }
+  // Rising embers
+  ctx.fillStyle = '#ffe588';
+  for (let i = 0; i < 10; i++) {
+    const ex = x + ((i * 37 + now * 22) % w);
+    const ey = y + h - ((now * 34 + i * 17) % h);
+    ctx.beginPath(); ctx.arc(ex, ey, 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  strokeRound(x, y, w, h, 12, '#b45309', 1.8);
+}
+function drawDefeatAnim(box) {
+  if (!defeatAnim) return;
+  const elapsed = (performance.now() - defeatAnim.start) / 1000;
+  const dur = defeatAnim.duration / 1000;
+  if (elapsed >= dur) {
+    const openRevive = defeatAnim.showRevive;
+    defeatAnim = null;
+    if (openRevive) reward = { mode: 'revive' };
+    return;
+  }
+  const p = Math.min(1, elapsed / dur);
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, box.top, W, box.height); ctx.clip();
+  // Darkening crimson smoke & firelight vignette
+  const bg = ctx.createLinearGradient(0, box.top, 0, box.top + box.height);
+  bg.addColorStop(0, 'rgba(30,8,10,' + (0.28 + p * 0.42) + ')');
+  bg.addColorStop(0.65, 'rgba(110,22,12,' + (0.35 + p * 0.35) + ')');
+  bg.addColorStop(1, 'rgba(210,64,14,' + (0.55 + Math.sin(elapsed * 18) * 0.1) + ')');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, box.top, W, box.height);
+  // Jagged red gate-fracture cracks from right edge
+  ctx.strokeStyle = 'rgba(255,190,92,' + Math.max(0, 1 - p * 0.5) + ')';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(W, box.top + box.height * 0.32);
+  ctx.lineTo(W - 56, box.top + box.height * 0.38);
+  ctx.lineTo(W - 92, box.top + box.height * 0.31);
+  ctx.lineTo(W - 148, box.top + box.height * 0.43);
+  ctx.moveTo(W - 56, box.top + box.height * 0.38);
+  ctx.lineTo(W - 78, box.top + box.height * 0.54);
+  ctx.stroke();
+  // Tumbling gate debris chunks
+  for (const c of defeatAnim.chunks) {
+    const cx = c.x + c.vx * elapsed;
+    const cy = box.top + c.y + c.vy * elapsed + 260 * elapsed * elapsed;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(c.rot + c.vr * elapsed);
+    ctx.fillStyle = c.col;
+    ctx.fillRect(-c.r, -c.r * 0.7, c.r * 2, c.r * 1.4);
+    ctx.restore();
+  }
+  // Rising sparks & embers
+  for (const e of defeatAnim.embers) {
+    const ex = (e.x + e.vx * elapsed + W * 2) % W;
+    const ey = box.top + ((e.y + e.vy * elapsed + box.height * 2) % box.height);
+    ctx.fillStyle = Math.sin(elapsed * 12 + e.p) > 0 ? '#ffe066' : '#ff6a1a';
+    ctx.beginPath(); ctx.arc(ex, ey, e.s, 0, Math.PI * 2); ctx.fill();
+  }
+  // Slam-in calligraphy stamp "城 破 关 失"
+  const slam = Math.min(1, elapsed / 0.28);
+  const scale = slam < 1 ? 2.1 - slam * 1.1 : 1 + Math.sin((elapsed - 0.28) * 14) * 0.03 * Math.max(0, 1 - elapsed);
+  const cy = box.top + box.height * 0.44;
+  ctx.save();
+  ctx.translate(W / 2, cy);
+  ctx.scale(scale, scale);
+  fillRoundGrad(-118, -42, 236, 84, 16, [[0, 'rgba(92,14,14,.92)'], [1, 'rgba(42,6,8,.92)']]);
+  strokeRound(-118, -42, 236, 84, 16, '#facc15', 2.8);
+  strokeRound(-112, -36, 224, 72, 12, 'rgba(255,220,120,.45)', 1.2);
+  text('城 破 关 失', 0, -8, 30, '#ffe88a', 'center', 800);
+  text('城门已陷 · 义军暂退', 0, 22, 12.5, '#fca5a5', 'center', 700);
+  ctx.restore();
+  ctx.restore();
 }
 
 function drawPops(box) {
@@ -1605,77 +2270,93 @@ function pushPop(x, z, label, color, big) {
 }
 
 function drawReward() {
-  ctx.fillStyle = 'rgba(8,16,14,.62)';
+  ctx.fillStyle = 'rgba(8,16,14,.72)';
   ctx.fillRect(0, 0, W, H);
   hit(0, 0, W, H, () => {});
-  fillRound(20, 150, W - 40, 460, 18, '#fff8ea');
-  fillRoundGrad(28, 162, 44, 36, 18, [[0, '#fff8e6'], [1, '#f3ddb0']]);
-  text('‹', 50, 180, 22, '#6a4314', 'center');
-  hit(28, 162, 44, 36, () => { reward = null; });
-  text(reward.mode === 'revive' ? '城寨失守' : '守城成功', W / 2, 180, 20, '#173a2f', 'center');
+  drawModalShell(20, 138, W - 40, 474, reward.mode === 'revive' ? '🔥 城破关失' : '🏆 守城成功', false);
+  const closeBtn = drawButton(28, 160, 40, 34, 'cream', { r: 17, depth: 2.5 });
+  text('‹', 48, closeBtn.cy - 1, 22, '#6a4314', 'center', 800);
+  hit(28, 160, 40, 34, () => { reward = null; });
   if (reward.mode === 'revive') {
-    wrapText('看一次广告，可以复活一次：耐久回到 8，这一波重新再守。每关只能复活一次。', 40, 230, W - 80, 14, '#3f3a32');
-    fillRoundGrad(40, 340, W - 80, 46, 14, [[0, '#ffe066'], [1, '#ef7b16']]);
-    text('看广告 · 复活一次', W / 2, 363, 15, '#472004', 'center');
-    hit(40, 340, W - 80, 46, () => onRewarded('revive'));
-    fillRound(40, 400, W - 80, 42, 12, '#efe4cc');
-    text('先不复活', W / 2, 421, 14, '#173a2f', 'center');
-    hit(40, 400, W - 80, 42, () => { reward = null; });
+    drawBrokenGateMini(40, 204, W - 80, 108);
+    text('城门失守 · 敌军破关而入', W / 2, 330, 14.5, '#991b1b', 'center', 800);
+    wrapTextTight('看一次激励视频可紧急重铸城门：耐久恢复至 8，本波敌军清退重新迎战（每局限 1 次）。', 40, 356, W - 80, 12.5, '#4a3d31');
+    const revBtn = drawButton(40, 434, W - 80, 50, 'gold', { r: 16, depth: 4, borderWidth: 2 });
+    drawSheen(40, 434, W - 80, 46, 16);
+    drawVectorIcon('tv', 68, revBtn.cy, 15);
+    text('看视频 · 重铸城门复活', W / 2 + 10, revBtn.cy, 15, '#472004', 'center', 800);
+    hit(40, 434, W - 80, 50, () => onRewarded('revive'));
+    const retryBtn = drawButton(40, 496, (W - 88) / 2, 44, 'green', { r: 14, depth: 3.5 });
+    text('↺ 重开本关', 40 + (W - 88) / 4, retryBtn.cy, 13.5, '#fff', 'center', 800);
+    hit(40, 496, (W - 88) / 2, 44, () => { reward = null; resetBattle(); });
+    const homeBtn = drawButton(48 + (W - 88) / 2, 496, (W - 88) / 2, 44, 'cream', { r: 14, depth: 3.5 });
+    text('返回营地', 48 + (W - 88) * 0.75, homeBtn.cy, 13.5, '#47280d', 'center', 800);
+    hit(48 + (W - 88) / 2, 496, (W - 88) / 2, 44, () => { reward = null; leaveBattle(); openScreen('camp'); });
   } else {
-    text(reward.detail || '', W / 2, 220, 18, '#b45309', 'center');
-    wrapText(reward.body, 40, 256, W - 80, 13, '#3f3a32');
+    text(reward.detail || '', W / 2, 200, 20, '#b45309', 'center', 800);
+    wrapTextTight(reward.body, 40, 236, W - 80, 13, '#3f3a32');
     const bonus = game.earned || 0;
-    fillRoundGrad(40, 360, W - 80, 42, 12, [[0, '#ffe066'], [1, '#ef7b16']]);
-    text(bonus > 0 && !game.goldDoubled ? '看广告翻倍' : '已翻倍', W / 2, 381, 14, '#472004', 'center');
-    if (bonus > 0 && !game.goldDoubled) hit(40, 360, W - 80, 42, () => onRewarded('double'));
-    fillRound(40, 412, W - 80, 40, 12, '#1d3d32');
-    text('分享战果', W / 2, 432, 14, '#fff0bd', 'center');
-    hit(40, 412, W - 80, 40, () => shareResult());
+    const canDouble = bonus > 0 && !game.goldDoubled;
+    const dblBtn = drawButton(40, 348, W - 80, 44, canDouble ? 'gold' : 'disabledLight', { r: 14, depth: 3.5 });
+    text(canDouble ? '📺 看广告翻倍' : '已翻倍', W / 2, dblBtn.cy, 14, dblBtn.color, 'center', 800);
+    if (canDouble) hit(40, 348, W - 80, 44, () => onRewarded('double'));
+    const shrBtn = drawButton(40, 402, W - 80, 42, 'jade', { r: 14, depth: 3.5 });
+    text('📣 分享战果', W / 2, shrBtn.cy, 14, '#fff0bd', 'center', 800);
+    hit(40, 402, W - 80, 42, () => shareResult());
     const hasNext = !game.daily && !game.endless && game.level < levels.length - 1;
-    fillRoundGrad(40, 462, W - 80, 42, 12, [[0, '#58c78a'], [1, '#2f9660']]);
-    text(hasNext ? '下一关 · ' + levels[game.level + 1] : '完成', W / 2, 483, 14, '#fff', 'center');
-    hit(40, 462, W - 80, 42, () => { if (hasNext) startNextStage(); else { reward = null; screenName = 'home'; } });
+    const nxtBtn = drawButton(40, 454, W - 80, 46, 'green', { r: 15, depth: 4 });
+    text(hasNext ? '⚔️ 下一关 · ' + levels[game.level + 1] : '完成', W / 2, nxtBtn.cy, 14.5, '#fff', 'center', 800);
+    hit(40, 454, W - 80, 46, () => { if (hasNext) startNextStage(); else { reward = null; leaveBattle(); } });
     if (!game.daily && !game.endless && starScore() < 3) {
-      fillRound(40, 514, W - 80, 40, 12, '#efe4cc');
-      text('再战冲星', W / 2, 534, 14, '#173a2f', 'center');
-      hit(40, 514, W - 80, 40, () => { reward = null; resetBattle(); });
+      const retryBtn = drawButton(40, 510, W - 80, 42, 'cream', { r: 14, depth: 3 });
+      text('↺ 再战冲星', W / 2, retryBtn.cy, 14, '#47280d', 'center', 800);
+      hit(40, 510, W - 80, 42, () => { reward = null; resetBattle(); });
     }
   }
 }
 function drawBoon() {
-  ctx.fillStyle = 'rgba(8,16,14,.62)';
+  ctx.fillStyle = 'rgba(8,16,14,.72)';
   ctx.fillRect(0, 0, W, H);
   hit(0, 0, W, H, () => {});
-  fillRound(24, 240, W - 48, 220, 18, '#fff8ea');
-  text('守城强化 · 任选其一', W / 2, 274, 16, '#173a2f', 'center');
+  drawModalShell(20, 168, W - 40, 390, '✨ 肉鸽流派强化 · 三选一', false);
   boonChoices.forEach((choice, i) => {
-    const y = 310 + i * 64;
-    fillRoundGrad(44, y, W - 88, 52, 12, [[0, '#ffe066'], [1, '#ef7b16']]);
-    text(choice[0], W / 2, y + 26, 14, '#472004', 'center');
-    hit(44, y, W - 88, 52, () => {
-      choice[1]();
+    const y = 216 + i * 74;
+    drawButton(36, y, W - 72, 64, 'cream', { r: 14, depth: 3.5 });
+    fillRound(48, y + 10, 52, 20, 10, '#f59e0b');
+    text(choice[2], 74, y + 20, 10, '#fff', 'center', 800);
+    text(choice[0], 108, y + 20, 14, '#4a1f03', 'left', 800);
+    text(choice[1], 48, y + 44, 11, '#6a5338', 'left', 600);
+    hit(36, y, W - 72, 64, () => {
+      choice[3]();
+      if (!game.boonTags.includes(choice[0])) game.boonTags.push(choice[0]);
       game.pendingBoon = false;
       boonChoices = null;
-      message = choice[0];
+      triggerBanner('流派激活！', choice[0] + ' · ' + choice[1], 'gold');
+      message = '已激活强化：' + choice[0];
     });
   });
+  const allBtn = drawButton(36, 446, W - 72, 54, 'gold', { r: 16, depth: 4, borderWidth: 2 });
+  drawSheen(36, 446, W - 72, 50, 16);
+  drawVectorIcon('tv', 64, allBtn.cy, 16);
+  text('看视频 · 三项流派全都要！', W / 2 + 10, allBtn.cy, 14, '#472004', 'center', 800);
+  hit(36, 446, W - 72, 54, () => onRewarded('boonAll'));
 }
 
 function drawAd() {
   if (!adOverlay && !globalThis.__MG_AD) return;
   const overlay = adOverlay || { title: '测试广告', body: String(globalThis.__MG_AD && globalThis.__MG_AD.adUnitId) };
-  ctx.fillStyle = 'rgba(15,23,42,.72)';
+  ctx.fillStyle = 'rgba(15,23,42,.74)';
   ctx.fillRect(0, 0, W, H);
-  fillRound(28, 250, W - 56, 280, 20, '#fff');
-  text(overlay.title, W / 2, 290, 18, '#173a2f', 'center');
-  wrapText(overlay.body, 52, 330, W - 104, 15, '#44403c');
-  text('PLACEHOLDER', W / 2, 400, 12, '#b45309', 'center');
-  fillRound(52, 440, 120, 44, 14, '#d6d3d1');
-  text('关闭', 112, 462, 15, '#173a2f', 'center');
-  hit(52, 440, 120, 44, () => finishOverlay(false));
-  fillRound(W - 172, 440, 120, 44, 14, '#ea580c');
-  text(overlay.kind === 'share' ? '确认分享' : '看完', W - 112, 462, 15, '#fff', 'center');
-  hit(W - 172, 440, 120, 44, () => finishOverlay(true));
+  hit(0, 0, W, H, () => {});
+  drawModalShell(28, 250, W - 56, 276, overlay.title, false);
+  wrapText(overlay.body, 52, 314, W - 104, 14, '#44403c');
+  text('PLACEHOLDER', W / 2, 396, 12, '#b45309', 'center', 700);
+  const closeBtn = drawButton(52, 438, 120, 46, 'cream', { r: 15, depth: 3.5 });
+  text('关闭', 112, closeBtn.cy, 15, '#47280d', 'center', 800);
+  hit(52, 438, 120, 46, () => finishOverlay(false));
+  const okBtn = drawButton(W - 172, 438, 120, 46, 'gold', { r: 15, depth: 3.5 });
+  text(overlay.kind === 'share' ? '确认分享' : '看完', W - 112, okBtn.cy, 15, '#472004', 'center', 800);
+  hit(W - 172, 438, 120, 46, () => finishOverlay(true));
 }
 function finishOverlay(ok) {
   const kind = adOverlay && adOverlay.kind;
@@ -1685,7 +2366,7 @@ function finishOverlay(ok) {
     globalThis.__MG_SHARE_CONFIRMED = true;
     grantCollect('shares');
   } else if (kind === 'ads' || kind === 'rewarded') finishRewardAd('ads', ok);
-  else if (kind === 'revive' || kind === 'double') finishRewardAd(kind, ok);
+  else if (['revive', 'double', 'startGold', 'speed3x', 'trialGuan', 'supplyAll', 'boonAll', 'idleDouble'].includes(kind)) finishRewardAd(kind, ok);
   else if (kind) message = kind === 'share' ? '分享未完成，义军令未发放' : '广告未看完，奖励未发放';
   draw();
 }
@@ -1727,6 +2408,24 @@ function buildOrSelect(kind) {
   markFirstSession();
   audio.tap();
 }
+function towerRefund(tower) {
+  const base = towers[tower.type].cost;
+  const upg = tower.level >= 3 ? 210 : tower.level === 2 ? 70 : 0;
+  return Math.round((base + upg) * 0.7);
+}
+function sellSelected() {
+  const idx = game.towers.findIndex(t => t.pad === game.selectedPad);
+  if (idx < 0 || game.ended) return;
+  const tower = game.towers[idx];
+  const refund = towerRefund(tower);
+  const [x, z] = pads[tower.pad];
+  game.towers.splice(idx, 1);
+  game.gold += refund;
+  pushPop(x, z, '+' + refund, '#ffe08a', true);
+  spawnCoinFly(x, z);
+  audio.tap();
+  message = '已拆除 ' + towers[tower.type].name + '，返还 ' + refund + ' 军饷';
+}
 function upgradeSelected() {
   const tower = game.towers.find(t => t.pad === game.selectedPad);
   if (!tower || tower.level >= 3 || game.ended) { message = '先点一座已建军械'; return; }
@@ -1759,6 +2458,7 @@ function castFocus() {
   game.focusCooldown = 14;
   game.fx.push({ t: 'order', x: front.pos[0], z: front.pos[1] });
   audio.order();
+  triggerBanner('刘备 · 仁德集火令！', '全场军械集火前锋敌军 4 秒', 'gold', 'liu');
   message = '刘备下令集火靠近城门的敌军，能打到的军械转向 4 秒。';
 }
 function castSkill() {
@@ -1770,6 +2470,8 @@ function castSkill() {
   const post = heroPost('guan');
   game.fx.push({ t: 'skill', x: post[0], z: post[1], radius: 4.5 });
   audio.skill();
+  triggerShake(7.5);
+  triggerBanner('关羽 · 青龙偃月斩！', '刀光横扫 ' + targets.length + ' 名敌军', 'green', 'guan');
   for (const enemy of targets) {
     damage(enemy, heroDamage(130), 'skill');
     shot(post[0], post[1], enemy, 'hero', true);
@@ -1787,6 +2489,8 @@ function castGuest() {
   game.guestStrike = game.time;
   game.fx.push({ t: 'skill', x: post[0], z: post[1], radius: kind === 'huangzhong' ? 8 : 4 });
   audio.skill();
+  triggerShake(6.5);
+  triggerBanner(heroNames[kind] + ' · ' + featuredHeroes[kind].skill + '！', '重创 ' + targets.length + ' 名敌军', 'gold', kind);
   for (const enemy of targets) {
     if (kind === 'zhuge') enemy.slow = Math.max(enemy.slow, 2.6);
     const amount = kind === 'sunjian' ? 78 : kind === 'zhaoyun' ? 52 : kind === 'huangzhong' ? 86 : kind === 'xingbao' ? 46 : 42;
@@ -1813,12 +2517,18 @@ function resetBattle() {
     heroCooldown: 0, roarCooldown: 0, heroStrike: -100, combo: 0, comboUntil: 0,
     volley: 1, claimedWave: 0, roarUntil: 0, pendingBoon: false, towerDamage: 1, quickSkill: 0,
     guestCooldown: 0, guestStrike: -100, guestAttack: 0, fx: [], earned: 0, revived: false, goldDoubled: false,
+    adGoldUsed: false, speed3x: false, trialGuan: false,
+    arrowSplit: 0, fireBurn: false, iceFreeze: false, chainLightning: false, fireRate: 1, boonTags: [],
     time: 0, nextId: 0
   });
   pruneFeaturedSlots();
   reward = null;
   boonChoices = null;
   pops.length = 0;
+  coinFlies.length = 0;
+  shakeAmt = 0;
+  bannerFx = null;
+  defeatAnim = null;
   if (campaignMode() && game.level >= 9) game.gold += 100;
   game.gold += (liu.level - 1) * 5 + liu.gear * 10 + liu.skill * 15;
   if (nextPurse) game.gold += nextPurse;
@@ -1847,6 +2557,10 @@ function spawn() {
   const elite = campaignMode() && game.level >= 9 && kind !== 'boss' && game.spawning % 4 === 0;
   if (elite) max = Math.round(max * 1.45);
   game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite });
+  if (kind === 'boss') {
+    triggerShake(6);
+    triggerBanner('⚠️ 敌军首领登场！', kindNames().boss + ' 亲率大军压境，准备集火！', 'crimson');
+  }
 }
 function move(enemy, dt) {
   if (enemy.leaked) return game.time < enemy.leakUntil;
@@ -1862,6 +2576,7 @@ function move(enemy, dt) {
     enemy.leakUntil = game.time + .68;
     game.hp = Math.max(0, game.hp - (enemy.kind === 'boss' ? 7 : 1));
     audio.leak(enemy.kind === 'boss');
+    triggerShake(enemy.kind === 'boss' ? 8 : 4);
     game.fx.push({ t: 'leak', x: enemy.pos[0], z: enemy.pos[1], boss: enemy.kind === 'boss' });
     return true;
   }
@@ -1898,6 +2613,8 @@ function damage(enemy, amount, src = 'tower') {
     game.kills = (game.kills || 0) + 1;
     progression.track('kills');
     gainGold(gold);
+    spawnCoinFly(enemy.pos[0], enemy.pos[1]);
+    if (enemy.kind === 'boss') { triggerShake(7); triggerBanner('斩将夺旗！', '已击破敌军首领 ' + kindNames().boss + ' · +' + gold + '军饷', 'gold'); }
     pushPop(enemy.pos[0], enemy.pos[1] + 0.4, '+' + gold + (combo > 1 ? '  ' + combo + '连' : ''), '#ffe08a', true);
     game.fallen.push({ ...enemy, expires: game.time + 1.05 });
   }
@@ -1924,12 +2641,22 @@ function update(dt) {
   game.fallen = game.fallen.filter(e => e.expires > game.time);
   game.shots = game.shots.filter(s => game.time - s.time < s.duration);
   game.enemies = game.enemies.filter(e => e.hp > 0 && move(e, dt));
+  for (const enemy of game.enemies) {
+    if (enemy.burn > 0 && enemy.hp > 0) {
+      enemy.burn -= dt;
+      enemy.burnTick = (enemy.burnTick || 0) - dt;
+      if (enemy.burnTick <= 0) {
+        enemy.burnTick = 0.55;
+        damage(enemy, Math.round(9 * game.towerDamage), 'fire');
+      }
+    }
+  }
   if (game.hp <= 0) {
     Object.assign(game, { ended: true, active: false, spawning: 0, enemies: [] });
     game.fx.push({ t: 'defeat' });
     audio.defeat();
-    message = '城寨失守，点击重开本关再挑战';
-    if (!game.revived) reward = { mode: 'revive' };
+    message = '城破关失！可看视频重铸城门复活，或重开本关';
+    startDefeatAnim(!game.revived);
     return;
   }
   for (const tower of game.towers) {
@@ -1941,16 +2668,44 @@ function update(dt) {
     if (!enemy) continue;
     const amount = def.damage * (1 + .6 * (tower.level - 1)) * game.towerDamage * game.volley;
     damage(enemy, amount, tower.type);
-    if (tower.type === 'ice') enemy.slow = 1.5;
-    if (tower.type === 'fire') {
+    if (tower.type === 'arrow' && game.arrowSplit > 0) {
+      let extra = 0;
       for (const near of game.enemies) {
-        if (near !== enemy && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < .8) damage(near, Math.round(amount * .35), 'fire');
+        if (near !== enemy && near.hp > 0 && Math.hypot(near.pos[0] - x, near.pos[1] - z) < def.range) {
+          damage(near, Math.round(amount * .68), 'arrow');
+          shot(x, z, near, 'arrow', tower.level);
+          if (++extra >= game.arrowSplit) break;
+        }
+      }
+    }
+    if (tower.type === 'ice') {
+      enemy.slow = Math.max(enemy.slow, game.iceFreeze ? 2.8 : 1.5);
+      if (game.iceFreeze) damage(enemy, Math.round(amount * .35), 'ice');
+    }
+    if (tower.type === 'fire') {
+      triggerShake(2.6);
+      if (game.fireBurn) enemy.burn = 3;
+      for (const near of game.enemies) {
+        if (near !== enemy && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < .8) {
+          damage(near, Math.round(amount * .35), 'fire');
+          if (game.fireBurn) near.burn = 3;
+        }
+      }
+    }
+    if (tower.type === 'lightning' && game.chainLightning) {
+      let chained = 0;
+      for (const near of game.enemies) {
+        if (near !== enemy && near.hp > 0 && Math.hypot(near.pos[0] - enemy.pos[0], near.pos[1] - enemy.pos[1]) < 1.9) {
+          damage(near, Math.round(amount * .55), 'lightning');
+          shot(enemy.pos[0], enemy.pos[1], near, 'lightning', tower.level);
+          if (++chained >= 2) break;
+        }
       }
     }
     shot(x, z, enemy, tower.type, tower.level);
     tower.lastFire = game.time;
     tower.target = [...enemy.pos];
-    tower.cool = def.delay;
+    tower.cool = def.delay / (game.fireRate || 1);
   }
   game.heroCooldown -= dt;
   if (game.heroCooldown <= 0) {
@@ -2014,7 +2769,10 @@ function update(dt) {
         message = '第 ' + game.wave + ' 波守住了！';
         if (game.wave % 3 === 0) offerBoon();
       } else if (game.wave === waveLimit()) finishStage();
-      else message = '第 ' + game.wave + ' 波守住了！可升级军械，再迎战';
+      else {
+        message = '第 ' + game.wave + ' 波守住了！可升级军械，再迎战';
+        if (campaignMode() && (game.wave === 2 || game.wave === 4)) offerBoon();
+      }
     }
   }
 }
@@ -2058,9 +2816,13 @@ function finishStage() {
 }
 function offerBoon() {
   game.pendingBoon = true;
-  const first = Math.floor(Math.random() * boons.length);
-  const second = (first + 1 + Math.floor(Math.random() * (boons.length - 1))) % boons.length;
-  boonChoices = [boons[first], boons[second]];
+  const pool = [...boons];
+  const picked = [];
+  while (picked.length < 3 && pool.length) {
+    const idx = Math.floor(Math.random() * pool.length);
+    picked.push(pool.splice(idx, 1)[0]);
+  }
+  boonChoices = picked;
 }
 function grantRevive() {
   if (game.revived || !game.ended) return;
@@ -2199,8 +2961,11 @@ async function startEndless() {
   enterBattle();
 }
 function leaveBattle() {
+  const wasEnded = game.ended;
   screenName = 'home';
   reward = null;
+  defeatAnim = null;
+  if (wasEnded) maybeShowInterstitial();
   draw();
 }
 
@@ -2394,6 +3159,14 @@ globalThis.__minigame = {
     game.ended = true;
     game.revived = false;
     reward = { mode: 'revive' };
+    draw();
+  },
+  previewDefeatAnim() {
+    game.hp = 0;
+    game.ended = true;
+    game.revived = false;
+    reward = null;
+    startDefeatAnim(true);
     draw();
   },
   previewSupply() {

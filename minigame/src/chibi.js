@@ -300,10 +300,39 @@ const material = new T.MeshToonMaterial({vertexColors:true, gradientMap:(()=>{
 })()});
 export const flashMaterial = new T.MeshBasicMaterial({color:0xffffff});
 
+const HERO_SPRITE_KINDS = new Set(['liu', 'guan', 'zhang', 'sunjian', 'zhaoyun', 'huangzhong', 'xingbao', 'zhuge']);
+const CHAPTER_TINTS = {
+  hj: { robe: 0xd9a14a, robe2: 0xb07828, trim: 0xffe44d, armorRobe: 0x9aa8b8, armorTrim: 0xffd85a, bossRobe: 0xffce38, bossTrim: 0xd4422a },
+  td: { robe: 0xb83830, robe2: 0x7d201c, trim: 0xf4c254, armorRobe: 0x6c6670, armorTrim: 0xe64838, bossRobe: 0x8f1d1d, bossTrim: 0xffcf56 },
+  qx: { robe: 0x4a7c68, robe2: 0x2e5446, trim: 0xefd07a, armorRobe: 0x7c8e8a, armorTrim: 0xf2c960, bossRobe: 0xc27b28, bossTrim: 0xfff0a0 },
+  hz: { robe: 0x3b5998, robe2: 0x253a66, trim: 0xdfe8f6, armorRobe: 0x5c6e8c, armorTrim: 0x9ec5fe, bossRobe: 0x283e75, bossTrim: 0xffd666 },
+  yl: { robe: 0xd4522a, robe2: 0x963216, trim: 0xffdf78, armorRobe: 0x8e5642, armorTrim: 0xffa64d, bossRobe: 0xb82424, bossTrim: 0xffe588 },
+  bf: { robe: 0x5e548e, robe2: 0x3c3460, trim: 0xe2e8f0, armorRobe: 0x8894a6, armorTrim: 0xc4b5fd, bossRobe: 0x3d2e68, bossTrim: 0xfacc15 }
+};
+function parseEnemyKind(kind) {
+  if (!kind || !kind.includes('-')) return { prefix: 'hj', role: kind };
+  const [prefix, role] = kind.split('-');
+  return { prefix: CHAPTER_TINTS[prefix] ? prefix : 'hj', role };
+}
+function paletteFor(kind) {
+  if (palettes[kind]) return palettes[kind];
+  const { prefix, role } = parseEnemyKind(kind);
+  const baseRole = role === 'elite' ? 'armor' : (palettes[role] ? role : 'normal');
+  const base = palettes[baseRole];
+  const tint = CHAPTER_TINTS[prefix];
+  if (!tint) return base;
+  if (role === 'boss') return { ...base, robe: tint.bossRobe, robe2: tint.robe2, trim: tint.bossTrim };
+  if (role === 'armor' || role === 'elite') return { ...base, robe: tint.armorRobe, robe2: base.robe2, trim: role === 'elite' ? 0xffd84a : tint.armorTrim };
+  if (role === 'fast') return { ...base, robe: tint.robe, robe2: tint.robe2, trim: tint.trim };
+  return { ...base, robe: tint.robe, robe2: tint.robe2, trim: tint.trim };
+}
+
 const cache = new Map();
 function geometryFor(kind) {
   if (cache.has(kind)) return cache.get(kind);
-  const p = palettes[kind], kit = loadout[kind];
+  const { role } = parseEnemyKind(kind);
+  const baseRole = role === 'elite' ? 'armor' : (loadout[role] ? role : 'normal');
+  const p = paletteFor(kind), kit = loadout[baseRole];
   const shell = kind === 'liu' ? [
     bake(sphere(.22,16,12), p.hair, [0,.22,-.04], [0,0,0], [1.05,.95,.9]),
     bake(sphere(.16,16,12), p.skin, [0,.16,.1]),
@@ -316,15 +345,20 @@ function geometryFor(kind) {
   ] : [
     bake(sphere(.32,18,14), p.skin, [0,.28,0], [0,0,0], [1.05,.98,1]),
   ];
+  const extraHead = role === 'elite' ? [
+    bake(cone(.05,.24,6), GOLD, [-.16,.66,.02], [0,0,.42]),
+    bake(cone(.05,.24,6), GOLD, [.16,.66,.02], [0,0,-.42]),
+  ] : [];
   const head = merge([
     ...shell,
-    ...face(p, faces[kind]),
-    ...headgear[kind](p),
+    ...face(p, faces[baseRole]),
+    ...headgear[baseRole](p),
+    ...extraHead,
   ]);
   const set = {
     head, body:torso(p,kit),
-    armR:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':kind==='armor'?'metal':'cloth'),
-    armL:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':kind==='armor'?'metal':'cloth'),
+    armR:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':(baseRole==='armor')?'metal':'cloth'),
+    armL:arm(p, kind==='liu'?'gold':kind==='guan'?'plate':kind==='zhang'?'dark':(baseRole==='armor')?'metal':'cloth'),
     legs: kit.mounted ? riderLegs(p) : leg(p),
   };
   if (kit.right) set.weaponR = merge(weapons[kit.right]());
@@ -391,8 +425,10 @@ export function faceHeroSprite(f, camera, placement) {
 }
 
 export function createChibi(kind, height) {
-  if (heroSprites && heroSprites[kind]) return createHeroSprite(kind, height);
-  const g = geometryFor(kind), kit = loadout[kind];
+  if (HERO_SPRITE_KINDS.has(kind) && heroSprites && heroSprites[kind]) return createHeroSprite(kind, height);
+  const { role } = parseEnemyKind(kind);
+  const baseRole = role === 'elite' ? 'armor' : (loadout[role] ? role : 'normal');
+  const g = geometryFor(kind), kit = loadout[baseRole];
   const root = new T.Group();
   const rig = new T.Group();
   rig.rotation.y = Math.PI;
@@ -434,7 +470,7 @@ export function createChibi(kind, height) {
     f.legL = mesh(g.legs,rig,.075,.17,0);
     f.meshes.push(f.legR,f.legL);
   }
-  const natural = (kit.mounted ? 1.45 : kind === 'boss' ? 1.12 : kind === 'armor' ? 1.02 : kind === 'liu' ? 1.0 : .95) * 1.08;
+  const natural = kit.mounted ? 3.05 : baseRole === 'boss' ? 2.2 : baseRole === 'armor' ? 2.28 : 2.35;
   rig.scale.setScalar(height/natural);
   f.scale = height/natural;
   return f;
@@ -529,22 +565,24 @@ export function poseChibi(f, state, st, time) {
   if (f.mount) { f.mount.rotation.set(0,0,0); f.mount.position.y = 0; f.legsF.rotation.x = 0; f.legsB.rotation.x = 0; }
   rig.scale.setScalar(f.scale);
   if (state === 'walk') {
-    const speed = f.mounted ? 13 : 9.5;
+    const speed = f.mounted ? 14.5 : 11.5;
     const s = Math.sin(t*speed);
     if (f.mount) {
-      f.legsF.rotation.x = s*.7; f.legsB.rotation.x = -s*.7;
-      f.mount.rotation.x = Math.cos(t*speed)*.07;
-      f.mount.position.y = Math.abs(s)*.05;
-      armL.rotation.x = armRestL[0] + s*.15;
-      armR.rotation.x = armRestR[0] - s*.15;
+      f.legsF.rotation.x = s*.85; f.legsB.rotation.x = -s*.85;
+      f.mount.rotation.x = Math.cos(t*speed)*.11;
+      f.mount.position.y = Math.abs(s)*.08;
+      armL.rotation.x = armRestL[0] + s*.22;
+      armR.rotation.x = armRestR[0] - s*.25;
+      body.rotation.x = .08;
     } else {
-      legL.rotation.x = s*.75; legR.rotation.x = -s*.75;
-      armL.rotation.x = armRestL[0] - s*.35;
-      armR.rotation.x = armRestR[0] + s*.35;
-      body.position.y = f.baseY + Math.abs(s)*.035;
-      body.rotation.z = s*.07; head.rotation.z = -s*.05;
+      legL.rotation.x = s*.98; legR.rotation.x = -s*.98;
+      armL.rotation.x = armRestL[0] - s*.55;
+      armR.rotation.x = armRestR[0] + s*.55;
+      body.position.y = f.baseY + Math.abs(s)*.068;
+      body.rotation.x = .14;
+      body.rotation.z = s*.09; head.rotation.z = -s*.06;
     }
-    head.rotation.x = -.16;
+    head.rotation.x = -.14;
   } else if (state === 'idle' || state === 'cheer') {
     const b = Math.sin(t*2.4);
     body.scale.set(1-b*.015,1+b*.02,1-b*.015);
