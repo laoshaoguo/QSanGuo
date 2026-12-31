@@ -140,8 +140,13 @@
     hidden: false,
     body: fakeNode('body'),
     createElement(tag) {
-      if (String(tag).toLowerCase() === 'canvas') return makeCanvas(4, 4);
+      const t = String(tag).toLowerCase();
+      if (t === 'canvas') return makeCanvas(4, 4);
+      if (t === 'img') return MiniImage();
       return fakeNode(tag);
+    },
+    createElementNS(ns, tag) {
+      return doc.createElement(tag);
     },
     getElementById(id) {
       if (id === 'scene') return scene;
@@ -159,9 +164,25 @@
   };
 
   function MiniImage() {
-    const img = isWx ? glCanvas.createImage() : new root.Image();
+    const img = isWx ? wx.createImage() : new root.Image();
+    if (isWx && !img.addEventListener) {
+      const map = new Map();
+      img.addEventListener = function (type, fn) {
+        const wrapped = function (ev) { fn.call(img, ev); };
+        map.set(fn, wrapped);
+        if (type === 'load') img.onload = wrapped;
+        else if (type === 'error') img.onerror = wrapped;
+      };
+      img.removeEventListener = function (type, fn) {
+        const wrapped = map.get(fn);
+        if (type === 'load' && img.onload === wrapped) img.onload = null;
+        else if (type === 'error' && img.onerror === wrapped) img.onerror = null;
+        map.delete(fn);
+      };
+    }
     return img;
   }
+  if (isWx && !glCanvas.createImage) glCanvas.createImage = () => MiniImage();
 
   const nativeStorage = root.localStorage;
   const storage = {
@@ -187,9 +208,149 @@
     ? (fn) => glCanvas.requestAnimationFrame(fn)
     : nativeRaf;
 
+  if (!root.URLSearchParams) {
+    root.URLSearchParams = class URLSearchParams {
+      constructor(init) {
+        this._map = new Map();
+        const str = String(init || '').replace(/^\?/, '');
+        if (!str) return;
+        for (const pair of str.split('&')) {
+          if (!pair) continue;
+          const idx = pair.indexOf('=');
+          const k = decodeURIComponent(idx >= 0 ? pair.slice(0, idx) : pair);
+          const v = decodeURIComponent(idx >= 0 ? pair.slice(idx + 1) : '');
+          this._map.set(k, v);
+        }
+      }
+      get(k) { return this._map.has(k) ? this._map.get(k) : null; }
+      has(k) { return this._map.has(k); }
+    };
+  }
+  if (!root.TextDecoder) {
+    root.TextDecoder = class TextDecoder {
+      decode(input) {
+        const bytes = input instanceof Uint8Array ? input : new Uint8Array(input.buffer || input);
+        let out = '';
+        for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+        try { return decodeURIComponent(escape(out)); } catch { return out; }
+      }
+    };
+  }
+  if (!root.Headers) {
+    root.Headers = class Headers {
+      constructor(init) {
+        this._h = {};
+        if (init && typeof init === 'object') {
+          for (const k of Object.keys(init)) this._h[k.toLowerCase()] = String(init[k]);
+        }
+      }
+      get(k) { return this._h[String(k).toLowerCase()] || null; }
+      set(k, v) { this._h[String(k).toLowerCase()] = String(v); }
+      has(k) { return Object.prototype.hasOwnProperty.call(this._h, String(k).toLowerCase()); }
+    };
+  }
+  if (!root.Request) {
+    root.Request = class Request {
+      constructor(input, init) {
+        this.url = typeof input === 'string' ? input : (input && input.url) || '';
+        this.method = (init && init.method) || 'GET';
+        this.headers = (init && init.headers) || new root.Headers();
+        this.credentials = (init && init.credentials) || 'same-origin';
+      }
+    };
+  }
+  if (isWx && !root.Blob) {
+    root.Blob = class Blob {
+      constructor(parts, opts) {
+        this.parts = parts || [];
+        this.type = (opts && opts.type) || '';
+      }
+    };
+  }
+  if (isWx && (!root.URL || !root.URL.createObjectURL)) {
+    const fsBlob = wx.getFileSystemManager && wx.getFileSystemManager();
+    const userDir = (wx.env && wx.env.USER_DATA_PATH) || '';
+    let blobSeq = 0;
+    const urlApi = root.URL || {};
+    urlApi.createObjectURL = function (blob) {
+      if (!fsBlob || !userDir || !blob || !blob.parts) return '';
+      const ext = /jpeg|jpg/i.test(blob.type) ? '.jpg' : /webp/i.test(blob.type) ? '.webp' : '.png';
+      const filePath = userDir + '/__mg_blob_' + (++blobSeq) + ext;
+      const first = blob.parts[0];
+      const data = first instanceof ArrayBuffer ? first : (first && first.buffer ? first.buffer.slice(first.byteOffset, first.byteOffset + first.byteLength) : first);
+      try {
+        fsBlob.writeFileSync(filePath, data);
+        return filePath;
+      } catch (err) {
+        console.warn('createObjectURL writeFileSync failed', err);
+        return '';
+      }
+    };
+    urlApi.revokeObjectURL = function () {};
+    root.URL = urlApi;
+  }
+  if (isWx && !root.fetch) {
+    const fs = wx.getFileSystemManager && wx.getFileSystemManager();
+    root.fetch = function (input) {
+      const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+      const clean = String(rawUrl).replace(/^\.\//, '');
+      return new Promise((resolve, reject) => {
+        if (/^https?:\/\//i.test(clean)) {
+          wx.request({
+            url: clean,
+            responseType: 'arraybuffer',
+            success(res) {
+              const buf = res.data;
+              resolve({
+                ok: res.statusCode >= 200 && res.statusCode < 300,
+                status: res.statusCode,
+                statusText: '',
+                url: clean,
+                headers: new root.Headers(),
+                arrayBuffer: () => Promise.resolve(buf),
+                blob: () => Promise.resolve(new root.Blob([buf])),
+                text: () => Promise.resolve(new root.TextDecoder().decode(new Uint8Array(buf))),
+                json: () => Promise.resolve(JSON.parse(new root.TextDecoder().decode(new Uint8Array(buf))))
+              });
+            },
+            fail: reject
+          });
+          return;
+        }
+        if (!fs) { reject(new Error('FileSystemManager unavailable')); return; }
+        fs.readFile({
+          filePath: clean,
+          success(res) {
+            const buf = res.data;
+            resolve({
+              ok: true,
+              status: 200,
+              statusText: 'OK',
+              url: clean,
+              headers: new root.Headers(),
+              arrayBuffer: () => Promise.resolve(buf),
+              blob: () => Promise.resolve(new root.Blob([buf])),
+              text: () => Promise.resolve(new root.TextDecoder().decode(new Uint8Array(buf))),
+              json: () => Promise.resolve(JSON.parse(new root.TextDecoder().decode(new Uint8Array(buf))))
+            });
+          },
+          fail(err) { reject(new Error('readFile failed: ' + clean + ' ' + (err && err.errMsg || ''))); }
+        });
+      });
+    };
+  }
   if (!root.window) root.window = root;
   if (!root.self) root.self = root;
-  root.document = isWx ? doc : wrapDocument(root.document, doc);
+  const activeDoc = isWx ? doc : wrapDocument(root.document, doc);
+  try { root.document = activeDoc; } catch {}
+  if (isWx) {
+    for (const target of [root.document, typeof globalThis !== 'undefined' ? globalThis.document : null]) {
+      if (!target || target === activeDoc) continue;
+      for (const k of ['createElement', 'createElementNS', 'getElementById', 'querySelector', 'addEventListener', 'body', 'hidden']) {
+        try { target[k] = activeDoc[k]; } catch {}
+      }
+    }
+  }
   root.Image = isWx ? MiniImage : root.Image;
   if (!root.navigator) root.navigator = { userAgent: 'wechat-minigame', hardwareConcurrency: 4, deviceMemory: 4 };
   if (!root.location) root.location = { search: '', href: '' };
@@ -207,6 +368,8 @@
     info,
     safeTop,
     storage,
+    doc: activeDoc,
+    createElement: (tag) => doc.createElement(tag),
     emitTouch(type, x, y) {
       emit(glCanvas, type, { pointerId: 1, clientX: x, clientY: y, isPrimary: true, button: 0, isTrusted: false });
     }
@@ -216,7 +379,13 @@
     return {
       hidden: false,
       body: real.body,
+      fonts: real.fonts,
       createElement(tag) {
+        if (String(tag).toLowerCase() === 'canvas') return real.createElement('canvas');
+        return shim.createElement(tag);
+      },
+      createElementNS(ns, tag) {
+        if (String(tag).toLowerCase() === 'img') return real.createElement('img');
         if (String(tag).toLowerCase() === 'canvas') return real.createElement('canvas');
         return shim.createElement(tag);
       },

@@ -131,10 +131,15 @@ const headgear = {
     bake(sphere(.06,8,6), 0xff6a62, [0,.68,0]),
   ],
   boss: p => [
-    hairCap(p,-.45,.32,1.1),
-    bake(cyl(.12,.16,.2,10), 0xffe14a, [0,.62,-.02]),
-    bake(box(.32,.045,.16), 0xffe14a, [0,.72,-.02]),
-    bake(sphere(.04,8,6), 0xff6a62, [0,.58,.14]),
+    hairCap(p,-.42,.33,1.15),
+    bake(sphere(.35,14,8,0,Math.PI*2,0,.95), p.robe2, [0,.36,-.01], [-.18,0,0]),
+    bake(torus(.34,.04,6,18), p.trim, [0,.42,0], [Math.PI/2+.12,0,0]),
+    bake(cyl(.13,.19,.24,10), p.trim, [0,.64,-.02]),
+    bake(box(.38,.055,.16), p.trim, [0,.76,-.02]),
+    // Dual sweeping golden warlord horns / pheasant plumes
+    ...[-1,1].map(s => bake(cone(.055,.36,6), p.trim, [s*.24,.76,-.04], [-.25,0,-s*.52])),
+    ...[-1,1].map(s => bake(cone(.036,.32,6), p.cape || 0xdc2626, [s*.36,.96,-.1], [-.4,0,-s*.72])),
+    bake(sphere(.065,10,8), p.aura || 0xff4d4f, [0,.56,.2]),
   ]
 };
 
@@ -143,7 +148,7 @@ const faces = {
   guan:{eyes:'round', brows:'angry', mouth:'flat', beard:'long', ears:.5, y:.16, z:.22},
   zhang:{eyes:'wide', brows:'angry', mouth:'shout', beard:'bush', ears:.65, y:.16, z:.22},
   normal:{eyes:'round', brows:'angry', mouth:'flat'}, fast:{eyes:'round', brows:'angry', mouth:'smile'},
-  armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'round', brows:'angry', mouth:'flat'}
+  armor:{eyes:'round', brows:'angry', mouth:'flat'}, boss:{eyes:'wide', brows:'angry', mouth:'shout', beard:'bush'}
 };
 
 // Weapons are gripped at the origin. Polearms and the axe run along +Y so a rest
@@ -189,10 +194,13 @@ const weapons = {
     bake(sphere(.016,6,4), GOLD, [0,.28,0]),
   ],
   staff: () => [
-    bake(cyl(.016,.018,.64,6), 0x6b3f22, [0,.18,0]),
-    bake(torus(.05,.012,5,12), GOLD, [0,.52,0]),
-    bake(sphere(.038,10,8), 0xfff2a0, [0,.52,0]),
-    ...[-1,1].map(s=>bake(box(.03,.1,.008), 0xfff6c0, [s*.055,.4,0], [0,0,s*.25])),
+    bake(cyl(.022,.026,.96,6), 0x3b2314, [0,.32,0]),
+    bake(torus(.06,.016,5,12), GOLD, [0,.76,0], [Math.PI/2,0,0]),
+    bake(cone(.055,.32,6), STEEL, [0,.96,0]),
+    bake(crescent(.09,.22,2.1,.022), GOLD, [.15,.8,0], [0,Math.PI,0]),
+    bake(crescent(.09,.22,2.1,.022), GOLD, [-.15,.8,0], [0,0,0]),
+    bake(sphere(.055,10,8), 0xff5a36, [0,.78,.03]),
+    bake(cone(.026,.09,5), GOLD, [0,-.18,0], [Math.PI,0,0]),
   ],
   shield: () => [
     bake(cyl(.12,.12,.028,16), 0xc44838, [0,0,0], [Math.PI/2,0,0]),
@@ -208,7 +216,7 @@ const loadout = {
   normal:{right:'spear'},
   fast:{right:'sabre', mounted:true},
   armor:{right:'axe', left:'shield', armor:true},
-  boss:{right:'staff', robe:'long'}
+  boss:{right:'staff', robe:'long', armor:true, boss:true}
 };
 
 function torso(p, kit) {
@@ -244,7 +252,26 @@ function torso(p, kit) {
     bake(torus(.11,.014,4,14), p.trim, [0,.08,0], [Math.PI/2,0,0]),
     bake(sphere(.032,6,5), p.trim, [0,.06,.12]),
   ];
-  if (kit.armor) out.push(bake(cyl(.09,.1,.07,8), 0xd5dee8, [0,.13,.02]));
+  if (kit.boss) {
+    out.push(
+      // Broad armored chestplate & golden belt
+      bake(box(.24,.18,.14), p.robe, [0,.12,0]),
+      bake(box(.14,.11,.03), p.trim, [0,.14,.08]),
+      bake(sphere(.045,8,6), p.aura || 0xff4d4f, [0,.14,.1]),
+      // Massive spiked warlord shoulder pauldrons
+      ...[-1,1].map(s => bake(sphere(.095,10,8), p.trim, [s*.18,.19,0], [0,0,0], [1.15,.85,1.05])),
+      ...[-1,1].map(s => bake(cone(.042,.16,5), p.trim, [s*.26,.28,0], [0,0,-s*.72])),
+      // Wide flowing imperial cape
+      bake(box(.36,.44,.035), p.cape || 0x991b1b, [0,.02,-.15], [.18,0,0]),
+      bake(box(.38,.05,.04), p.trim, [0,-.18,-.19], [.18,0,0]),
+      // Back warlord halo ring with orbs
+      bake(torus(.28,.022,6,18), p.trim, [0,.36,-.16]),
+      ...[0,1,2,3,4].map(i => {
+        const a = -Math.PI * 0.25 + i * (Math.PI * 0.375);
+        return bake(sphere(.04,8,6), p.aura || 0xffd54f, [Math.cos(a)*.29, .36 + Math.sin(a)*.29, -.16]);
+      })
+    );
+  } else if (kit.armor) out.push(bake(cyl(.09,.1,.07,8), 0xd5dee8, [0,.13,.02]));
   return merge(out);
 }
 
@@ -309,19 +336,30 @@ const CHAPTER_TINTS = {
   yl: { robe: 0xd4522a, robe2: 0x963216, trim: 0xffdf78, armorRobe: 0x8e5642, armorTrim: 0xffa64d, bossRobe: 0xb82424, bossTrim: 0xffe588 },
   bf: { robe: 0x5e548e, robe2: 0x3c3460, trim: 0xe2e8f0, armorRobe: 0x8894a6, armorTrim: 0xc4b5fd, bossRobe: 0x3d2e68, bossTrim: 0xfacc15 }
 };
+const BOSS_TIERS = {
+  t1: { robe: 0xd97706, robe2: 0x92400e, trim: 0xfde047, cape: 0xb91c1c, aura: 0xff9f1c },
+  t2: { robe: 0x6d28d9, robe2: 0x3b0764, trim: 0xfde047, cape: 0x581c87, aura: 0xc084fc },
+  t3: { robe: 0xb91c1c, robe2: 0x450a0a, trim: 0xfbbf24, cape: 0x7f1d1d, aura: 0xf43f5e },
+  t4: { robe: 0x1e1b2e, robe2: 0x0f0d1a, trim: 0xfacc15, cape: 0x581c87, aura: 0xe879f9 }
+};
 function parseEnemyKind(kind) {
-  if (!kind || !kind.includes('-')) return { prefix: 'hj', role: kind };
-  const [prefix, role] = kind.split('-');
-  return { prefix: CHAPTER_TINTS[prefix] ? prefix : 'hj', role };
+  if (!kind || !kind.includes('-')) return { prefix: 'hj', role: kind, tier: '' };
+  const parts = kind.split('-');
+  const prefix = CHAPTER_TINTS[parts[0]] ? parts[0] : 'hj';
+  return { prefix, role: parts[1] || 'normal', tier: parts[2] || '' };
 }
 function paletteFor(kind) {
   if (palettes[kind]) return palettes[kind];
-  const { prefix, role } = parseEnemyKind(kind);
+  const { prefix, role, tier } = parseEnemyKind(kind);
   const baseRole = role === 'elite' ? 'armor' : (palettes[role] ? role : 'normal');
   const base = palettes[baseRole];
+  if (role === 'boss' && BOSS_TIERS[tier]) {
+    const bt = BOSS_TIERS[tier];
+    return { ...base, robe: bt.robe, robe2: bt.robe2, trim: bt.trim, cape: bt.cape, aura: bt.aura };
+  }
   const tint = CHAPTER_TINTS[prefix];
   if (!tint) return base;
-  if (role === 'boss') return { ...base, robe: tint.bossRobe, robe2: tint.robe2, trim: tint.bossTrim };
+  if (role === 'boss') return { ...base, robe: tint.bossRobe, robe2: tint.robe2, trim: tint.bossTrim, cape: 0x991b1b, aura: 0xff7b29 };
   if (role === 'armor' || role === 'elite') return { ...base, robe: tint.armorRobe, robe2: base.robe2, trim: role === 'elite' ? 0xffd84a : tint.armorTrim };
   if (role === 'fast') return { ...base, robe: tint.robe, robe2: tint.robe2, trim: tint.trim };
   return { ...base, robe: tint.robe, robe2: tint.robe2, trim: tint.trim };
@@ -470,7 +508,16 @@ export function createChibi(kind, height) {
     f.legL = mesh(g.legs,rig,.075,.17,0);
     f.meshes.push(f.legR,f.legL);
   }
-  const natural = kit.mounted ? 3.05 : baseRole === 'boss' ? 2.2 : baseRole === 'armor' ? 2.28 : 2.35;
+  if (baseRole === 'boss') {
+    const pBoss = paletteFor(kind);
+    const auraMat = new T.MeshBasicMaterial({ color: pBoss.aura || 0xff9f1c, transparent: true, opacity: .68, depthWrite: false, side: T.DoubleSide });
+    const auraRing = new T.Mesh(new T.RingGeometry(.38, .54, 32), auraMat);
+    auraRing.rotation.x = -Math.PI / 2;
+    auraRing.position.y = .04;
+    rig.add(auraRing);
+    f.bossAura = auraRing;
+  }
+  const natural = kit.mounted ? 3.05 : baseRole === 'boss' ? 1.88 : baseRole === 'armor' ? 2.28 : 2.35;
   rig.scale.setScalar(height/natural);
   f.scale = height/natural;
   return f;
@@ -509,7 +556,12 @@ export function poseChibi(f, state, st, time) {
     const height = f.sprite.geometry.parameters.height;
     let bob = 0, tilt = 0, sx = 1, sy = 1;
     f.sprite.material.opacity = 1;
-    if (state === 'walk') {
+    if (f.bossAura) {
+    f.bossAura.rotation.z = t * 1.8;
+    const pulse = 1 + Math.sin(t * 5.2) * .12;
+    f.bossAura.scale.set(pulse, pulse, 1);
+  }
+  if (state === 'walk') {
       const freq = /fast/.test(f.kind) ? 14.5 : 11.5;
       const s = Math.sin((time + f.phase) * freq);
       const hop = Math.abs(s);
@@ -564,6 +616,11 @@ export function poseChibi(f, state, st, time) {
   if (legL) { legL.rotation.set(0,0,0); legR.rotation.set(0,0,0); }
   if (f.mount) { f.mount.rotation.set(0,0,0); f.mount.position.y = 0; f.legsF.rotation.x = 0; f.legsB.rotation.x = 0; }
   rig.scale.setScalar(f.scale);
+  if (f.bossAura) {
+    f.bossAura.rotation.z = t * 1.8;
+    const pulse = 1 + Math.sin(t * 5.2) * .12;
+    f.bossAura.scale.set(pulse, pulse, 1);
+  }
   if (state === 'walk') {
     const speed = f.mounted ? 14.5 : 11.5;
     const s = Math.sin(t*speed);

@@ -52,6 +52,7 @@ function lookShadow(kind) {
 }
 function enemyLook(enemy, chapter) {
   const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter|0))];
+  if (enemy.kind === 'boss') return prefix + '-boss-t' + (enemy.bossTier || 1);
   return prefix + '-' + (enemy.elite ? 'elite' : enemy.kind);
 }
 const heroAura = {liu:0x6fb4ff, guan:0x4dffa0, zhang:0xffa64d, sunjian:0xff6a55, zhaoyun:0xdfe8ff, huangzhong:0xffc45a, xingbao:0x7dff9a, zhuge:0xfff1c2};
@@ -178,7 +179,7 @@ export class Battlefield {
     this.anchor = new T.Vector3();
     this.fx = new Effects(this.scene,{quality:this.tier});
     this.fx.group.visible = !!context;
-    this.screen = new ScreenFx(canvas.parentElement);
+    this.screen = new ScreenFx(canvas.parentElement || document.body);
     this.frameTimes = [];
     this.lastFrame = 0;
     const basic = color => new T.MeshBasicMaterial({color});
@@ -1233,7 +1234,7 @@ export class Battlefield {
       if (!this.units.has(enemy.id)) this.units.set(enemy.id,this.addFigure(look,x,z,.07));
       const figure = this.units.get(enemy.id);
       figure.placement.position.set(x,.07,z);
-      figure.placement.scale.setScalar(enemy.elite ? 1.08 : 1);
+      figure.placement.scale.setScalar(enemy.kind === 'boss' ? (enemy.bossScale || 1.1) : (enemy.elite ? 1.08 : 1));
       figure.placement.rotation.y = lerpAngle(figure.placement.rotation.y,enemy.heading,Math.min(1,dt*20));
       const state = enemy.hp<=0 ? 'die' : game.time-enemy.hitAt<.20 ? 'hurt':enemy.leaked ? 'attack':'walk';
       this.setAction(figure,state,game.time);
@@ -1241,20 +1242,8 @@ export class Battlefield {
       poseChibi(figure.chibi,figure.state,this.clock-figure.stateAt,this.clock);
       faceHeroSprite(figure.chibi, camera, figure.placement);
       if (enemy.hp>0) pushShadow(x,z,lookShadow(look)*2);
-      if (enemy.hp>0 && bars < this.barsBack.count) {
-        const health = Math.max(0,enemy.hp/enemy.max);
-        const w = enemy.kind==='boss' ? 1.25 : .78;
-        const y = enemy.kind==='boss' ? 1.88 : enemy.kind==='fast' ? 1.66 : enemy.kind==='armor' || enemy.elite ? 1.54 : 1.38;
-        this.tmp.m.compose(this.tmp.p.set(x,y,z),camera.quaternion,this.tmp.s.set(w+.08,.16,1));
-        this.barsBack.setMatrixAt(bars,this.tmp.m);
-        this.tmp.p.set(x,y,z).addScaledVector(right,-w/2);
-        this.tmp.m.compose(this.tmp.p,camera.quaternion,this.tmp.s.set(Math.max(.001,w*health),.1,1));
-        this.barsFill.setMatrixAt(bars,this.tmp.m);
-        this.barsFill.setColorAt(bars,this.tmp.c.setHSL(health*.3,.85,.52));
-        bars++;
-      }
     }
-    this.barsBack.count = this.barsFill.count = bars;
+    this.barsBack.count = this.barsFill.count = 0;
     this.barsBack.instanceMatrix.needsUpdate = this.barsFill.instanceMatrix.needsUpdate = true;
     if (this.barsFill.instanceColor) this.barsFill.instanceColor.needsUpdate = true;
     this.barsBack.count = this.barsFill.count = Math.max(bars,0);

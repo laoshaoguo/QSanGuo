@@ -1,13 +1,54 @@
 {
   "description": "桃园守城记 微信小游戏",
-  "packOptions": { "ignore": [{ "type": "folder", "value": "src" }, { "type": "folder", "value": "vendor" }, { "type": "file", "value": "harness.html" }] },
+  "packOptions": {
+    "ignore": [
+      {
+        "value": "src",
+        "type": "folder"
+      },
+      {
+        "value": "vendor",
+        "type": "folder"
+      },
+      {
+        "value": "harness.html",
+        "type": "file"
+      },
+      {
+        "value": "avatar.png",
+        "type": "file"
+      }
+    ],
+    "include": []
+  },
   "setting": {
     "urlCheck": false,
     "es6": false,
-    "minified": false
+    "minified": false,
+    "postcss": false,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "enhance": false,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
   },
   "compileType": "game",
-  "appid": "touristappid",
-  "projectname": "mengjiang-minigame",
-  "libVersion": "game"
+  "appid": "wx83591ec032fbb613",
+  "projectname": "taoyuan-shouchengji",
+  "libVersion": "3.19.0",
+  "simulatorPluginLibVersion": {},
+  "isGameTourist": false,
+  "editorSetting": {}
 }

@@ -74,6 +74,7 @@ let rewarded;
 let interstitial;
 let banner;
 let gameClub;
+let gameClubShown = false;
 
 export function rewardedAd() {
   if (!privacyAgreed()) return null;
@@ -144,7 +145,8 @@ export function setBannerVisible(show) {
 export function setGameClubVisible(show, rect) {
   if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createGameClubButton) return;
   if (!show) {
-    if (gameClub && gameClub.hide) gameClub.hide();
+    if (gameClub && gameClubShown && gameClub.hide) gameClub.hide();
+    gameClubShown = false;
     return;
   }
   try {
@@ -164,13 +166,16 @@ export function setGameClubVisible(show, rect) {
           borderRadius: 17
         }
       });
-    } else if (gameClub.style) {
+    } else if (gameClub.style && !gameClubShown) {
       gameClub.style.left = Math.round(r.left);
       gameClub.style.top = Math.round(r.top);
       gameClub.style.width = Math.round(r.width);
       gameClub.style.height = Math.round(r.height);
     }
-    gameClub.show && gameClub.show();
+    if (!gameClubShown) {
+      gameClubShown = true;
+      gameClub.show && gameClub.show();
+    }
   } catch {}
 }
 

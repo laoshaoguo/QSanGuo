@@ -1,4 +1,5 @@
 (() => {
+  const document = (globalThis.__MG && globalThis.__MG.doc) || globalThis.document;
   // ../../agent/repos/QSanGuo/minigame/vendor/three.module.min.js
   var t = "169";
   var l = 1;
@@ -566,7 +567,8 @@
     return false;
   }
   function ai(t2) {
-    return document.createElementNS("http://www.w3.org/1999/xhtml", t2);
+    if (typeof document !== "undefined" && document.createElementNS) return document.createElementNS("http://www.w3.org/1999/xhtml", t2);
+    return globalThis.__MG && globalThis.__MG.createElement ? globalThis.__MG.createElement(t2) : document.createElement(t2);
   }
   function oi() {
     const t2 = ai("canvas");
@@ -13987,10 +13989,14 @@
       bake(sphere(0.06, 8, 6), 16738914, [0, 0.68, 0])
     ],
     boss: (p2) => [
-      hairCap(p2, -0.45, 0.32, 1.1),
-      bake(cyl(0.12, 0.16, 0.2, 10), 16769354, [0, 0.62, -0.02]),
-      bake(box(0.32, 0.045, 0.16), 16769354, [0, 0.72, -0.02]),
-      bake(sphere(0.04, 8, 6), 16738914, [0, 0.58, 0.14])
+      hairCap(p2, -0.42, 0.33, 1.15),
+      bake(sphere(0.35, 14, 8, 0, Math.PI * 2, 0, 0.95), p2.robe2, [0, 0.36, -0.01], [-0.18, 0, 0]),
+      bake(torus(0.34, 0.04, 6, 18), p2.trim, [0, 0.42, 0], [Math.PI / 2 + 0.12, 0, 0]),
+      bake(cyl(0.13, 0.19, 0.24, 10), p2.trim, [0, 0.64, -0.02]),
+      bake(box(0.38, 0.055, 0.16), p2.trim, [0, 0.76, -0.02]),
+      ...[-1, 1].map((s) => bake(cone(0.055, 0.36, 6), p2.trim, [s * 0.24, 0.76, -0.04], [-0.25, 0, -s * 0.52])),
+      ...[-1, 1].map((s) => bake(cone(0.036, 0.32, 6), p2.cape || 14427686, [s * 0.36, 0.96, -0.1], [-0.4, 0, -s * 0.72])),
+      bake(sphere(0.065, 10, 8), p2.aura || 16731471, [0, 0.56, 0.2])
     ]
   };
   var faces = {
@@ -14000,7 +14006,7 @@
     normal: { eyes: "round", brows: "angry", mouth: "flat" },
     fast: { eyes: "round", brows: "angry", mouth: "smile" },
     armor: { eyes: "round", brows: "angry", mouth: "flat" },
-    boss: { eyes: "round", brows: "angry", mouth: "flat" }
+    boss: { eyes: "wide", brows: "angry", mouth: "shout", beard: "bush" }
   };
   var weapons = {
     twinSword: () => [
@@ -14043,10 +14049,13 @@
       bake(sphere(0.016, 6, 4), GOLD, [0, 0.28, 0])
     ],
     staff: () => [
-      bake(cyl(0.016, 0.018, 0.64, 6), 7028514, [0, 0.18, 0]),
-      bake(torus(0.05, 0.012, 5, 12), GOLD, [0, 0.52, 0]),
-      bake(sphere(0.038, 10, 8), 16773792, [0, 0.52, 0]),
-      ...[-1, 1].map((s) => bake(box(0.03, 0.1, 8e-3), 16774848, [s * 0.055, 0.4, 0], [0, 0, s * 0.25]))
+      bake(cyl(0.022, 0.026, 0.96, 6), 3875604, [0, 0.32, 0]),
+      bake(torus(0.06, 0.016, 5, 12), GOLD, [0, 0.76, 0], [Math.PI / 2, 0, 0]),
+      bake(cone(0.055, 0.32, 6), STEEL, [0, 0.96, 0]),
+      bake(crescent(0.09, 0.22, 2.1, 0.022), GOLD, [0.15, 0.8, 0], [0, Math.PI, 0]),
+      bake(crescent(0.09, 0.22, 2.1, 0.022), GOLD, [-0.15, 0.8, 0], [0, 0, 0]),
+      bake(sphere(0.055, 10, 8), 16734774, [0, 0.78, 0.03]),
+      bake(cone(0.026, 0.09, 5), GOLD, [0, -0.18, 0], [Math.PI, 0, 0])
     ],
     shield: () => [
       bake(cyl(0.12, 0.12, 0.028, 16), 12863544, [0, 0, 0], [Math.PI / 2, 0, 0]),
@@ -14061,7 +14070,7 @@
     normal: { right: "spear" },
     fast: { right: "sabre", mounted: true },
     armor: { right: "axe", left: "shield", armor: true },
-    boss: { right: "staff", robe: "long" }
+    boss: { right: "staff", robe: "long", armor: true, boss: true }
   };
   function torso(p2, kit) {
     if (p2 === palettes.liu) return merge([
@@ -14096,7 +14105,22 @@
       bake(torus(0.11, 0.014, 4, 14), p2.trim, [0, 0.08, 0], [Math.PI / 2, 0, 0]),
       bake(sphere(0.032, 6, 5), p2.trim, [0, 0.06, 0.12])
     ];
-    if (kit.armor) out.push(bake(cyl(0.09, 0.1, 0.07, 8), 14016232, [0, 0.13, 0.02]));
+    if (kit.boss) {
+      out.push(
+        bake(box(0.24, 0.18, 0.14), p2.robe, [0, 0.12, 0]),
+        bake(box(0.14, 0.11, 0.03), p2.trim, [0, 0.14, 0.08]),
+        bake(sphere(0.045, 8, 6), p2.aura || 16731471, [0, 0.14, 0.1]),
+        ...[-1, 1].map((s) => bake(sphere(0.095, 10, 8), p2.trim, [s * 0.18, 0.19, 0], [0, 0, 0], [1.15, 0.85, 1.05])),
+        ...[-1, 1].map((s) => bake(cone(0.042, 0.16, 5), p2.trim, [s * 0.26, 0.28, 0], [0, 0, -s * 0.72])),
+        bake(box(0.36, 0.44, 0.035), p2.cape || 10033947, [0, 0.02, -0.15], [0.18, 0, 0]),
+        bake(box(0.38, 0.05, 0.04), p2.trim, [0, -0.18, -0.19], [0.18, 0, 0]),
+        bake(torus(0.28, 0.022, 6, 18), p2.trim, [0, 0.36, -0.16]),
+        ...[0, 1, 2, 3, 4].map((i) => {
+          const a = -Math.PI * 0.25 + i * (Math.PI * 0.375);
+          return bake(sphere(0.04, 8, 6), p2.aura || 16766287, [Math.cos(a) * 0.29, 0.36 + Math.sin(a) * 0.29, -0.16]);
+        })
+      );
+    } else if (kit.armor) out.push(bake(cyl(0.09, 0.1, 0.07, 8), 14016232, [0, 0.13, 0.02]));
     return merge(out);
   }
   function arm(p2, style) {
@@ -14153,19 +14177,30 @@
     yl: { robe: 0xd4522a, robe2: 0x963216, trim: 0xffdf78, armorRobe: 0x8e5642, armorTrim: 0xffa64d, bossRobe: 0xb82424, bossTrim: 0xffe588 },
     bf: { robe: 0x5e548e, robe2: 0x3c3460, trim: 0xe2e8f0, armorRobe: 0x8894a6, armorTrim: 0xc4b5fd, bossRobe: 0x3d2e68, bossTrim: 0xfacc15 }
   };
+  const BOSS_TIERS = {
+    t1: { robe: 0xd97706, robe2: 0x92400e, trim: 0xfde047, cape: 0xb91c1c, aura: 0xff9f1c },
+    t2: { robe: 0x6d28d9, robe2: 0x3b0764, trim: 0xfde047, cape: 0x581c87, aura: 0xc084fc },
+    t3: { robe: 0xb91c1c, robe2: 0x450a0a, trim: 0xfbbf24, cape: 0x7f1d1d, aura: 0xf43f5e },
+    t4: { robe: 0x1e1b2e, robe2: 0x0f0d1a, trim: 0xfacc15, cape: 0x581c87, aura: 0xe879f9 }
+  };
   function parseEnemyKind(kind) {
-    if (!kind || !kind.includes("-")) return { prefix: "hj", role: kind };
-    const [prefix, role] = kind.split("-");
-    return { prefix: CHAPTER_TINTS[prefix] ? prefix : "hj", role };
+    if (!kind || !kind.includes("-")) return { prefix: "hj", role: kind, tier: "" };
+    const parts = kind.split("-");
+    const prefix = CHAPTER_TINTS[parts[0]] ? parts[0] : "hj";
+    return { prefix, role: parts[1] || "normal", tier: parts[2] || "" };
   }
   function paletteFor(kind) {
     if (palettes[kind]) return palettes[kind];
-    const { prefix, role } = parseEnemyKind(kind);
+    const { prefix, role, tier } = parseEnemyKind(kind);
     const baseRole = role === "elite" ? "armor" : palettes[role] ? role : "normal";
     const base = palettes[baseRole];
+    if (role === "boss" && BOSS_TIERS[tier]) {
+      const bt = BOSS_TIERS[tier];
+      return { ...base, robe: bt.robe, robe2: bt.robe2, trim: bt.trim, cape: bt.cape, aura: bt.aura };
+    }
     const tint = CHAPTER_TINTS[prefix];
     if (!tint) return base;
-    if (role === "boss") return { ...base, robe: tint.bossRobe, robe2: tint.robe2, trim: tint.bossTrim };
+    if (role === "boss") return { ...base, robe: tint.bossRobe, robe2: tint.robe2, trim: tint.bossTrim, cape: 0x991b1b, aura: 0xff7b29 };
     if (role === "armor" || role === "elite") return { ...base, robe: tint.armorRobe, robe2: base.robe2, trim: role === "elite" ? 0xffd84a : tint.armorTrim };
     return { ...base, robe: tint.robe, robe2: tint.robe2, trim: tint.trim };
   }
@@ -14322,7 +14357,16 @@
       f2.legL = mesh(g2.legs, rig, 0.075, 0.17, 0);
       f2.meshes.push(f2.legR, f2.legL);
     }
-    const natural = kit.mounted ? 3.05 : baseRole === "boss" ? 2.2 : baseRole === "armor" ? 2.28 : 2.35;
+    if (baseRole === "boss") {
+      const pBoss = paletteFor(kind);
+      const auraMat = new rs({ color: pBoss.aura || 16752412, transparent: true, opacity: 0.68, depthWrite: false, side: p });
+      const auraRing = new Vs(new sd(0.38, 0.54, 32), auraMat);
+      auraRing.rotation.x = -Math.PI / 2;
+      auraRing.position.y = 0.04;
+      rig.add(auraRing);
+      f2.bossAura = auraRing;
+    }
+    const natural = kit.mounted ? 3.05 : baseRole === "boss" ? 1.88 : baseRole === "armor" ? 2.28 : 2.35;
     rig.scale.setScalar(height / natural);
     f2.scale = height / natural;
     return f2;
@@ -14421,6 +14465,11 @@
       f2.legsB.rotation.x = 0;
     }
     rig.scale.setScalar(f2.scale);
+    if (f2.bossAura) {
+      f2.bossAura.rotation.z = t2 * 1.8;
+      const pulse = 1 + Math.sin(t2 * 5.2) * 0.12;
+      f2.bossAura.scale.set(pulse, pulse, 1);
+    }
     if (state === "walk") {
       const speed = f2.mounted ? 14.5 : 11.5;
       const s = Math.sin(t2 * speed);
@@ -15100,6 +15149,7 @@ void main(){
   }
   function enemyLook(enemy, chapter) {
     const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter | 0))];
+    if (enemy.kind === "boss") return prefix + "-boss-t" + (enemy.bossTier || 1);
     return prefix + "-" + (enemy.elite ? "elite" : enemy.kind);
   }
   var heroAura = { liu: 7320831, guan: 5111712, zhang: 16754253, sunjian: 16738901, zhaoyun: 14674175, huangzhong: 16761946, xingbao: 8257434, zhuge: 16773570 };
@@ -15356,7 +15406,7 @@ void main(){
       this.anchor = new Li();
       this.fx = new Effects(this.scene, { quality: this.tier });
       this.fx.group.visible = !!context;
-      this.screen = new ScreenFx(canvas.parentElement);
+      this.screen = new ScreenFx(canvas.parentElement || document.body);
       this.frameTimes = [];
       this.lastFrame = 0;
       const basic = (color) => new rs({ color });
@@ -16388,7 +16438,7 @@ void main(){
         if (!this.units.has(enemy.id)) this.units.set(enemy.id, this.addFigure(look, x, z, 0.07));
         const figure = this.units.get(enemy.id);
         figure.placement.position.set(x, 0.07, z);
-        figure.placement.scale.setScalar(enemy.elite ? 1.08 : 1);
+        figure.placement.scale.setScalar(enemy.kind === "boss" ? enemy.bossScale || 1.1 : enemy.elite ? 1.08 : 1);
         figure.placement.rotation.y = lerpAngle(figure.placement.rotation.y, enemy.heading, Math.min(1, dt2 * 20));
         const state = enemy.hp <= 0 ? "die" : game2.time - enemy.hitAt < 0.2 ? "hurt" : enemy.leaked ? "attack" : "walk";
         this.setAction(figure, state, game2.time);
@@ -16409,10 +16459,10 @@ void main(){
           bars++;
         }
       }
-      this.barsBack.count = this.barsFill.count = bars;
+      this.barsBack.count = this.barsFill.count = 0;
       this.barsBack.instanceMatrix.needsUpdate = this.barsFill.instanceMatrix.needsUpdate = true;
       if (this.barsFill.instanceColor) this.barsFill.instanceColor.needsUpdate = true;
-      this.barsBack.count = this.barsFill.count = Math.max(bars, 0);
+      this.barsBack.count = this.barsFill.count = 0;
       this.shadows.count = shadowCount;
       this.shadows.instanceMatrix.needsUpdate = true;
       const shots = new Set(game2.shots);
@@ -16890,10 +16940,12 @@ void main(){
     } catch {}
   }
   var gameClub = null;
+  var gameClubShown = false;
   function setGameClubVisible(show, rect) {
     if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createGameClubButton) return;
     if (!show) {
-      if (gameClub && gameClub.hide) gameClub.hide();
+      if (gameClub && gameClubShown && gameClub.hide) gameClub.hide();
+      gameClubShown = false;
       return;
     }
     try {
@@ -16913,13 +16965,16 @@ void main(){
             borderRadius: 17
           }
         });
-      } else if (gameClub.style) {
+      } else if (gameClub.style && !gameClubShown) {
         gameClub.style.left = Math.round(r.left);
         gameClub.style.top = Math.round(r.top);
         gameClub.style.width = Math.round(r.width);
         gameClub.style.height = Math.round(r.height);
       }
-      gameClub.show && gameClub.show();
+      if (!gameClubShown) {
+        gameClubShown = true;
+        gameClub.show && gameClub.show();
+      }
     } catch {}
   }
   var storage = () => globalThis.localStorage;
@@ -17343,6 +17398,26 @@ void main(){
   let shakeAmt = 0;
   let bannerFx = null;
   let defeatAnim = null;
+  let victoryAnim = null;
+  const BOSS_TIER_META = [
+    null,
+    { rank: '骁将', icon: '🔥', scale: 1.08, bg: ['#9a3412', '#451a03'], border: '#fbbf24', text: '#fef08a', bar: ['#fb923c', '#dc2626'] },
+    { rank: '霸主', icon: '⚡', scale: 1.22, bg: ['#581c87', '#2e1065'], border: '#d8b4fe', text: '#f3e8ff', bar: ['#c084fc', '#7e22ce'] },
+    { rank: '统帅', icon: '👹', scale: 1.36, bg: ['#991b1b', '#450a0a'], border: '#facc15', text: '#fef08a', bar: ['#fb7185', '#be123c'] },
+    { rank: '魔神', icon: '👑', scale: 1.48, bg: ['#3b0764', '#0f0a1f'], border: '#facc15', text: '#f5d0fe', bar: ['#e879f9', '#9333ea'] }
+  ];
+  function computeBossTier() {
+    if (game.endless) return game.wave >= 15 ? 4 : game.wave >= 10 ? 3 : game.wave >= 6 ? 2 : 1;
+    if (game.difficulty >= 2) return 4;
+    const ch = currentChapter();
+    if (ch >= 4) return game.difficulty >= 1 ? 4 : 3;
+    if (ch >= 2) return game.difficulty >= 1 ? 3 : 2;
+    return game.difficulty >= 1 ? 2 : 1;
+  }
+  function bossMeta(enemy) {
+    const tier = (enemy && enemy.bossTier) || computeBossTier();
+    return BOSS_TIER_META[Math.max(1, Math.min(4, tier))];
+  }
   const ambientSeeds = Array.from({ length: 16 }, (_, i) => ({
     x: ((i * 73) % 100) / 100,
     y: ((i * 41) % 100) / 100,
@@ -17418,7 +17493,7 @@ void main(){
     adGoldUsed: false,
     speed3x: false,
     trialGuan: false,
-    arrowSplit: 0, fireBurn: false, iceFreeze: false, chainLightning: false, fireRate: 1, boonTags: [],
+    arrowSplit: 0, fireBurn: false, iceFreeze: false, chainLightning: false, fireRate: 1, boonTags: [], autoWaveClock: 0,
     heroTraining: [{ level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }, { level: 1, gear: 0, skill: 0 }]
   };
   function saveRoster() {
@@ -17623,7 +17698,7 @@ void main(){
   }
   function loadImage(src) {
     return new Promise((resolve, reject) => {
-      const img = globalThis.__MG.isWx ? globalThis.__MG.glCanvas.createImage() : new Image();
+      const img = globalThis.__MG.isWx ? wx.createImage() : new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
       img.src = src;
@@ -17944,114 +18019,42 @@ void main(){
     return yy - (size + 6);
   }
   function homeLayout() {
-    const short = H <= 700;
-    const tall = H > 860;
+    const top = SAFE_TOP > 0 ? Math.max(0, SAFE_TOP - 8) : 0;
+    const availH = H - top;
+    const short = availH <= 700;
+    const tall = availH > 860;
     const pad = short ? 6 : 8;
     const titleSize = short ? 26 : Math.min(40, Math.max(28, W * 0.082));
     if (short) {
       return {
-        short,
-        tall,
-        pad,
-        titleSize,
-        ribbon: false,
-        bubble: false,
-        sub: false,
-        stageY: 36.3,
-        stageH: 295,
-        titleY: 48.3,
-        titleH: 33.2,
-        progressY: 93.1,
-        chibiY: 104.7,
-        chibiH: 72,
-        chibiW: 143,
-        speechY: 0,
-        speechH: 0,
-        hookY: 180.7,
-        hookH: 44,
-        playY: 224.7,
-        playH: 44.4,
-        routeBtnY: 273.2,
-        routeY: 335.3,
-        routeH: 172.7,
-        headY: 367.3,
-        previewY: 395.3,
-        cardH: 47.3,
-        modeY: 512,
-        modeH: 50.3,
-        inset: 10
+        short, tall, pad, top, titleSize, ribbon: false, bubble: false, sub: false,
+        stageY: top + 36.3, stageH: 295, titleY: top + 48.3, titleH: 33.2, progressY: top + 93.1,
+        chibiY: top + 104.7, chibiH: 72, chibiW: 143, speechY: 0, speechH: 0,
+        hookY: top + 180.7, hookH: 44, playY: top + 224.7, playH: 44.4, routeBtnY: top + 273.2,
+        routeY: top + 335.3, routeH: 172.7, headY: top + 367.3, previewY: top + 395.3, cardH: 47.3,
+        modeY: top + 512, modeH: 50.3, inset: 10
       };
     }
     if (tall) {
-      const scale2 = W / 430;
+      const scale = W / 430;
       return {
-        short,
-        tall,
-        pad,
-        titleSize,
-        ribbon: true,
-        bubble: true,
-        sub: true,
-        stageY: 40.3,
-        stageH: 460.3,
-        titleY: 80.6,
-        titleH: 44.4,
-        progressY: 136.6,
-        ribbonY: 51.3,
-        ribbonH: 21.2,
-        ribbonW: 174.9,
-        chibiY: 148.2,
-        chibiH: 156,
-        chibiW: 314.8 * scale2,
-        speechY: 310.2,
-        speechH: 26.3,
-        hookY: 342.5,
-        hookH: 44,
-        playY: 386.5,
-        playH: 48,
-        routeBtnY: 440.5,
-        routeY: 506.6,
-        routeH: 203.1,
-        headY: 538.6,
-        previewY: 566.6,
-        cardH: 62.5,
-        modeY: 715.7,
-        modeH: 63.8,
-        inset: 12
+        short, tall, pad, top, titleSize, ribbon: true, bubble: true, sub: true,
+        stageY: top + 40.3, stageH: 460.3, titleY: top + 80.6, titleH: 44.4, progressY: top + 136.6,
+        ribbonY: top + 51.3, ribbonH: 21.2, ribbonW: 174.9,
+        chibiY: top + 148.2, chibiH: 156, chibiW: 314.8 * scale, speechY: top + 310.2, speechH: 26.3,
+        hookY: top + 342.5, hookH: 44, playY: top + 386.5, playH: 48, routeBtnY: top + 440.5,
+        routeY: top + 506.6, routeH: 203.1, headY: top + 538.6, previewY: top + 566.6, cardH: 62.5,
+        modeY: top + 715.7, modeH: 63.8, inset: 12
       };
     }
     const scale = W / 390;
     return {
-      short,
-      tall,
-      pad,
-      titleSize,
-      ribbon: false,
-      bubble: true,
-      sub: true,
-      stageY: 40.3,
-      stageH: 382,
-      titleY: 54.3,
-      titleH: 40.4,
-      progressY: 106.3,
-      chibiY: 117.9,
-      chibiH: 108,
-      chibiW: 216.7 * scale,
-      speechY: 231.9,
-      speechH: 26.3,
-      hookY: 264.2,
-      hookH: 44,
-      playY: 308.2,
-      playH: 48,
-      routeBtnY: 362.2,
-      routeY: 428.3,
-      routeH: 203.1,
-      headY: 460.3,
-      previewY: 488.3,
-      cardH: 62.5,
-      modeY: 637.4,
-      modeH: 63.8,
-      inset: 12
+      short, tall, pad, top, titleSize, ribbon: false, bubble: true, sub: true,
+      stageY: top + 40.3, stageH: 382, titleY: top + 54.3, titleH: 40.4, progressY: top + 106.3,
+      chibiY: top + 117.9, chibiH: 108, chibiW: 216.7 * scale, speechY: top + 231.9, speechH: 26.3,
+      hookY: top + 264.2, hookH: 44, playY: top + 308.2, playH: 48, routeBtnY: top + 362.2,
+      routeY: top + 428.3, routeH: 203.1, headY: top + 460.3, previewY: top + 488.3, cardH: 62.5,
+      modeY: top + 637.4, modeH: 63.8, inset: 12
     };
   }
   function scrollLimit(contentBottom) { return Math.max(0, contentBottom + SAFE_TOP - H + 16); }
@@ -18185,6 +18188,7 @@ void main(){
         for (const c of boonChoices) { c[3](); if (!game.boonTags.includes(c[0])) game.boonTags.push(c[0]); }
         game.pendingBoon = false;
         boonChoices = null;
+        game.autoWaveClock = 1.6;
         triggerBanner('流派全拿！', '三项肉鸽强化已同时激活', 'gold');
         message = '已同时激活全部 3 项守城强化！';
       }
@@ -18504,20 +18508,21 @@ void main(){
     const chapterIndex = chapterOf(focus);
     const paid = progression.read().dailyPaid === todayKey();
 
-    fillRound(L.pad, L.pad, 75.3, 26.3, 13, '#fff5d6');
-    strokeRound(L.pad, L.pad, 75.3, 26.3, 13, '#e6b355', 2);
-    icon('⭐', L.pad + 14, L.pad + 13.2, 13);
-    text(starsTotal + ' / 54', L.pad + 28, L.pad + 13.2, 12, '#9e4710');
-    fillRound(L.pad + 81.3, L.pad, 108, 26.3, 13, '#fff5d6');
-    strokeRound(L.pad + 81.3, L.pad, 108, 26.3, 13, '#e6b355', 2);
-    icon('⚔️', L.pad + 95.3, L.pad + 13.2, 13);
-    text('伤害 +' + (heroGrowthPoints() * 4) + '%', L.pad + 109, L.pad + 13.2, 12, '#9e4710');
-    fillRound(W - L.pad - 77.8, L.pad, 77.8, 26.3, 13, '#d7fbe5');
-    strokeRound(W - L.pad - 77.8, L.pad, 77.8, 26.3, 13, '#7cd9a2', 2);
+    const pyTop = L.top + L.pad;
+    fillRound(L.pad, pyTop, 75.3, 26.3, 13, '#fff5d6');
+    strokeRound(L.pad, pyTop, 75.3, 26.3, 13, '#e6b355', 2);
+    icon('⭐', L.pad + 14, pyTop + 13.2, 13);
+    text(starsTotal + ' / 54', L.pad + 28, pyTop + 13.2, 12, '#9e4710');
+    fillRound(L.pad + 81.3, pyTop, 108, 26.3, 13, '#fff5d6');
+    strokeRound(L.pad + 81.3, pyTop, 108, 26.3, 13, '#e6b355', 2);
+    icon('⚔️', L.pad + 95.3, pyTop + 13.2, 13);
+    text('伤害 +' + (heroGrowthPoints() * 4) + '%', L.pad + 109, pyTop + 13.2, 12, '#9e4710');
+    fillRound(W - L.pad - 77.8, pyTop, 77.8, 26.3, 13, '#d7fbe5');
+    strokeRound(W - L.pad - 77.8, pyTop, 77.8, 26.3, 13, '#7cd9a2', 2);
     if (battleReady) {
-      icon('✅', W - L.pad - 64, L.pad + 13.2, 11);
-      text('3D就绪', W - L.pad - 34, L.pad + 13.2, 11, '#164f33', 'center');
-    } else text('载入中…', W - L.pad - 38.9, L.pad + 13.2, 11, '#164f33', 'center');
+      icon('✅', W - L.pad - 64, pyTop + 13.2, 11);
+      text('3D就绪', W - L.pad - 34, pyTop + 13.2, 11, '#164f33', 'center');
+    } else text('载入中…', W - L.pad - 38.9, pyTop + 13.2, 11, '#164f33', 'center');
 
     const stageX = L.pad, stageY = L.stageY, stageW = W - L.pad * 2;
     drawPanel(stageX, stageY, stageW, L.stageH, 22, 'parchment');
@@ -19265,23 +19270,27 @@ void main(){
         text(label, lx, ly - 0.5, 10, '#3f240b', 'center', 800);
         hit(lx - lw / 2, ly - 12, lw, 24, () => { heroesReturn = 'battle'; screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
       });
+      drawEnemyHpBars(box);
       drawPops(box);
       const boss = game.enemies.find(e => e.kind === 'boss' && e.hp > 0 && !e.leaked);
       if (boss) {
-        const bw = Math.min(260, W - 44);
+        const bm = bossMeta(boss);
+        const bw = Math.min(286, W - 30);
         const bx = (W - bw) / 2;
         const by = box.top + 8;
-        fillRoundGrad(bx, by, bw, 28, 14, [[0, 'rgba(60,12,12,.88)'], [1, 'rgba(32,6,6,.88)']]);
-        strokeRound(bx, by, bw, 28, 14, '#f59e0b', 1.6);
+        fillRoundGrad(bx, by, bw, 32, 16, [[0, bm.bg[0]], [1, bm.bg[1]]]);
+        strokeRound(bx, by, bw, 32, 16, bm.border, 1.8);
         const pct = Math.max(0, Math.min(1, boss.hp / boss.max));
-        fillRound(bx + 64, by + 8, bw - 74, 12, 6, 'rgba(255,255,255,.15)');
-        if (pct > 0) fillRoundGrad(bx + 64, by + 8, Math.max(10, (bw - 74) * pct), 12, 6, [[0, '#ff7b54'], [1, '#dc2626']]);
-        text('👹 ' + kindNames().boss, bx + 10, by + 14, 11, '#ffe48f', 'left', 800);
-        text(Math.ceil(boss.hp) + '/' + Math.ceil(boss.max), bx + 64 + (bw - 74) / 2, by + 14, 9.5, '#fff', 'center', 800);
+        const barX = bx + 98;
+        const barW = bw - 108;
+        fillRound(barX, by + 9, barW, 14, 7, 'rgba(0,0,0,.38)');
+        if (pct > 0) fillRoundGrad(barX, by + 9, Math.max(12, barW * pct), 14, 7, [[0, bm.bar[0]], [1, bm.bar[1]]]);
+        text(bm.icon + '【' + bm.rank + '】' + kindNames().boss, bx + 10, by + 16, 10.5, bm.text, 'left', 800);
+        text(Math.ceil(boss.hp) + '/' + Math.ceil(boss.max), barX + barW / 2, by + 16, 9.5, '#fff', 'center', 800);
       }
       if (game.boonTags && game.boonTags.length) {
         let bx = 10;
-        let by = boss ? box.top + 42 : box.top + 8;
+        let by = boss ? box.top + 46 : box.top + 8;
         for (const tag of game.boonTags.slice(0, 6)) {
           const label = '✨' + tag;
           ctx.font = '700 9.5px ' + FONT;
@@ -19296,6 +19305,7 @@ void main(){
       drawCoinFlies();
       drawBannerFx(box);
       drawDefeatAnim(box);
+      drawVictoryAnim(box);
     } else {
       text(loadingText || '正在载入战场…', W / 2, 320, 16, '#173a2f', 'center');
     }
@@ -19403,7 +19413,7 @@ void main(){
       y += 32;
     }
 
-    const startLabel = game.ended ? '已结束' : game.active ? '战斗中' : game.wave === 0 ? '⚔️ 开始战斗' : '⚔️ 迎战';
+    const startLabel = game.ended ? '已结束' : game.active ? '战斗中' : game.wave === 0 ? '⚔️ 开始战斗' : (game.autoWaveClock > 0 ? '⚔️ 下波 ' + Math.ceil(game.autoWaveClock) + 's' : '⚔️ 迎战');
     const totalW = W - 24;
     const gap = 5;
     const primaryW = Math.round((totalW - gap * 3) * 0.35);
@@ -19660,6 +19670,214 @@ void main(){
     ctx.restore();
     ctx.restore();
   }
+  function startVictoryAnim(pendingReward, score) {
+    const confetti = Array.from({ length: 34 }, (_, i) => ({
+      x: W * 0.5 + (Math.random() - 0.5) * 90,
+      y: 190 + (Math.random() - 0.5) * 40,
+      vx: (Math.random() - 0.5) * 260,
+      vy: -160 - Math.random() * 190,
+      w: 5 + Math.random() * 5,
+      h: 3 + Math.random() * 4,
+      rot: Math.random() * 6.28,
+      vr: (Math.random() - 0.5) * 10,
+      col: ['#facc15', '#fb7185', '#4ade80', '#38bdf8', '#fde047', '#f97316'][i % 6]
+    }));
+    victoryAnim = { start: performance.now(), duration: 1750, pendingReward, score: score || 3, confetti };
+  }
+  function drawVictoryCastleMini(x, y, w, h, score) {
+    const now = performance.now() * 0.001;
+    ctx.save();
+    roundRect(x, y, w, h, 12);
+    ctx.clip();
+    const sky = ctx.createLinearGradient(0, y, 0, y + h);
+    sky.addColorStop(0, '#38bdf8');
+    sky.addColorStop(0.55, '#fde68a');
+    sky.addColorStop(1, '#fbbf24');
+    ctx.fillStyle = sky;
+    ctx.fillRect(x, y, w, h);
+    // Rotating golden sunbeams
+    ctx.save();
+    ctx.translate(x + w / 2, y + h * 0.72);
+    ctx.rotate(now * 0.25);
+    ctx.fillStyle = 'rgba(255,250,210,.22)';
+    for (let i = 0; i < 10; i++) {
+      ctx.rotate(Math.PI / 5);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-16, -w); ctx.lineTo(16, -w); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // Lush hills
+    ctx.fillStyle = '#65a30d';
+    ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + h, w * 0.45, h * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4d7c0f';
+    ctx.beginPath(); ctx.ellipse(x + w * 0.82, y + h, w * 0.45, h * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    // Intact glorious fortress gatehouse
+    const gx = x + w / 2;
+    ctx.fillStyle = '#d6c7a9';
+    ctx.fillRect(gx - 56, y + h * 0.5, 112, h * 0.5);
+    ctx.fillStyle = '#7c2d12';
+    ctx.beginPath(); ctx.arc(gx, y + h, 16, Math.PI, 0); ctx.fill();
+    // Red gatehouse pavilion & upturned golden roof
+    ctx.fillStyle = '#b91c1c';
+    ctx.fillRect(gx - 38, y + h * 0.34, 76, h * 0.2);
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.moveTo(gx - 52, y + h * 0.38); ctx.lineTo(gx, y + h * 0.14); ctx.lineTo(gx + 52, y + h * 0.38);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.6; ctx.stroke();
+    // Fluttering victory flags
+    for (const s of [-1, 1]) {
+      const fx = gx + s * 46;
+      ctx.strokeStyle = '#7c4314'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(fx, y + h * 0.52); ctx.lineTo(fx, y + h * 0.2); ctx.stroke();
+      ctx.fillStyle = s < 0 ? '#ef4444' : '#16a34a';
+      ctx.beginPath();
+      ctx.moveTo(fx, y + h * 0.21);
+      ctx.lineTo(fx + s * 20, y + h * 0.27 + Math.sin(now * 6 + s) * 2.5);
+      ctx.lineTo(fx, y + h * 0.33);
+      ctx.closePath(); ctx.fill();
+    }
+    // Celebrating chibi heroes in front
+    const bob = Math.abs(Math.sin(now * 5)) * 4;
+    if (portraits.liu) drawSprite(portraits.liu, gx - 24, y + h - 54 - bob, 48, 52);
+    if (portraits.guan) drawSprite(portraits.guan, gx - 68, y + h - 50 - Math.abs(Math.sin(now * 5 + 1)) * 3.5, 44, 48);
+    if (portraits.zhang) drawSprite(portraits.zhang, gx + 24, y + h - 50 - Math.abs(Math.sin(now * 5 + 2)) * 3.5, 44, 48);
+    // Sparkling celebratory petals & stars
+    for (let i = 0; i < 12; i++) {
+      const sx = x + ((i * 41 + now * 16) % w);
+      const sy = y + ((i * 23 + now * 24) % h);
+      ctx.fillStyle = i % 2 ? '#fff8c5' : '#fbcfe8';
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // Stars badge top center
+    const starsStr = '★'.repeat(score || 3) + '☆'.repeat(Math.max(0, 3 - (score || 3)));
+    text(starsStr, gx, y + 15, 16, '#fffbeb', 'center', 800);
+    ctx.restore();
+    strokeRound(x, y, w, h, 12, '#eab308', 2);
+  }
+  function drawVictoryAnim(box) {
+    if (!victoryAnim) return;
+    const elapsed = (performance.now() - victoryAnim.start) / 1000;
+    const dur = victoryAnim.duration / 1000;
+    if (elapsed >= dur) {
+      const pending = victoryAnim.pendingReward;
+      victoryAnim = null;
+      if (pending) reward = pending;
+      return;
+    }
+    const p = Math.min(1, elapsed / dur);
+    const cx = W / 2;
+    const cy = box.top + box.height * 0.43;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(0, box.top, W, box.height); ctx.clip();
+    // Warm golden celebration glow
+    const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, W * 0.85);
+    grad.addColorStop(0, 'rgba(255,235,140,' + (0.48 * (1 - p * 0.25)) + ')');
+    grad.addColorStop(0.65, 'rgba(245,158,11,' + (0.24 * (1 - p * 0.2)) + ')');
+    grad.addColorStop(1, 'rgba(15,45,35,0.42)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, box.top, W, box.height);
+    // Rotating golden sunbeams
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(elapsed * 0.55);
+    ctx.fillStyle = 'rgba(255,246,186,.24)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -W); ctx.lineTo(14, -W); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    // Festive confetti burst
+    for (const c of victoryAnim.confetti) {
+      const x = c.x + c.vx * elapsed;
+      const y = box.top + c.y + c.vy * elapsed + 260 * elapsed * elapsed;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(c.rot + c.vr * elapsed);
+      ctx.fillStyle = c.col;
+      ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+      ctx.restore();
+    }
+    // Slam-in golden victory plaque
+    const slam = Math.min(1, elapsed / 0.26);
+    const scale = slam < 1 ? 1.9 - slam * 0.9 : 1 + Math.sin((elapsed - 0.26) * 10) * 0.025;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    fillRoundGrad(-126, -48, 252, 96, 18, [[0, '#fef08a'], [0.45, '#f59e0b'], [1, '#b45309']]);
+    strokeRound(-126, -48, 252, 96, 18, '#fffbeb', 3);
+    strokeRound(-119, -41, 238, 82, 13, 'rgba(255,255,255,.45)', 1.2);
+    text(victoryAnim.score >= 3 ? '完 美 守 城' : '大 获 全 胜', 0, -10, 30, '#4a1f03', 'center', 800);
+    text(stageLabel() + ' · 凯旋班师', 0, 22, 11.5, '#7c2d12', 'center', 800);
+    ctx.restore();
+    // 3 pop-in stars above plaque
+    for (let i = 0; i < 3; i++) {
+      const earned = i < victoryAnim.score;
+      const delay = 0.22 + i * 0.2;
+      if (elapsed < delay) continue;
+      const st = Math.min(1, (elapsed - delay) / 0.22);
+      const sc = st < 0.7 ? st / 0.7 * 1.25 : 1.25 - (st - 0.7) / 0.3 * 0.25;
+      const sx = cx + (i - 1) * 52;
+      const sy = cy - 72 - (i === 1 ? 10 : 0);
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.scale(sc, sc);
+      text(earned ? '★' : '☆', 0, 0, 36, earned ? '#fde047' : 'rgba(255,255,255,.45)', 'center', 800);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawEnemyHpBars(box) {
+    if (!field || !game.enemies.length) return;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, box.top, W, box.height);
+    ctx.clip();
+    for (const e of game.enemies) {
+      if (e.hp <= 0 || e.leaked) continue;
+      const isBoss = e.kind === 'boss';
+      const barY = isBoss ? 1.85 * (e.bossScale || 1.1) : e.kind === 'fast' ? 1.52 : e.kind === 'armor' || e.elite ? 1.44 : 1.3;
+      const [px, py] = field.project(e.pos[0], barY, e.pos[1]);
+      const sx = px / 100 * W;
+      const sy = box.top + py / 100 * box.height;
+      if (sx < -40 || sx > W + 40 || sy < box.top - 24 || sy > box.top + box.height + 10) continue;
+      if (isBoss) {
+        const bm = bossMeta(e);
+        const label = bm.icon + '【' + bm.rank + '】' + kindNames().boss;
+        ctx.font = '800 10.5px ' + FONT;
+        const lw = Math.max(66, Math.ceil(ctx.measureText(label).width) + 14);
+        fillRoundGrad(sx - lw / 2, sy - 23, lw, 17, 8.5, [[0, bm.bg[0]], [1, bm.bg[1]]]);
+        strokeRound(sx - lw / 2, sy - 23, lw, 17, 8.5, bm.border, 1.4);
+        text(label, sx, sy - 14.5, 10, bm.text, 'center', 800);
+        const bw = Math.round(52 * (0.92 + (e.bossTier || 1) * 0.08));
+        const bh = 8;
+        const pct = Math.max(0, Math.min(1, e.hp / e.max));
+        const bx = sx - bw / 2;
+        const by = sy - 3;
+        fillRound(bx - 1.5, by - 1.5, bw + 3, bh + 3, (bh + 3) / 2, 'rgba(15,23,42,.92)');
+        if (pct > 0) fillRoundGrad(bx, by, Math.max(4, bw * pct), bh, bh / 2, [[0, bm.bar[0]], [1, bm.bar[1]]]);
+        strokeRound(bx - 1.5, by - 1.5, bw + 3, bh + 3, (bh + 3) / 2, bm.border, 1.3);
+      } else {
+        const bw = e.elite ? 32 : 26;
+        const bh = 5.5;
+        const pct = Math.max(0, Math.min(1, e.hp / e.max));
+        const bx = sx - bw / 2;
+        const by = sy - bh / 2;
+        fillRound(bx - 1, by - 1, bw + 2, bh + 2, (bh + 2) / 2, 'rgba(15,23,42,.85)');
+        const fillCol = pct > 0.55 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
+        if (pct > 0) fillRound(bx, by, Math.max(3, bw * pct), bh, bh / 2, fillCol);
+        if (e.elite) strokeRound(bx - 1, by - 1, bw + 2, bh + 2, (bh + 2) / 2, '#facc15', 1.2);
+        if (e.slow > 0) {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(bx - 4, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+        if (e.burn > 0) {
+          ctx.fillStyle = '#fb923c';
+          ctx.beginPath(); ctx.arc(bx + bw + 4, sy, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
   function drawPops(box2) {
     const now = performance.now();
     for (let i = pops.length - 1; i >= 0; i--) {
@@ -19714,25 +19932,26 @@ void main(){
       text('返回营地', 48 + (W - 88) * 0.75, homeBtn.cy, 13.5, '#47280d', 'center', 800);
       hit(48 + (W - 88) / 2, 496, (W - 88) / 2, 44, () => { reward = null; leaveBattle(); openScreen('camp'); });
     } else {
-      text(reward.detail || '', W / 2, 200, 20, '#b45309', 'center', 800);
-      wrapTextTight(reward.body, 40, 236, W - 80, 13, '#3f3a32');
+      drawVictoryCastleMini(40, 198, W - 80, 98, reward.score || starScore());
+      text(reward.detail || '', W / 2, 314, 17, '#b45309', 'center', 800);
+      wrapTextTight(reward.body, 40, 336, W - 80, 12, '#3f3a32');
       const bonus = game.earned || 0;
       const canDouble = bonus > 0 && !game.goldDoubled;
-      const dblBtn = drawButton(40, 348, W - 80, 44, canDouble ? 'gold' : 'disabledLight', { r: 14, depth: 3.5 });
-      text(canDouble ? '📺 看广告翻倍' : '已翻倍', W / 2, dblBtn.cy, 14, dblBtn.color, 'center', 800);
-      if (canDouble) hit(40, 348, W - 80, 44, () => onRewarded('double'));
-      const shrBtn = drawButton(40, 402, W - 80, 42, 'jade', { r: 14, depth: 3.5 });
-      text('📣 分享战果', W / 2, shrBtn.cy, 14, '#fff0bd', 'center', 800);
-      hit(40, 402, W - 80, 42, () => shareResult());
+      const dblBtn = drawButton(40, 408, W - 80, 42, canDouble ? 'gold' : 'disabledLight', { r: 14, depth: 3.5 });
+      if (canDouble) drawSheen(40, 408, W - 80, 38.5, 14);
+      text(canDouble ? '📺 看广告军饷翻倍' : '已翻倍', W / 2, dblBtn.cy, 14, dblBtn.color, 'center', 800);
+      if (canDouble) hit(40, 408, W - 80, 42, () => onRewarded('double'));
       const hasNext = !game.daily && !game.endless && game.level < levels.length - 1;
-      const nxtBtn = drawButton(40, 454, W - 80, 46, 'green', { r: 15, depth: 4 });
-      text(hasNext ? '⚔️ 下一关 · ' + levels[game.level + 1] : '完成', W / 2, nxtBtn.cy, 14.5, '#fff', 'center', 800);
-      hit(40, 454, W - 80, 46, () => { if (hasNext) startNextStage(); else { reward = null; leaveBattle(); } });
-      if (!game.daily && !game.endless && starScore() < 3) {
-        const retryBtn = drawButton(40, 510, W - 80, 42, 'cream', { r: 14, depth: 3 });
-        text('↺ 再战冲星', W / 2, retryBtn.cy, 14, '#47280d', 'center', 800);
-        hit(40, 510, W - 80, 42, () => { reward = null; resetBattle(); });
-      }
+      const nxtBtn = drawButton(40, 458, W - 80, 46, 'green', { r: 15, depth: 4 });
+      text(hasNext ? '⚔️ 下一关 · ' + levels[game.level + 1] : '凯旋回营', W / 2, nxtBtn.cy, 14.5, '#fff', 'center', 800);
+      hit(40, 458, W - 80, 46, () => { if (hasNext) startNextStage(); else { reward = null; leaveBattle(); } });
+      const halfW = (W - 88) / 2;
+      const shrBtn = drawButton(40, 512, halfW, 40, 'jade', { r: 13, depth: 3 });
+      text('📣 分享战果', 40 + halfW / 2, shrBtn.cy, 13, '#fff0bd', 'center', 800);
+      hit(40, 512, halfW, 40, () => shareResult());
+      const retryBtn = drawButton(48 + halfW, 512, halfW, 40, 'cream', { r: 13, depth: 3 });
+      text(!game.daily && !game.endless && starScore() < 3 ? '↺ 再战冲星' : '↺ 再玩一局', 48 + halfW * 1.5, retryBtn.cy, 13, '#47280d', 'center', 800);
+      hit(48 + halfW, 512, halfW, 40, () => { reward = null; resetBattle(); });
     }
   }
   function drawBoon() {
@@ -19752,6 +19971,7 @@ void main(){
         if (!game.boonTags.includes(choice[0])) game.boonTags.push(choice[0]);
         game.pendingBoon = false;
         boonChoices = null;
+        game.autoWaveClock = 1.6;
         triggerBanner('流派激活！', choice[0] + ' · ' + choice[1], 'gold');
         message = '已激活强化：' + choice[0];
       });
@@ -19954,6 +20174,7 @@ void main(){
       guestCooldown: 0, guestStrike: -100, guestAttack: 0, fx: [], earned: 0, revived: false, goldDoubled: false,
       adGoldUsed: false, speed3x: false, trialGuan: false,
       arrowSplit: 0, fireBurn: false, iceFreeze: false, chainLightning: false, fireRate: 1, boonTags: [],
+      autoWaveClock: 0,
       time: 0, nextId: 0
     });
     pruneFeaturedSlots();
@@ -19965,6 +20186,7 @@ void main(){
     shakeAmt = 0;
     bannerFx = null;
     defeatAnim = null;
+    victoryAnim = null;
     if (campaignMode() && game.level >= 9) game.gold += 100;
     game.gold += (liu.level - 1) * 5 + liu.gear * 10 + liu.skill * 15;
     if (nextPurse) game.gold += nextPurse;
@@ -19973,15 +20195,16 @@ void main(){
   }
   function beginWave() {
     if (game.active || game.ended || game.paused || game.wave >= waveLimit() || game.pendingBoon) return;
+    game.autoWaveClock = 0;
     if (game.wave === 0) game.levelStartedAt = game.time;
     if (game.daily && game.wave === 0) game.dailyStartedAt = game.time;
     game.wave++;
     game.spawning = waveSize(game.wave);
     game.spawnClock = 0;
     game.active = true;
-    game.fx.push({ t: "wave", wave: game.wave, boss: game.endless ? game.wave % 5 === 0 : game.wave === waveLimit() });
+    game.fx.push({ t: 'wave', wave: game.wave, boss: game.endless ? game.wave % 5 === 0 : game.wave === waveLimit() });
     const arrived = waveRoster(game.wave);
-    message = "\u7B2C " + game.wave + " \u6CE2\uFF1A" + rosterText(arrived) + "\u3002" + wavePlan(arrived).tip;
+    message = '第 ' + game.wave + ' 波：' + rosterText(arrived) + '。' + wavePlan(arrived).tip;
     audio.tap();
   }
   function spawn() {
@@ -19992,10 +20215,13 @@ void main(){
     let max = (kind === 'boss' ? bossBase : { armor: 115, fast: 42, normal: 65 }[kind]) * leaderScale * growth * rules().hp * (game.daily ? game.dailyRule.hp : 1);
     const elite = campaignMode() && game.level >= 9 && kind !== 'boss' && game.spawning % 4 === 0;
     if (elite) max = Math.round(max * 1.45);
-    game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite });
+    const bossTier = kind === 'boss' ? computeBossTier() : 0;
+    const bossScale = kind === 'boss' ? BOSS_TIER_META[bossTier].scale : 1;
+    game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite, bossTier, bossScale });
     if (kind === 'boss') {
-      triggerShake(6);
-      triggerBanner('⚠️ 敌军首领登场！', kindNames().boss + ' 亲率大军压境，准备集火！', 'crimson');
+      const bm = BOSS_TIER_META[bossTier];
+      triggerShake(7.5);
+      triggerBanner(bm.icon + '【' + bm.rank + '】' + kindNames().boss + ' 降临！', '强敌首领压境 · 血量 ' + Math.round(max) + ' · 立即集火！', 'crimson');
     }
   }
   function move(enemy, dt) {
@@ -20201,60 +20427,60 @@ void main(){
         game.volley = 1;
         if (game.endless) {
           progression.recordWave(game.wave);
-          message = '第 ' + game.wave + ' 波守住了！';
+          message = '第 ' + game.wave + ' 波守住了！下一波即将来袭';
+          game.autoWaveClock = 2.6;
           if (game.wave % 3 === 0) offerBoon();
         } else if (game.wave === waveLimit()) finishStage();
         else {
-          message = '第 ' + game.wave + ' 波守住了！可升级军械，再迎战';
+          message = '第 ' + game.wave + ' 波守住了！下一波即将自动来袭';
+          game.autoWaveClock = 2.6;
           if (campaignMode() && (game.wave === 2 || game.wave === 4)) offerBoon();
         }
       }
+    } else if (game.wave > 0 && game.wave < waveLimit() && !game.pendingBoon && !boonChoices && !reward && !adOverlay && game.autoWaveClock > 0) {
+      game.autoWaveClock -= dt / Math.max(1, game.speed);
+      if (game.autoWaveClock <= 0) beginWave();
     }
   }
   function finishStage() {
     game.ended = true;
     const score = starScore();
-    game.fx.push({ t: "victory", stars: "\u2605".repeat(score) + "\u2606".repeat(3 - score) });
+    game.fx.push({ t: 'victory', stars: '★'.repeat(score) + '☆'.repeat(3 - score) });
     audio.victory();
     if (game.daily) {
-      progression.track("daily");
+      progression.track('daily');
       const seconds = Math.round(game.time - (game.dailyStartedAt ?? game.time));
       const points = Math.max(0, game.hp * 100 + game.kills * 20 + Math.max(0, 1800 - seconds) * 3);
       const hero = progression.claimDaily(game.dailyDate);
-      const tokenNote = hero !== false && grantDailyToken() ? "\u3001\u4E49\u519B\u4EE4 +1" : "";
-      const payout = hero === false ? "\u4ECA\u65E5\u94DC\u94B1\u5DF2\u5165\u8D26" : "\u519B\u8425\u5165\u8D26 180 \u94DC\u94B1\u3001" + ["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"][hero] + "\u788E\u7247 \xD71" + tokenNote;
-      message = "\u6BCF\u65E5\u6311\u6218\u5B8C\u6210\uFF01" + points + " \u5206 \xB7 " + payout;
-      const bestKey = DAILY_BEST_KEY + "_" + game.dailyDate;
+      const tokenNote = hero !== false && grantDailyToken() ? '、义军令 +1' : '';
+      const payout = hero === false ? '今日铜钱已入账' : '军营入账 180 铜钱、' + ['刘备', '关羽', '张飞'][hero] + '碎片 ×1' + tokenNote;
+      message = '每日挑战完成！' + points + ' 分 · ' + payout;
+      const bestKey = DAILY_BEST_KEY + '_' + game.dailyDate;
       let previous = 0;
-      try {
-        previous = Number(globalThis.localStorage.getItem(bestKey) || 0);
-      } catch {
-      }
+      try { previous = Number(globalThis.localStorage.getItem(bestKey) || 0); } catch {}
       if (points >= previous) {
-        try {
-          globalThis.localStorage.setItem(bestKey, String(points));
-        } catch {
-        }
-        if (privacyAgreed()) rankRequest("/daily-score", { method: "POST", body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {
-        });
+        try { globalThis.localStorage.setItem(bestKey, String(points)); } catch {}
+        if (privacyAgreed()) rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
       }
-      reward = { mode: "win", detail: points + " \u5206", body: stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + (game.earned || 0) + " \u519B\u9977\u3002\u6BCF\u65E5\u6311\u6218\u7684 180 \u94DC\u94B1\u4ECD\u7167\u5E38\u5165\u8D26\u3002" };
+      const winReward = { mode: 'win', score: 3, detail: points + ' 分', body: stageLabel() + '。本关入账 ' + (game.earned || 0) + ' 军饷。每日挑战的 180 铜钱仍照常入账。' };
+      startVictoryAnim(winReward, 3);
     } else {
-      progression.track("clears");
+      progression.track('clears');
       stars[game.level] = Math.max(stars[game.level] || 0, score);
       saveStars();
       unlockFeaturedByStars(game.level);
       const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
-      message = levels[game.level] + "\u80DC\u5229\uFF01" + "\u2605".repeat(score) + "\u2606".repeat(3 - score);
+      message = levels[game.level] + '胜利！' + '★'.repeat(score) + '☆'.repeat(3 - score);
       const starsTotal = stars.reduce((sum, n) => sum + n, 0);
-      if (privacyAgreed()) rankRequest("/progress", { method: "POST", body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {
-      });
+      if (privacyAgreed()) rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});
       const gift = chapterGiftAmount();
-      reward = {
-        mode: "win",
-        detail: "\u2605".repeat(score) + "\u2606".repeat(3 - score),
-        body: stageLabel() + "\u3002\u672C\u5173\u5165\u8D26 " + (game.earned || 0) + " \u519B\u9977\u3002" + starGoalLine(score) + "\u7FFB\u500D\u7684\u519B\u9977\u4F1A\u5E26\u5230\u4E0B\u4E00\u5173\u3002" + (gift ? "\u672C\u7AE0\u7B2C\u4E00\u6B21\u5B88\u4E0B\uFF0C\u989D\u5916 " + gift + " \u519B\u9977\u4E00\u8D77\u5E26\u53BB\u3002" : "")
+      const winReward = {
+        mode: 'win',
+        score,
+        detail: '★'.repeat(score) + '☆'.repeat(3 - score),
+        body: stageLabel() + '。本关入账 ' + (game.earned || 0) + ' 军饷。' + starGoalLine(score) + '翻倍的军饷会带到下一关。' + (gift ? '本章第一次守下，额外 ' + gift + ' 军饷一起带去。' : '')
       };
+      startVictoryAnim(winReward, score);
     }
   }
   function offerBoon() {
@@ -20277,8 +20503,9 @@ void main(){
     game.spawning = 0;
     game.enemies = [];
     game.wave = Math.max(0, game.wave - 1);
+    game.autoWaveClock = 2.0;
     reward = null;
-    message = "\u770B\u5B8C\u5E7F\u544A\uFF0C\u8010\u4E45\u56DE\u5230 8\u3002\u518D\u5B88\u8FD9\u4E00\u6CE2\u3002";
+    message = '看完广告，耐久回到 8。再守这一波。';
   }
   function grantDouble() {
     if (game.goldDoubled || !(game.earned > 0)) return;
@@ -20422,6 +20649,7 @@ void main(){
     setBannerVisible(false);
     reward = null;
     defeatAnim = null;
+    victoryAnim = null;
     if (wasEnded) maybeShowInterstitial();
     draw();
   }
