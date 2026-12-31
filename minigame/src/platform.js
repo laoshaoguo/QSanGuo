@@ -73,6 +73,7 @@ export function rankRequest(path, options = {}) {
 let rewarded;
 let interstitial;
 let banner;
+let gameClub;
 
 export function rewardedAd() {
   if (!privacyAgreed()) return null;
@@ -137,6 +138,39 @@ export function setBannerVisible(show) {
       banner.onError && banner.onError(err => console.warn('banner ad placeholder error', err));
     }
     banner.show && banner.show().catch(() => {});
+  } catch {}
+}
+
+export function setGameClubVisible(show, rect) {
+  if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createGameClubButton) return;
+  if (!show) {
+    if (gameClub && gameClub.hide) gameClub.hide();
+    return;
+  }
+  try {
+    const r = rect || { left: 160, top: 720, width: 92, height: 34 };
+    if (!gameClub) {
+      gameClub = wx.createGameClubButton({
+        type: 'text',
+        text: '',
+        style: {
+          left: Math.round(r.left),
+          top: Math.round(r.top),
+          width: Math.round(r.width),
+          height: Math.round(r.height),
+          backgroundColor: 'rgba(0,0,0,0)',
+          borderColor: 'rgba(0,0,0,0)',
+          borderWidth: 0,
+          borderRadius: 17
+        }
+      });
+    } else if (gameClub.style) {
+      gameClub.style.left = Math.round(r.left);
+      gameClub.style.top = Math.round(r.top);
+      gameClub.style.width = Math.round(r.width);
+      gameClub.style.height = Math.round(r.height);
+    }
+    gameClub.show && gameClub.show();
   } catch {}
 }
 

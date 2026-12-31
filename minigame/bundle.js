@@ -16889,6 +16889,39 @@ void main(){
       bannerAdInst.show && bannerAdInst.show().catch(() => {});
     } catch {}
   }
+  var gameClub = null;
+  function setGameClubVisible(show, rect) {
+    if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createGameClubButton) return;
+    if (!show) {
+      if (gameClub && gameClub.hide) gameClub.hide();
+      return;
+    }
+    try {
+      const r = rect || { left: 160, top: 720, width: 92, height: 34 };
+      if (!gameClub) {
+        gameClub = wx.createGameClubButton({
+          type: 'text',
+          text: '',
+          style: {
+            left: Math.round(r.left),
+            top: Math.round(r.top),
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            backgroundColor: 'rgba(0,0,0,0)',
+            borderColor: 'rgba(0,0,0,0)',
+            borderWidth: 0,
+            borderRadius: 17
+          }
+        });
+      } else if (gameClub.style) {
+        gameClub.style.left = Math.round(r.left);
+        gameClub.style.top = Math.round(r.top);
+        gameClub.style.width = Math.round(r.width);
+        gameClub.style.height = Math.round(r.height);
+      }
+      gameClub.show && gameClub.show();
+    } catch {}
+  }
   var storage = () => globalThis.localStorage;
   function readJSON(key, fallback) {
     try {
@@ -18616,21 +18649,31 @@ void main(){
   }
   function drawAgeNotice() {
     const L = homeLayout();
-    const w = 58, h2 = 64;
+    const w = 58, h = 64;
     const x = W - 10 - w;
-    const y2 = Math.min(H - h2 - 8, L.modeY + L.modeH + 8);
-    fillRound(x, y2, w, h2, 8, "#1d6b45");
-    strokeRound(x, y2, w, h2, 8, "#d7fbe5", 2);
-    text(AGE_NOTICE.rating, x + w / 2, y2 + 22, 16, "#fff", "center", 800);
-    text("\u9002\u9F84\u63D0\u793A", x + w / 2, y2 + 44, 10, "#e8fff2", "center");
-    hit(x, y2, w, h2, () => {
-      ageNoticeOpen = true;
+    const y = Math.min(H - h - 8, L.modeY + L.modeH + 8);
+    fillRound(x, y, w, h, 8, '#1d6b45');
+    strokeRound(x, y, w, h, 8, '#d7fbe5', 2);
+    text(AGE_NOTICE.rating, x + w / 2, y + 22, 16, '#fff', 'center', 800);
+    text('适龄提示', x + w / 2, y + 44, 10, '#e8fff2', 'center');
+    hit(x, y, w, h, () => { ageNoticeOpen = true; });
+    const clubW = 92, clubH = 34;
+    const clubX = x - clubW - 10;
+    const clubY = Math.min(H - clubH - 12, y + 15);
+    const clubBtn = drawButton(clubX, clubY, clubW, clubH, 'jade', { r: 17, depth: 3, border: '#f5c65c' });
+    text('💬 游戏圈', clubX + clubW / 2, clubBtn.cy, 12, '#ffe9a8', 'center', 800);
+    hit(clubX, clubY, clubW, clubH, () => {
+      audio.tap();
+      if (!globalThis.__MG.isWx) {
+        adOverlay = { kind: 'club', title: '微信游戏圈（预览）', body: '正式微信小游戏环境将直接打开内置游戏圈。发满 5 篇官方帖并产生玩家互动即可快速申请开通流量主！' };
+        draw();
+      }
     });
+    const showClub = screenName === 'home' && !ageNoticeOpen && !privacyPopup && !adOverlay && !globalThis.__MG_AD;
+    setGameClubVisible(showClub, { left: clubX, top: clubY, width: clubW, height: clubH });
     if (!(privacyDeclined && !privacyPopup)) {
-      text(AGE_NOTICE.summary, 16, Math.min(H - 18, y2 + 28), 12, "#d7fbe5", "left");
-      hit(12, Math.min(H - 36, y2 + 12), 120, 28, () => {
-        ageNoticeOpen = true;
-      });
+      text(AGE_NOTICE.summary, 16, Math.min(H - 18, y + 28), 12, '#d7fbe5', 'left');
+      hit(12, Math.min(H - 36, y + 12), 120, 28, () => { ageNoticeOpen = true; });
     }
   }
   function drawAgeNoticeDialog() {
@@ -19750,14 +19793,17 @@ void main(){
   function draw() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.imageSmoothingEnabled = true;
-    if ("imageSmoothingQuality" in ctx) ctx.imageSmoothingQuality = "high";
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
     hits.length = 0;
-    if (screenName === "home") drawHome();
-    else if (screenName === "heroes") drawHeroes();
-    else if (screenName === "route") drawRoute();
-    else if (screenName === "daily") drawDaily();
-    else if (screenName === "camp") drawCamp();
-    else if (screenName === "rank") drawRank();
+    if (screenName !== 'home' || ageNoticeOpen || privacyPopup || adOverlay || globalThis.__MG_AD) {
+      setGameClubVisible(false);
+    }
+    if (screenName === 'home') drawHome();
+    else if (screenName === 'heroes') drawHeroes();
+    else if (screenName === 'route') drawRoute();
+    else if (screenName === 'daily') drawDaily();
+    else if (screenName === 'camp') drawCamp();
+    else if (screenName === 'rank') drawRank();
     else drawBattle();
     drawAd();
     drawAgeNoticeDialog();

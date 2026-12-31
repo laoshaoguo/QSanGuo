@@ -4,7 +4,8 @@ import { createProgression, retreatTasks, chestRewards, seasonPrize } from './pr
 import {
   readJSON, writeJSON, todayKey, showRewarded, shareGame, bindShare, loadPreviewFonts,
   rankRequest, REWARDED_AD_UNIT_ID, privacyAgreed, onPrivacyPopup, reportPrivacyChoice,
-  readPrivacySetting, requirePrivacyAuthorize, openPrivacyContract, setBannerVisible
+  readPrivacySetting, requirePrivacyAuthorize, openPrivacyContract, setBannerVisible,
+  setGameClubVisible
 } from './platform.js';
 import { AGE_NOTICE, PRIVACY_AGREE_BUTTON_ID } from './compliance.js';
 
@@ -1273,6 +1274,20 @@ function drawAgeNotice() {
   text(AGE_NOTICE.rating, x + w / 2, y + 22, 16, '#fff', 'center', 800);
   text('适龄提示', x + w / 2, y + 44, 10, '#e8fff2', 'center');
   hit(x, y, w, h, () => { ageNoticeOpen = true; });
+  const clubW = 92, clubH = 34;
+  const clubX = x - clubW - 10;
+  const clubY = Math.min(H - clubH - 12, y + 15);
+  const clubBtn = drawButton(clubX, clubY, clubW, clubH, 'jade', { r: 17, depth: 3, border: '#f5c65c' });
+  text('💬 游戏圈', clubX + clubW / 2, clubBtn.cy, 12, '#ffe9a8', 'center', 800);
+  hit(clubX, clubY, clubW, clubH, () => {
+    audio.tap();
+    if (!globalThis.__MG.isWx) {
+      adOverlay = { kind: 'club', title: '微信游戏圈（预览）', body: '正式微信小游戏环境将直接打开内置游戏圈。发满 5 篇官方帖并产生玩家互动即可快速申请开通流量主！' };
+      draw();
+    }
+  });
+  const showClub = screenName === 'home' && !ageNoticeOpen && !privacyPopup && !adOverlay && !globalThis.__MG_AD;
+  setGameClubVisible(showClub, { left: clubX, top: clubY, width: clubW, height: clubH });
   if (!(privacyDeclined && !privacyPopup)) {
     text(AGE_NOTICE.summary, 16, Math.min(H - 18, y + 28), 12, '#d7fbe5', 'left');
     hit(12, Math.min(H - 36, y + 12), 120, 28, () => { ageNoticeOpen = true; });
@@ -2397,6 +2412,9 @@ function draw() {
   ctx.imageSmoothingEnabled = true;
   if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   hits.length = 0;
+  if (screenName !== 'home' || ageNoticeOpen || privacyPopup || adOverlay || globalThis.__MG_AD) {
+    setGameClubVisible(false);
+  }
   if (screenName === 'home') drawHome();
   else if (screenName === 'heroes') drawHeroes();
   else if (screenName === 'route') drawRoute();
