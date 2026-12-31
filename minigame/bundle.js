@@ -13738,7 +13738,7 @@
     dispose() {
     }
     pixel(map, u2, v) {
-      if (!map?.image) return [255, 255, 255];
+      if (!map || !map.image) return [255, 255, 255];
       if (!this.atlases.has(map)) {
         const bitmap = map.image;
         const canvas = document.createElement("canvas");
@@ -13756,7 +13756,7 @@
     prepare(mesh2) {
       if (this.cache.has(mesh2)) return this.cache.get(mesh2);
       const { geometry } = mesh2, { position, uv, color } = geometry.attributes, { index } = geometry;
-      const groups = geometry.groups.length ? geometry.groups : [{ start: 0, count: index?.count || position.count, materialIndex: 0 }];
+      const groups = geometry.groups.length ? geometry.groups : [{ start: 0, count: (index && index.count) || position.count, materialIndex: 0 }];
       const materials = Array.isArray(mesh2.material) ? mesh2.material : [mesh2.material];
       const faces2 = [];
       for (const group of groups) {
@@ -13796,7 +13796,7 @@
       for (let y2 = 0; y2 < height; y2++) this.colorBuffer.fill(this.sky[y2], y2 * width, (y2 + 1) * width);
       let meshes = 0, triangles = 0;
       scene.traverseVisible((mesh2) => {
-        if (!mesh2.isMesh || mesh2.isInstancedMesh || mesh2.material?.isShaderMaterial) return;
+        if (!mesh2.isMesh || mesh2.isInstancedMesh || (mesh2.material && mesh2.material.isShaderMaterial)) return;
         meshes++;
         const { faces: faces2, projected, world } = this.prepare(mesh2);
         if (mesh2.isSkinnedMesh) mesh2.skeleton.update();
@@ -14981,7 +14981,7 @@ void main(){
     }
     update(dt2, renderer, camera) {
       this.time += dt2;
-      const h2 = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(this._size ||= new ti()).y : 600;
+      const h2 = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(this._size || (this._size = new ti())).y : 600;
       const scale = h2 / (2 * Math.tan(Qn.degToRad(camera.fov) / 2));
       this.glow.material.uniforms.uScale.value = scale;
       this.soft.material.uniforms.uScale.value = scale;
@@ -15548,7 +15548,7 @@ void main(){
       await Promise.all(wanted.flatMap((kind) => ["front", "side", "back"].map(async (view) => {
         const tex = await texLoader.loadAsync(spriteUrl(kind, view));
         tex.colorSpace = Je;
-        (maps[kind] ||= {})[view] = tex;
+        (maps[kind] || (maps[kind] = {}))[view] = tex;
       })));
       setHeroSprites(maps);
       this.buildMap();
@@ -16048,7 +16048,7 @@ void main(){
       const chibi = createChibi(kind, lookHeight(kind));
       const placement = new Zl();
       placement.position.set(x, y2, z);
-      placement.rotation.y = orientations[kind] ?? 0;
+      placement.rotation.y = orientations[kind] !== undefined ? orientations[kind] : 0;
       placement.add(chibi.root);
       this.world.add(placement);
       const figure = { placement, chibi, kind, state: null, stateAt: 0, actionUntil: 0, seenDead: false };
@@ -16155,7 +16155,7 @@ void main(){
           label.className = "unit-label";
           label.id = "unit-" + kind;
           label.textContent = { liu: "\u5218\u5907", guan: "\u5173\u7FBD", zhang: "\u5F20\u98DE", sunjian: "\u5B59\u575A", zhaoyun: "\u8D75\u4E91", huangzhong: "\u9EC4\u5FE0", xingbao: "\u5173\u5174\xB7\u5F20\u82DE", zhuge: "\u8BF8\u845B\u4EAE" }[kind] || kind;
-          scene?.append(label);
+          if (scene) scene.append(label);
         } else if (scene && label.parentElement !== scene) {
           scene.append(label);
         }
@@ -16166,10 +16166,10 @@ void main(){
           hero.placement.rotation.y = slotFacing[slot];
         }
       }
-      this.auras?.forEach((ring, i) => {
+      if (this.auras) this.auras.forEach((ring, i) => {
         const kind = lineup[i];
         const hero = kind && this.heroes[kind];
-        ring.visible = !!hero?.placement.visible;
+        ring.visible = !!(hero && hero.placement.visible);
         if (hero) ring.position.set(hero.placement.position.x, 0.075, hero.placement.position.z);
       });
     }
@@ -16218,7 +16218,7 @@ void main(){
       label.style.top = y2 + "%";
     }
     consumeEvents(game2) {
-      if (!game2.fx?.length) return;
+      if (!game2.fx || !game2.fx.length) return;
       for (const e of game2.fx.splice(0)) {
         if (e.t === "hit") {
           const h2 = figureHeights[e.kind] || 1.2;
@@ -16308,7 +16308,7 @@ void main(){
       this.consumeEvents(game2);
       this.fx.update(dt2, renderer, camera);
       this.fx.ambient(dt2, 7, this.tier === "high");
-      if (this.waterMaterial?.uniforms) this.waterMaterial.uniforms.uTime.value = this.clock;
+      if (this.waterMaterial && this.waterMaterial.uniforms) this.waterMaterial.uniforms.uTime.value = this.clock;
       if (this.clouds) this.clouds.rotation.y = this.clock * 0.01;
       if (this.flames) for (let i = 0; i < this.flames.length; i++) {
         const flame = this.flames[i];
@@ -16361,7 +16361,7 @@ void main(){
       });
       const currentTowers = new Set(game2.towers);
       for (const [id2, visual] of this.towers) if (!currentTowers.has(visual.tower)) {
-        visual.mixer?.stopAllAction();
+        if (visual.mixer) visual.mixer.stopAllAction();
         this.world.remove(visual.placement);
         this.towers.delete(id2);
       }
@@ -16405,7 +16405,7 @@ void main(){
         }
         if (visual.lastShot !== tower.lastFire && tower.lastFire >= 0) {
           visual.lastShot = tower.lastFire;
-          visual.action?.reset().play();
+          if (visual.action) visual.action.reset().play();
           this.fx.muzzle(tower.type, x, 0.9, z, towerRange[tower.type]);
         }
         if (visual.level !== tower.level) {
@@ -16416,7 +16416,7 @@ void main(){
           visual.tierRing.visible = tower.level >= 2;
           visual.tierRing.scale.setScalar(tower.level >= 3 ? 1.24 : 1);
         }
-        visual.mixer?.update(dt2);
+        if (visual.mixer) visual.mixer.update(dt2);
         const pop = Math.max(0, 1 - elapsed / 0.18);
         visual.turret.scale.set(1 + (tower.level - 1) * 0.1 + pop * 0.06, 1 + (tower.level - 1) * 0.1 - pop * 0.05, 1 + (tower.level - 1) * 0.1 + pop * 0.06);
         pushShadow(x, z, 1.7);
@@ -16479,9 +16479,9 @@ void main(){
         }
         const model = this.particles.get(shot2);
         const p2 = Math.min(1, (game2.time - shot2.time) / shot2.duration);
-        const arc = { fire: 2.05, ice: 0.04, lightning: 0.03, hero: 0.42, arrow: 0.54 }[shot2.type] ?? 0.36;
-        const y0 = { fire: 1.25, ice: 0.28, lightning: 1.28, hero: 0.95, arrow: 1.28 }[shot2.type] ?? 1;
-        const y1 = { fire: 0.62, ice: 0.18, lightning: 0.85, hero: 0.58, arrow: 0.5 }[shot2.type] ?? 0.6;
+        const _arcMap = { fire: 2.05, ice: 0.04, lightning: 0.03, hero: 0.42, arrow: 0.54 }; const arc = _arcMap[shot2.type] !== undefined ? _arcMap[shot2.type] : 0.36;
+        const _y0Map = { fire: 1.25, ice: 0.28, lightning: 1.28, hero: 0.95, arrow: 1.28 }; const y0 = _y0Map[shot2.type] !== undefined ? _y0Map[shot2.type] : 1;
+        const _y1Map = { fire: 0.62, ice: 0.18, lightning: 0.85, hero: 0.58, arrow: 0.5 }; const y1 = _y1Map[shot2.type] !== undefined ? _y1Map[shot2.type] : 0.6;
         const at2 = (q) => this.tmp.p.set(Qn.lerp(shot2.x, shot2.tx, q), Qn.lerp(y0, y1, q) + Math.sin(q * Math.PI) * arc, Qn.lerp(shot2.z, shot2.tz, q));
         const next = at2(Math.min(1, p2 + 0.05)).clone();
         model.position.copy(at2(p2));
@@ -16499,25 +16499,25 @@ void main(){
           if (shot2.type !== "arrow") this.fx.trail(shot2.type, model.position.x, model.position.y, model.position.z);
         }
       }
-      const chosen = game2.towers?.find((t2) => t2.pad === game2.selectedPad);
+      const chosen = game2.towers && game2.towers.find((t2) => t2.pad === game2.selectedPad);
       const showRange = game2.selectedPad >= 0 && !game2.ended;
       this.towerRange.visible = showRange;
       if (showRange) {
-        const type = chosen?.type || game2.selected || "arrow";
+        const type = (chosen && chosen.type) || game2.selected || "arrow";
         const [x, z] = pads[game2.selectedPad];
         this.towerRange.position.x = x;
         this.towerRange.position.z = z;
         this.towerRange.scale.setScalar(towerRange[type] || 2.7);
       }
       const guanHero = this.heroes.guan;
-      const skillReady = game2.skillCooldown <= 0 && !game2.ended && !game2.paused && guanHero?.placement.visible;
+      const skillReady = game2.skillCooldown <= 0 && !game2.ended && !game2.paused && (guanHero && guanHero.placement.visible);
       this.skillRange.visible = skillReady;
       if (skillReady) {
         this.skillRange.position.x = guanHero.placement.position.x;
         this.skillRange.position.z = guanHero.placement.position.z;
         this.skillRange.scale.setScalar(4.5);
       }
-      const marked = game2.focusUntil > game2.time && game2.enemies?.find((e) => e.id === game2.focusId && e.hp > 0 && !e.leaked);
+      const marked = game2.focusUntil > game2.time && (game2.enemies && game2.enemies.find((e) => e.id === game2.focusId && e.hp > 0 && !e.leaked));
       this.focusRing.visible = !!marked;
       if (marked) {
         this.focusRing.position.x = marked.pos[0];
@@ -16590,7 +16590,7 @@ void main(){
       await Promise.all(kinds.flatMap((kind) => ["front", "side", "back"].map(async (view) => {
         const tex = await this.texLoader.loadAsync(spriteUrl(kind, view));
         tex.colorSpace = Je;
-        (this.spriteMaps[kind] ||= {})[view] = tex;
+        (this.spriteMaps[kind] || (this.spriteMaps[kind] = {}))[view] = tex;
       })));
       setHeroSprites(this.spriteMaps);
     }
@@ -16601,7 +16601,7 @@ void main(){
         animations: Object.fromEntries(Object.entries(this.models).filter(([, v]) => v.animations.length).map(([key, v]) => [key, v.animations.map((clip) => clip.name)])),
         units: [...this.units.values()].map((v) => ({ clip: v.state, t: this.clock - v.stateAt, kind: v.kind })),
         heroes: Object.values(this.heroes).map((v) => v.state),
-        gear: [...this.towers.values()].map((v) => ({ arm: v.moving?.rotation.z, bolt: v.moving?.position.x, drum: v.action?.time })),
+        gear: [...this.towers.values()].map((v) => ({ arm: (v.moving && v.moving.rotation.z), bolt: (v.moving && v.moving.position.x), drum: (v.action && v.action.time) })),
         mode: this.mode,
         chapter: this.chapter,
         draws: this.renderer.info.render.calls,
@@ -16618,7 +16618,7 @@ void main(){
   var MUTE_KEY = "mengjiang_v25_mute";
   function createMiniAudio() {
     let muted = false;
-    try { muted = globalThis.localStorage.getItem(MUTE_KEY) === '1'; } catch {}
+    try { muted = globalThis.localStorage.getItem(MUTE_KEY) === '1'; } catch (_e) {}
     let ctx;
     let master;
     let bgmTimer = null;
@@ -16720,7 +16720,7 @@ void main(){
       muted() { return muted; },
       setMuted(value) {
         muted = !!value;
-        try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch {}
+        try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_e) {}
         if (master) master.gain.value = muted ? 0 : 0.8;
         return muted;
       },
@@ -16792,8 +16792,8 @@ void main(){
     function read() {
       let saved = memory;
       try {
-        saved = JSON.parse(storage2()?.getItem(key)) || memory;
-      } catch {
+        saved = JSON.parse((storage2() && storage2().getItem(key))) || memory;
+      } catch (_e) {
       }
       const state = saved || fresh();
       const day = today();
@@ -16809,8 +16809,8 @@ void main(){
       if (!edit(state)) return false;
       memory = state;
       try {
-        storage2()?.setItem(key, JSON.stringify(state));
-      } catch {
+        if (storage2()) storage2().setItem(key, JSON.stringify(state));
+      } catch (_e) {
       }
       return true;
     }
@@ -16914,7 +16914,7 @@ void main(){
   var SHARE_IMAGE_URL = "./share-cover.png";
   var bannerAdInst = null;
   function setBannerVisible(show) {
-    if (!globalThis.__MG?.isWx || typeof wx === "undefined" || !wx.createBannerAd) return;
+    if (!(globalThis.__MG && globalThis.__MG.isWx) || typeof wx === "undefined" || !wx.createBannerAd) return;
     if (!show || !privacyAgreed()) {
       if (bannerAdInst && bannerAdInst.hide) bannerAdInst.hide();
       return;
@@ -16937,12 +16937,12 @@ void main(){
         bannerAdInst.onError && bannerAdInst.onError((err) => console.warn("banner ad placeholder error", err));
       }
       bannerAdInst.show && bannerAdInst.show().catch(() => {});
-    } catch {}
+    } catch (_e) {}
   }
   var gameClub = null;
   var gameClubShown = false;
   function setGameClubVisible(show, rect) {
-    if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createGameClubButton) return;
+    if (!(globalThis.__MG && globalThis.__MG.isWx) || typeof wx === 'undefined' || !wx.createGameClubButton) return;
     if (!show) {
       if (gameClub && gameClubShown && gameClub.hide) gameClub.hide();
       gameClubShown = false;
@@ -16975,7 +16975,7 @@ void main(){
         gameClubShown = true;
         gameClub.show && gameClub.show();
       }
-    } catch {}
+    } catch (_e) {}
   }
   var storage = () => globalThis.localStorage;
   function readJSON(key, fallback) {
@@ -16983,14 +16983,14 @@ void main(){
       const raw = storage().getItem(key);
       if (!raw) return fallback;
       return JSON.parse(raw);
-    } catch {
+    } catch (_e) {
       return fallback;
     }
   }
   function writeJSON(key, value) {
     try {
       storage().setItem(key, JSON.stringify(value));
-    } catch {
+    } catch (_e) {
     }
   }
   function todayKey() {
@@ -17000,7 +17000,7 @@ void main(){
   function rankRequest(path2, options = {}) {
     const url = RANK_API + path2;
     const body = options.body;
-    if (typeof fetch === "function" && !globalThis.__MG?.isWx) {
+    if (typeof fetch === "function" && !(globalThis.__MG && globalThis.__MG.isWx)) {
       const controller = typeof AbortController === "function" ? new AbortController() : null;
       const timer = setTimeout(() => controller && controller.abort(), 9e3);
       return fetch(url, {
@@ -17078,23 +17078,23 @@ void main(){
           success: () => done(true),
           fail: () => done(false)
         });
-      } catch {
+      } catch (_e) {
         done(false);
       }
       if (!globalThis.__MG || !globalThis.__MG.isWx) {
       }
       setTimeout(() => {
-        if (!globalThis.__MG?.isWx) done(!!globalThis.__MG_SHARE_CONFIRMED);
+        if (!(globalThis.__MG && globalThis.__MG.isWx)) done(!!globalThis.__MG_SHARE_CONFIRMED);
       }, 30);
     });
   }
   async function loadPreviewFonts() {
-    if (typeof FontFace === "undefined" || !globalThis.document?.fonts) return;
+    if (typeof FontFace === "undefined" || !(globalThis.document && globalThis.document.fonts)) return;
     try {
       const face2 = new FontFace("QTitle", "url(./fonts/zcool-kuaile-title.woff2)");
       await face2.load();
       globalThis.document.fonts.add(face2);
-    } catch {
+    } catch (_e) {
     }
   }
   function bindShare() {
@@ -17115,7 +17115,7 @@ void main(){
     privacyReady = !!value;
     try {
       storage().setItem(PRIVACY_KEY, privacyReady ? "1" : "0");
-    } catch {
+    } catch (_e) {
     }
   }
   function settlePrivacy(ok) {
@@ -17146,7 +17146,7 @@ void main(){
         let local = false;
         try {
           local = storage().getItem(PRIVACY_KEY) === "1";
-        } catch {
+        } catch (_e) {
         }
         setPrivacyAgreed(local);
         resolve({ needAuthorization: !local, privacyContractName: "\u300A\u7528\u6237\u9690\u79C1\u4FDD\u62A4\u6307\u5F15\u300B" });
@@ -17357,7 +17357,7 @@ void main(){
       try {
         const ad = wx.createInterstitialAd({ adUnitId: 'adunit-placeholder-interstitial-test' });
         ad.show().catch(() => {});
-      } catch {}
+      } catch (_e) {}
     }
   }
   function defaultRoster() {
@@ -17366,10 +17366,10 @@ void main(){
   function loadRoster() {
     const saved = readJSON(ROSTER_KEY, null);
     if (!saved || typeof saved !== "object") return defaultRoster();
-    const unlocked = { liu: true, guan: !!saved.unlocked?.guan, zhang: !!saved.unlocked?.zhang };
-    for (const kind of Object.keys(featuredHeroes)) unlocked[kind] = !!saved.unlocked?.[kind];
+    const unlocked = { liu: true, guan: !!(saved.unlocked && saved.unlocked.guan), zhang: !!(saved.unlocked && saved.unlocked.zhang) };
+    for (const kind of Object.keys(featuredHeroes)) unlocked[kind] = !!(saved.unlocked && saved.unlocked[kind]);
     const slots = [0, 1, 2].map((i) => {
-      const kind = saved.slots?.[i];
+      const kind = (saved.slots && saved.slots[i]);
       return unlocked[kind] || featuredHeroes[kind] ? kind : null;
     });
     if (!slots.includes("liu")) {
@@ -17575,14 +17575,14 @@ void main(){
   function firstSession() {
     try {
       return globalThis.localStorage.getItem(HINT_KEY) !== "1";
-    } catch {
+    } catch (_e) {
       return false;
     }
   }
   function markFirstSession() {
     try {
       globalThis.localStorage.setItem(HINT_KEY, "1");
-    } catch {
+    } catch (_e) {
     }
   }
   function placementLine() {
@@ -17631,7 +17631,7 @@ void main(){
         globalThis.localStorage.setItem(ID_KEY, id2);
       }
       return id2;
-    } catch {
+    } catch (_e) {
       return "previewplayer000000000000000001";
     }
   }
@@ -17640,7 +17640,7 @@ void main(){
     let saved = "";
     try {
       saved = globalThis.localStorage.getItem(NAME_KEY) || "";
-    } catch {
+    } catch (_e) {
     }
     return (saved || fallback).replace(/[<>]/g, "").trim().slice(0, 12) || fallback;
   }
@@ -17649,7 +17649,7 @@ void main(){
     const clean = String(name || "").replace(/[<>]/g, "").trim().slice(0, 12) || getPlayerName();
     try {
       globalThis.localStorage.setItem(NAME_KEY, clean);
-    } catch {
+    } catch (_e) {
     }
     return clean;
   }
@@ -17669,7 +17669,7 @@ void main(){
     game.earned = (game.earned || 0) + amount;
   }
   function stageLabel() {
-    if (game.daily) return "\u6BCF\u65E5\u6311\u6218 \xB7 " + (game.dailyRule?.name || "\u4ECA\u65E5");
+    if (game.daily) return "\u6BCF\u65E5\u6311\u6218 \xB7 " + ((game.dailyRule && game.dailyRule.name) || "\u4ECA\u65E5");
     if (game.endless) return "\u65E0\u5C3D\u5B88\u57CE";
     return "\u7B2C" + (game.level + 1) + "\u5173 \xB7 " + levels[game.level] + " \xB7 " + rules().name;
   }
@@ -17710,7 +17710,7 @@ void main(){
     await Promise.all(allHeroes.map(async (kind) => {
       try {
         portraits[kind] = await loadImage("./sprites-home/" + kind + "-front.png");
-      } catch {
+      } catch (_e) {
         portraits[kind] = null;
       }
     }));
@@ -18884,7 +18884,7 @@ void main(){
     const day = todayKey();
     const rule = dailyRuleFor(day);
     let best = 0;
-    try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch {}
+    try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch (_e) {}
     const paid = progression.read().dailyPaid === day;
     const oy = SAFE_TOP;
     drawPanel(16, 70 + oy, W - 32, 254, 16, 'darkCard');
@@ -19059,7 +19059,7 @@ void main(){
     }
     if (mode === 'daily') {
       let best = 0;
-      try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch {}
+      try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch (_e) {}
       const seed = day.split('-').reduce((a, b) => a + Number(b), 0);
       const rivals = [
         { name: '神机军师', score: 7420 + (seed % 7) * 40, hp: 20, seconds: 118 },
@@ -19133,7 +19133,7 @@ void main(){
         if (personal) rankState.title += ' · 我的第 ' + personal.rank + ' 名';
         if (gap > 0) rankState.title += ' · 距上一名 ' + gap + ' 分';
       }
-    } catch {
+    } catch (_e) {
       rankState = buildLocalRanks(mode);
     }
     if (screenName === 'rank') draw();
@@ -20556,7 +20556,7 @@ void main(){
     audio.victory();
     if (game.daily) {
       progression.track('daily');
-      const seconds = Math.round(game.time - (game.dailyStartedAt ?? game.time));
+      const seconds = Math.round(game.time - (game.dailyStartedAt != null ? game.dailyStartedAt : game.time));
       const points = Math.max(0, game.hp * 100 + game.kills * 20 + Math.max(0, 1800 - seconds) * 3);
       const hero = progression.claimDaily(game.dailyDate);
       const tokenNote = hero !== false && grantDailyToken() ? '、义军令 +1' : '';
@@ -20564,9 +20564,9 @@ void main(){
       message = '每日挑战完成！' + points + ' 分 · ' + payout;
       const bestKey = DAILY_BEST_KEY + '_' + game.dailyDate;
       let previous = 0;
-      try { previous = Number(globalThis.localStorage.getItem(bestKey) || 0); } catch {}
+      try { previous = Number(globalThis.localStorage.getItem(bestKey) || 0); } catch (_e) {}
       if (points >= previous) {
-        try { globalThis.localStorage.setItem(bestKey, String(points)); } catch {}
+        try { globalThis.localStorage.setItem(bestKey, String(points)); } catch (_e) {}
         recordLocalWeekly(game.dailyDate, points);
         if (!LOCAL_RANK_ONLY && privacyAgreed()) rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
       }
@@ -20577,7 +20577,7 @@ void main(){
       stars[game.level] = Math.max(stars[game.level] || 0, score);
       saveStars();
       unlockFeaturedByStars(game.level);
-      const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
+      const seconds = Math.round(game.time - (game.levelStartedAt != null ? game.levelStartedAt : game.time));
       message = levels[game.level] + '胜利！' + '★'.repeat(score) + '☆'.repeat(3 - score);
       const starsTotal = stars.reduce((sum, n) => sum + n, 0);
       if (!LOCAL_RANK_ONLY && privacyAgreed()) rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});

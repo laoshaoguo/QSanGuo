@@ -17,7 +17,7 @@
       const menu = wx.getMenuButtonBoundingClientRect && wx.getMenuButtonBoundingClientRect();
       if (menu && menu.bottom) safeTop = Math.ceil(menu.bottom) + 4;
       else if (info.statusBarHeight) safeTop = Math.ceil(info.statusBarHeight) + 6;
-    } catch {}
+    } catch (_e) {}
   }
 
   function makeCanvas(width, height) {
@@ -193,13 +193,13 @@
           return v === '' || v === undefined || v === null ? null : String(v);
         }
         return nativeStorage.getItem(key);
-      } catch { return null; }
+      } catch (_e) { return null; }
     },
     setItem(key, value) {
       try {
         if (isWx) wx.setStorageSync(key, String(value));
         else nativeStorage.setItem(key, String(value));
-      } catch {}
+      } catch (_e) {}
     }
   };
 
@@ -232,7 +232,7 @@
         const bytes = input instanceof Uint8Array ? input : new Uint8Array(input.buffer || input);
         let out = '';
         for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
-        try { return decodeURIComponent(escape(out)); } catch { return out; }
+        try { return decodeURIComponent(escape(out)); } catch (_e) { return out; }
       }
     };
   }
@@ -342,12 +342,12 @@
   if (!root.window) root.window = root;
   if (!root.self) root.self = root;
   const activeDoc = isWx ? doc : wrapDocument(root.document, doc);
-  try { root.document = activeDoc; } catch {}
+  try { root.document = activeDoc; } catch (_e) {}
   if (isWx) {
     for (const target of [root.document, typeof globalThis !== 'undefined' ? globalThis.document : null]) {
       if (!target || target === activeDoc) continue;
       for (const k of ['createElement', 'createElementNS', 'getElementById', 'querySelector', 'addEventListener', 'body', 'hidden']) {
-        try { target[k] = activeDoc[k]; } catch {}
+        try { target[k] = activeDoc[k]; } catch (_e) {}
       }
     }
   }
