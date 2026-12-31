@@ -15493,7 +15493,7 @@ void main(){
       const maps = {};
       this.spriteMaps = maps;
       this.texLoader = texLoader;
-      const spriteKinds = [...heroKinds, "normal", "fast", "armor", "boss", ...chapterPrefix.flatMap((prefix) => enemyRoles.map((role) => prefix + "-" + role))];
+      const spriteKinds = [...heroKinds];
       const wanted = spriteKinds.filter((kind) => spriteAvailable(kind));
       await Promise.all(wanted.flatMap((kind) => ["front", "side", "back"].map(async (view) => {
         const tex = await texLoader.loadAsync(spriteUrl(kind, view));
@@ -16399,7 +16399,7 @@ void main(){
         if (enemy.hp > 0 && bars < this.barsBack.count) {
           const health = Math.max(0, enemy.hp / enemy.max);
           const w = enemy.kind === "boss" ? 1.25 : 0.78;
-          const y2 = lookHeight(look) + 0.42;
+          const y2 = enemy.kind === "boss" ? 1.88 : enemy.kind === "fast" ? 1.66 : enemy.kind === "armor" || enemy.elite ? 1.54 : 1.38;
           this.tmp.m.compose(this.tmp.p.set(x, y2, z), camera.quaternion, this.tmp.s.set(w + 0.08, 0.16, 1));
           this.barsBack.setMatrixAt(bars, this.tmp.m);
           this.tmp.p.set(x, y2, z).addScaledVector(right, -w / 2);
@@ -16532,6 +16532,8 @@ void main(){
       }
     }
     async ensureChapterSprites(chapter) {
+      void chapter;
+      return;
       const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter | 0))];
       const kinds = enemyRoles.map((role) => prefix + "-" + role).filter((kind) => !this.spriteMaps[kind] && spriteAvailable(kind));
       if (!kinds.length) return;
@@ -16858,6 +16860,35 @@ void main(){
 
   // ../../agent/repos/QSanGuo/minigame/src/platform.js
   var REWARDED_AD_UNIT_ID = "adunit-placeholder-rewarded-test";
+  var BANNER_AD_UNIT_ID = "adunit-placeholder-banner-test";
+  var SHARE_IMAGE_URL = "./share-cover.png";
+  var bannerAdInst = null;
+  function setBannerVisible(show) {
+    if (!globalThis.__MG?.isWx || typeof wx === "undefined" || !wx.createBannerAd) return;
+    if (!show || !privacyAgreed()) {
+      if (bannerAdInst && bannerAdInst.hide) bannerAdInst.hide();
+      return;
+    }
+    try {
+      if (!bannerAdInst) {
+        const info2 = globalThis.__MG.info || {};
+        const sw = info2.windowWidth || 390;
+        const sh = info2.windowHeight || 844;
+        const bw = Math.min(320, Math.max(300, sw - 24));
+        bannerAdInst = wx.createBannerAd({
+          adUnitId: BANNER_AD_UNIT_ID,
+          adIntervals: 30,
+          style: { left: (sw - bw) / 2, top: sh - 96, width: bw }
+        });
+        bannerAdInst.onResize && bannerAdInst.onResize((res) => {
+          bannerAdInst.style.top = sh - (res.height || 96) - 4;
+          bannerAdInst.style.left = (sw - (res.width || bw)) / 2;
+        });
+        bannerAdInst.onError && bannerAdInst.onError((err) => console.warn("banner ad placeholder error", err));
+      }
+      bannerAdInst.show && bannerAdInst.show().catch(() => {});
+    } catch {}
+  }
   var storage = () => globalThis.localStorage;
   function readJSON(key, fallback) {
     try {
@@ -16955,7 +16986,7 @@ void main(){
       try {
         wx.shareAppMessage({
           title: title || "\u840C\u5C06\u5B88\u4E09\u56FD",
-          imageUrl: "",
+          imageUrl: SHARE_IMAGE_URL,
           success: () => done(true),
           fail: () => done(false)
         });
@@ -17990,9 +18021,7 @@ void main(){
       inset: 12
     };
   }
-  function scrollLimit(contentBottom) {
-    return Math.max(0, contentBottom - H + 16);
-  }
+  function scrollLimit(contentBottom) { return Math.max(0, contentBottom + SAFE_TOP - H + 16); }
   function heroMaxScroll() {
     return scrollLimit(430 + allHeroes.length * 168 + 48);
   }
@@ -18178,25 +18207,27 @@ void main(){
     bg.addColorStop(1, '#0a1b17');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
-    fillRoundGrad(0, 0, W, 58, 0, [[0, 'rgba(34,78,65,.92)'], [1, 'rgba(18,45,37,.92)']]);
+    const topBarH = SAFE_TOP + 58;
+    fillRoundGrad(0, 0, W, topBarH, 0, [[0, 'rgba(34,78,65,.92)'], [1, 'rgba(18,45,37,.92)']]);
     ctx.fillStyle = 'rgba(232,188,104,.35)';
-    ctx.fillRect(0, 57, W, 1.5);
-    const backBtn = drawButton(12, 11, 44, 36, 'cream', { r: 18, depth: 3 });
+    ctx.fillRect(0, topBarH - 1, W, 1.5);
+    const backBtn = drawButton(12, SAFE_TOP + 11, 44, 36, 'cream', { r: 18, depth: 3 });
     text('‹', 34, backBtn.cy - 1, 24, '#6a4314', 'center', 800);
-    hit(12, 11, 44, 36, back);
-    text(title, W / 2, 30, 19, '#fff0bd', 'center', 800);
+    hit(12, SAFE_TOP + 11, 44, 36, back);
+    text(title, W / 2, SAFE_TOP + 30, 19, '#fff0bd', 'center', 800);
   }
   function beginScrollClip() {
     pageScroll = Math.max(0, pageScroll);
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 58, W, H - 58);
+    ctx.rect(0, SAFE_TOP + 58, W, H - SAFE_TOP - 58);
     ctx.clip();
-    ctx.translate(0, -pageScroll);
+    ctx.translate(0, SAFE_TOP - pageScroll);
   }
-  function scrollHit(x, y2, w, h2, action) {
-    if (y2 + h2 < 58 + pageScroll || y2 > H + pageScroll) return;
-    hit(x, y2 - pageScroll, w, h2, action);
+  function scrollHit(x, y, w, h, action) {
+    const sy = y + SAFE_TOP - pageScroll;
+    if (sy + h < SAFE_TOP + 58 || sy > H) return;
+    hit(x, sy, w, h, action);
   }
   var homePalettes = [
     { sky: ["#fff1b0", "#f3e7a4", "#d7e08a"], hillA: "#e2d36a", hillB: "#c6b44a", sun: "#ffe082", sunCore: "#fff3b0", cloud: "rgba(255,248,220,.85)", petal: "#f0c020", far: "rgba(168,152,72,.34)", branch: "#8a6230", shadow: "rgba(106,90,40,.28)" },
@@ -18421,8 +18452,9 @@ void main(){
     screenName = name;
     pageScroll = 0;
     slotPick = -1;
-    if (name === "heroes") heroesReturn = "home";
-    if (name === "rank") loadRanks(rankMode);
+    if (name === 'heroes') heroesReturn = 'home';
+    if (name === 'rank') loadRanks(rankMode);
+    setBannerVisible(name === 'route' || name === 'camp' || name === 'rank');
   }
   function drawHome() {
     const L = homeLayout();
@@ -18756,7 +18788,7 @@ void main(){
   function drawRoute() {
     const contentBottom = routeContentBottom();
     pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
-    drawHeader('九州征战路线图', () => { screenName = 'home'; });
+    drawHeader('九州征战路线图', () => { openScreen('home'); });
     beginScrollClip();
     const cleared = stars.filter(Boolean).length;
     const starsTotal = stars.reduce((a, b) => a + b, 0);
@@ -18798,31 +18830,32 @@ void main(){
     ctx.restore();
   }
   function drawDaily() {
-    drawHeader('每日挑战', () => { screenName = 'home'; });
+    drawHeader('每日挑战', () => { openScreen('home'); });
     const day = todayKey();
     const rule = dailyRuleFor(day);
     let best = 0;
     try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch {}
     const paid = progression.read().dailyPaid === day;
-    drawPanel(16, 70, W - 32, 254, 16, 'darkCard');
-    fillRoundGrad(18, 72, W - 36, 44, 14, [[0, 'rgba(232,184,96,.2)'], [1, 'rgba(232,184,96,.04)']]);
-    text('📅 挑战日期：' + day, 32, 94, 14, '#fff0bd', 'left', 800);
-    text('今日词条：' + rule.name, 32, 134, 14, '#ffe48f', 'left', 800);
-    wrapText(rule.description, 32, 160, W - 64, 13, '#c8dbd1');
-    text(best ? '🏆 本设备今日最佳：' + best + ' 分' : '🏆 本设备今日最佳：尚未通关', 32, 204, 13, '#ffe9a8', 'left', 700);
-    wrapText(paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。', 32, 234, W - 64, 12, '#b9ccc2');
-    text('排行榜昵称：' + getPlayerName(), 32, 296, 13, '#fff0bd', 'left', 700);
-    const renameBtn = drawButton(W - 118, 278, 86, 34, 'jade', { r: 12, depth: 3 });
+    const oy = SAFE_TOP;
+    drawPanel(16, 70 + oy, W - 32, 254, 16, 'darkCard');
+    fillRoundGrad(18, 72 + oy, W - 36, 44, 14, [[0, 'rgba(232,184,96,.2)'], [1, 'rgba(232,184,96,.04)']]);
+    text('📅 挑战日期：' + day, 32, 94 + oy, 14, '#fff0bd', 'left', 800);
+    text('今日词条：' + rule.name, 32, 134 + oy, 14, '#ffe48f', 'left', 800);
+    wrapText(rule.description, 32, 160 + oy, W - 64, 13, '#c8dbd1');
+    text(best ? '🏆 本设备今日最佳：' + best + ' 分' : '🏆 本设备今日最佳：尚未通关', 32, 204 + oy, 13, '#ffe9a8', 'left', 700);
+    wrapText(paid ? '今日奖励已入账军营。明天通关还能再领 180 铜钱和一枚碎片。' : '通关一次，军营入账 180 铜钱和一枚武将碎片。奖励记在这台设备上，明天还能再领。', 32, 234 + oy, W - 64, 12, '#b9ccc2');
+    text('排行榜昵称：' + getPlayerName(), 32, 296 + oy, 13, '#fff0bd', 'left', 700);
+    const renameBtn = drawButton(W - 118, 278 + oy, 86, 34, 'jade', { r: 12, depth: 3 });
     text('✏️ 改名', W - 75, renameBtn.cy, 12, '#fff0bd', 'center', 800);
-    hit(W - 118, 278, 86, 34, () => editName());
-    wrapText('通关后自动更新联网排行。总榜按通关关卡、星级和军功排序；每日榜按当天挑战分数排序。', 20, 344, W - 40, 12, '#b9ccc2');
-    const startBtn = drawButton(16, 400, W - 32, 50, 'gold', { r: 18, depth: 4, borderWidth: 2 });
+    hit(W - 118, 278 + oy, 86, 34, () => editName());
+    wrapText('通关后自动更新联网排行。总榜按通关关卡、星级和军功排序；每日榜按当天挑战分数排序。', 20, 344 + oy, W - 40, 12, '#b9ccc2');
+    const startBtn = drawButton(16, 400 + oy, W - 32, 50, 'gold', { r: 18, depth: 4, borderWidth: 2 });
     text('⚔️ 开始今日挑战', W / 2, startBtn.cy, 16, '#472004', 'center', 800);
-    hit(16, 400, W - 32, 50, () => startDaily());
-    const rankBtn = drawButton(16, 464, W - 32, 46, 'green', { r: 16, depth: 4 });
+    hit(16, 400 + oy, W - 32, 50, () => startDaily());
+    const rankBtn = drawButton(16, 464 + oy, W - 32, 46, 'green', { r: 16, depth: 4 });
     text('🏆 查看今日排行', W / 2, rankBtn.cy, 15, '#fff', 'center', 800);
-    hit(16, 464, W - 32, 46, () => { rankMode = 'daily'; openScreen('rank'); });
-    text(message, W / 2, 534, 12, '#ffe9a8', 'center');
+    hit(16, 464 + oy, W - 32, 46, () => { rankMode = 'daily'; openScreen('rank'); });
+    text(message, W / 2, 534 + oy, 12, '#ffe9a8', 'center');
   }
   function editName() {
     if (!privacyAgreed()) {
@@ -18847,7 +18880,7 @@ void main(){
     const idle = idleHarvest();
     const contentBottom = 1106;
     pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
-    drawHeader('义军营地', () => { screenName = 'home'; });
+    drawHeader('义军营地', () => { openScreen('home'); });
     beginScrollClip();
     drawPanel(16, 68, W - 32, 46, 14, 'goldBanner');
     text('军营铜钱', 28, 91, 13.5, '#ffe9a8', 'left', 700);
@@ -18954,15 +18987,15 @@ void main(){
   function drawRank() {
     const contentBottom = 180 + Math.max(1, rankState.entries.length) * 44 + (rankMode === 'previous' ? 120 : 0);
     pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
-    drawHeader('三国排行榜', () => { screenName = 'home'; });
+    drawHeader('三国排行榜', () => { openScreen('home'); });
     const tabs = [['campaign', '闯关总榜'], ['daily', '每日挑战'], ['weekly', '每周赛季'], ['previous', '上周结算']];
     tabs.forEach((tab, i) => {
       const w = (W - 40) / 4;
       const x = 12 + i * (w + 4);
       const active = rankMode === tab[0];
-      const tb = drawButton(x, 64, w, 36, active ? 'gold' : 'jade', { r: 11, depth: 3 });
+      const tb = drawButton(x, SAFE_TOP + 64, w, 36, active ? 'gold' : 'jade', { r: 11, depth: 3 });
       text(tab[1], x + w / 2, tb.cy, 11, tb.color, 'center', 800);
-      hit(x, 64, w, 36, () => loadRanks(tab[0]));
+      hit(x, SAFE_TOP + 64, w, 36, () => loadRanks(tab[0]));
     });
     beginScrollClip();
     drawPanel(16, 108, W - 32, 34, 10, 'goldBanner');
@@ -20288,17 +20321,18 @@ void main(){
     fieldLoad = null;
   }
   async function enterBattle() {
-    screenName = "battle";
+    screenName = 'battle';
+    setBannerVisible(false);
     resetBattle();
-    loadingText = "\u6B63\u5728\u8F7D\u5165\u5206\u5305\u2026";
+    loadingText = '正在载入分包…';
     draw();
     try {
       await ensureField();
-      loadingText = "";
+      loadingText = '';
       message = placementLine();
     } catch (err) {
       console.error(err);
-      loadingText = "\u6218\u573A\u8F7D\u5165\u5931\u8D25";
+      loadingText = '战场载入失败';
       globalThis.__MG_BATTLE_ERROR = String(err && (err.stack || err.message) || err);
       message = String(err && err.message || err);
     }
@@ -20339,6 +20373,7 @@ void main(){
   function leaveBattle() {
     const wasEnded = game.ended;
     screenName = 'home';
+    setBannerVisible(false);
     reward = null;
     defeatAnim = null;
     if (wasEnded) maybeShowInterstitial();
@@ -20401,14 +20436,11 @@ void main(){
   }
   function beginDrag(clientX, clientY) {
     const point = canvasPoint(clientX, clientY);
-    const box2 = battleBox();
+    const box = battleBox();
     drag = {
-      x: point.x,
-      y: point.y,
-      scroll: pageScroll,
-      moved: false,
-      scrollable: scrollableScreen() && point.y >= 58 && slotPick < 0 && !reward && !boonChoices,
-      rotate: screenName === "battle" && point.y >= box2.top && point.y <= box2.top + box2.height && !reward && !boonChoices,
+      x: point.x, y: point.y, scroll: pageScroll, moved: false,
+      scrollable: scrollableScreen() && point.y >= SAFE_TOP + 58 && slotPick < 0 && !reward && !boonChoices,
+      rotate: screenName === 'battle' && point.y >= box.top && point.y <= box.top + box.height && !reward && !boonChoices,
       angle: field ? field.angle : 0
     };
   }

@@ -2,6 +2,8 @@
 // These are not WeChat-issued ids. The harness treats them as test placeholders.
 export const REWARDED_AD_UNIT_ID = 'adunit-placeholder-rewarded-test';
 export const INTERSTITIAL_AD_UNIT_ID = 'adunit-placeholder-interstitial-test';
+export const BANNER_AD_UNIT_ID = 'adunit-placeholder-banner-test';
+export const SHARE_IMAGE_URL = './share-cover.png';
 
 const storage = () => globalThis.localStorage;
 
@@ -70,6 +72,7 @@ export function rankRequest(path, options = {}) {
 
 let rewarded;
 let interstitial;
+let banner;
 
 export function rewardedAd() {
   if (!privacyAgreed()) return null;
@@ -110,6 +113,33 @@ export function showInterstitial() {
   return ad.show().catch(() => ad.load().then(() => ad.show()).catch(() => {}));
 }
 
+export function setBannerVisible(show) {
+  if (!globalThis.__MG?.isWx || typeof wx === 'undefined' || !wx.createBannerAd) return;
+  if (!show || !privacyAgreed()) {
+    if (banner && banner.hide) banner.hide();
+    return;
+  }
+  try {
+    if (!banner) {
+      const info = globalThis.__MG.info || {};
+      const sw = info.windowWidth || 390;
+      const sh = info.windowHeight || 844;
+      const bw = Math.min(320, Math.max(300, sw - 24));
+      banner = wx.createBannerAd({
+        adUnitId: BANNER_AD_UNIT_ID,
+        adIntervals: 30,
+        style: { left: (sw - bw) / 2, top: sh - 96, width: bw }
+      });
+      banner.onResize && banner.onResize(res => {
+        banner.style.top = sh - (res.height || 96) - 4;
+        banner.style.left = (sw - (res.width || bw)) / 2;
+      });
+      banner.onError && banner.onError(err => console.warn('banner ad placeholder error', err));
+    }
+    banner.show && banner.show().catch(() => {});
+  } catch {}
+}
+
 export function shareGame(title) {
   if (!privacyAgreed()) return Promise.resolve(false);
   return new Promise((resolve) => {
@@ -117,8 +147,8 @@ export function shareGame(title) {
     const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
     try {
       wx.shareAppMessage({
-        title: title || '萌将守三国',
-        imageUrl: '',
+        title: title || '萌将守三国 · 桃园守城',
+        imageUrl: SHARE_IMAGE_URL,
         success: () => done(true),
         fail: () => done(false)
       });
@@ -148,7 +178,7 @@ export function bindShare() {
   if (!privacyAgreed()) return;
   if (wx.showShareMenu) wx.showShareMenu({ withShareTicket: false });
   if (wx.onShareAppMessage) {
-    wx.onShareAppMessage(() => ({ title: '萌将守三国 · 一起来守城' }));
+    wx.onShareAppMessage(() => ({ title: '萌将守三国 · 一起来守城', imageUrl: SHARE_IMAGE_URL }));
   }
 }
 

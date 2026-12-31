@@ -311,7 +311,7 @@ export class Battlefield {
     const maps = {};
     this.spriteMaps = maps;
     this.texLoader = texLoader;
-    const spriteKinds = [...heroKinds,'normal','fast','armor','boss', ...chapterPrefix.flatMap(prefix => enemyRoles.map(role => prefix+'-'+role))];
+    const spriteKinds = [...heroKinds];
     const wanted = spriteKinds.filter(kind => spriteAvailable(kind));
     await Promise.all(wanted.flatMap(kind => ['front','side','back'].map(async view => {
       const tex = await texLoader.loadAsync(spriteUrl(kind, view));
@@ -1244,7 +1244,7 @@ export class Battlefield {
       if (enemy.hp>0 && bars < this.barsBack.count) {
         const health = Math.max(0,enemy.hp/enemy.max);
         const w = enemy.kind==='boss' ? 1.25 : .78;
-        const y = lookHeight(look)+.42;
+        const y = enemy.kind==='boss' ? 1.88 : enemy.kind==='fast' ? 1.66 : enemy.kind==='armor' || enemy.elite ? 1.54 : 1.38;
         this.tmp.m.compose(this.tmp.p.set(x,y,z),camera.quaternion,this.tmp.s.set(w+.08,.16,1));
         this.barsBack.setMatrixAt(bars,this.tmp.m);
         this.tmp.p.set(x,y,z).addScaledVector(right,-w/2);
@@ -1380,6 +1380,10 @@ export class Battlefield {
 
 
   async ensureChapterSprites(chapter) {
+    void chapter;
+    return;
+  }
+  async _unusedEnsureChapterSprites(chapter) {
     const prefix = chapterPrefix[Math.max(0, Math.min(5, chapter|0))];
     const kinds = enemyRoles.map(role => prefix+'-'+role).filter(kind => !this.spriteMaps[kind] && spriteAvailable(kind));
     if (!kinds.length) return;
