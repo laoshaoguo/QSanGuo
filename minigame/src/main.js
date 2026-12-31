@@ -797,7 +797,7 @@ async function onShare() {
     draw();
     return;
   }
-  const ok = await shareGame('萌将守三国 · 桃园起兵');
+  const ok = await shareGame('桃园守城记 · 桃园起兵');
   if (ok) grantCollect('shares');
   else message = '分享未完成，义军令未发放';
   draw();
@@ -1142,10 +1142,10 @@ function drawHome() {
     fillRoundGrad(W / 2 - L.ribbonW / 2, L.ribbonY, L.ribbonW, L.ribbonH, 10, [[0, '#f46a74'], [1, '#d63e4a']]);
     strokeRound(W / 2 - L.ribbonW / 2, L.ribbonY, L.ribbonW, L.ribbonH, 10, '#ffc7cc', 1.2);
     icon('🌸', W / 2 - 78, L.ribbonY + L.ribbonH / 2, 11);
-    text('Q萌三国 · 三维沙盘塔防', W / 2, L.ribbonY + L.ribbonH / 2, 11, '#fff', 'center');
+    text('Q萌国风 · 三维沙盘塔防', W / 2, L.ribbonY + L.ribbonH / 2, 11, '#fff', 'center');
     icon('🌸', W / 2 + 78, L.ribbonY + L.ribbonH / 2, 11);
   }
-  const glyphs = ['萌', '将', '守', '三', '国'];
+  const glyphs = ['桃', '园', '守', '城', '记'];
   const tile = L.titleSize * 1.15;
   const gap = Math.min(10, Math.max(6, W * 0.02));
   const titleW = glyphs.length * tile + (glyphs.length - 1) * gap;
@@ -1647,7 +1647,7 @@ async function loadRanks(mode) {
 function drawRank() {
   const contentBottom = 180 + Math.max(1, rankState.entries.length) * 44 + (rankMode === 'previous' ? 120 : 0);
   pageScroll = Math.max(0, Math.min(scrollLimit(contentBottom), pageScroll));
-  drawHeader('三国排行榜', () => { openScreen('home'); });
+  drawHeader('守城排行榜', () => { openScreen('home'); });
   const tabs = [['campaign', '闯关总榜'], ['daily', '每日挑战'], ['weekly', '每周赛季'], ['previous', '上周结算']];
   tabs.forEach((tab, i) => {
     const w = (W - 40) / 4;
@@ -2887,11 +2887,11 @@ async function shareResult() {
   if (!privacyAgreed()) { requestPrivacyAgain(); return; }
   const detail = reward && reward.detail || '';
   if (!globalThis.__MG.isWx) {
-    adOverlay = { kind: 'result-share', title: '分享战果（预览）', body: '萌将守三国 · ' + stageLabel() + ' ' + detail };
+    adOverlay = { kind: 'result-share', title: '分享战果（预览）', body: '桃园守城记 · ' + stageLabel() + ' ' + detail };
     draw();
     return;
   }
-  await shareGame('萌将守三国 · ' + stageLabel() + ' ' + detail);
+  await shareGame('桃园守城记 · ' + stageLabel() + ' ' + detail);
 }
 function startNextStage() {
   if (game.daily || game.endless || game.level >= levels.length - 1) { reward = null; return; }

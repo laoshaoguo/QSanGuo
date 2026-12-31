@@ -1,5 +1,5 @@
 {
-  "description": "萌将守三国 WeChat mini game preview",
+  "description": "桃园守城记 微信小游戏",
   "packOptions": { "ignore": [{ "type": "folder", "value": "src" }, { "type": "folder", "value": "vendor" }, { "type": "file", "value": "harness.html" }] },
   "setting": {
     "urlCheck": false,

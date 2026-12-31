@@ -181,7 +181,7 @@ export function shareGame(title) {
     const done = (ok) => { if (!settled) { settled = true; resolve(ok); } };
     try {
       wx.shareAppMessage({
-        title: title || '萌将守三国 · 桃园守城',
+        title: title || '桃园守城记 · 一起来守城',
         imageUrl: SHARE_IMAGE_URL,
         success: () => done(true),
         fail: () => done(false)
@@ -212,7 +212,7 @@ export function bindShare() {
   if (!privacyAgreed()) return;
   if (wx.showShareMenu) wx.showShareMenu({ withShareTicket: false });
   if (wx.onShareAppMessage) {
-    wx.onShareAppMessage(() => ({ title: '萌将守三国 · 一起来守城', imageUrl: SHARE_IMAGE_URL }));
+    wx.onShareAppMessage(() => ({ title: '桃园守城记 · 一起来守城', imageUrl: SHARE_IMAGE_URL }));
   }
 }
 
