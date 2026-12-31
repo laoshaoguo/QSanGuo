@@ -16624,6 +16624,7 @@ void main(){
     let bgmGain = null;
     let bgmSource = null;
     let bgmMode = 'home';
+    let bgmPlayingMode = '';
     let sfxCache = null;
 
     function ensure() {
@@ -16917,7 +16918,7 @@ void main(){
       buildCache();
       const bufKey = targetMode === 'battle' ? 'bgm_battle' : 'bgm_home';
       if (!sfxCache || !sfxCache[bufKey]) return;
-      if (bgmSource && bgmMode === targetMode) return;
+      if (bgmSource && bgmPlayingMode === targetMode) return;
       stopBgm();
       bgmMode = targetMode;
       try {
@@ -16928,6 +16929,7 @@ void main(){
         if (bgmGain) bgmGain.gain.value = targetMode === 'battle' ? 0.44 : 0.3;
         src.start(0);
         bgmSource = src;
+        bgmPlayingMode = targetMode;
       } catch (_e) {}
     }
 
@@ -16936,12 +16938,13 @@ void main(){
       try { bgmSource.stop(0); } catch (_e) {}
       try { bgmSource.disconnect(); } catch (_e) {}
       bgmSource = null;
+      bgmPlayingMode = '';
     }
 
     function setBgmMode(mode) {
       const next = mode === 'battle' ? 'battle' : 'home';
-      if (bgmMode === next && bgmSource) return;
       bgmMode = next;
+      if (bgmSource && bgmPlayingMode === next) return;
       if (ctx && !muted) startBgm(next);
     }
 
@@ -20210,7 +20213,8 @@ void main(){
     const activeFrenzy = (game.frenzyUntil || 0) > game.time;
     const showCombo = game.combo >= 3 && game.time < (game.comboUntil || 0) + 1.2;
     if (!showCombo && !activeFrenzy) return;
-    let y = box.top + 10;
+    const hasBoss = game.enemies.some((e) => e.kind === "boss" && e.hp > 0 && !e.leaked);
+    let y = hasBoss ? box.top + 46 : box.top + 10;
     if (showCombo) {
       const fever = game.combo >= 10 ? '攻速+25%' : game.combo >= 5 ? '暴击+10%' : '连斩中';
       const w = 104, x = W - w - 10;

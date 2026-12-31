@@ -10,6 +10,7 @@ export function createMiniAudio() {
   let bgmGain = null;
   let bgmSource = null;
   let bgmMode = 'home';
+  let bgmPlayingMode = '';
   let sfxCache = null;
 
   function ensure() {
@@ -303,7 +304,7 @@ export function createMiniAudio() {
     buildCache();
     const bufKey = targetMode === 'battle' ? 'bgm_battle' : 'bgm_home';
     if (!sfxCache || !sfxCache[bufKey]) return;
-    if (bgmSource && bgmMode === targetMode) return;
+    if (bgmSource && bgmPlayingMode === targetMode) return;
     stopBgm();
     bgmMode = targetMode;
     try {
@@ -314,6 +315,7 @@ export function createMiniAudio() {
       if (bgmGain) bgmGain.gain.value = targetMode === 'battle' ? 0.44 : 0.3;
       src.start(0);
       bgmSource = src;
+      bgmPlayingMode = targetMode;
     } catch (_e) {}
   }
 
@@ -322,12 +324,13 @@ export function createMiniAudio() {
     try { bgmSource.stop(0); } catch (_e) {}
     try { bgmSource.disconnect(); } catch (_e) {}
     bgmSource = null;
+    bgmPlayingMode = '';
   }
 
   function setBgmMode(mode) {
     const next = mode === 'battle' ? 'battle' : 'home';
-    if (bgmMode === next && bgmSource) return;
     bgmMode = next;
+    if (bgmSource && bgmPlayingMode === next) return;
     if (ctx && !muted) startBgm(next);
   }
 

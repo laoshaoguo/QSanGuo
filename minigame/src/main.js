@@ -2607,7 +2607,8 @@ function drawComboBadge(box) {
   const activeFrenzy = (game.frenzyUntil || 0) > game.time;
   const showCombo = game.combo >= 3 && game.time < (game.comboUntil || 0) + 1.2;
   if (!showCombo && !activeFrenzy) return;
-  let y = box.top + 10;
+  const hasBoss = game.enemies.some(e => e.kind === 'boss' && e.hp > 0 && !e.leaked);
+  let y = hasBoss ? box.top + 46 : box.top + 10;
   if (showCombo) {
     const fever = game.combo >= 10 ? '攻速+25%' : game.combo >= 5 ? '暴击+10%' : '连斩中';
     const w = 104, x = W - w - 10;
