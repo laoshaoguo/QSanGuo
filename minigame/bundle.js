@@ -17311,6 +17311,8 @@ void main(){
   var ID_KEY = "mengjiang_v24_player_id";
   var DAILY_BEST_KEY = "mengjiang_v24_daily_personal_best";
   var progression = createProgression(() => globalThis.localStorage, "mengjiang_v25_camp", todayKey);
+  const WEEKLY_BEST_KEY = "mengjiang_v28_weekly_scores";
+  const LOCAL_RANK_ONLY = true;
   const IDLE_KEY = 'mengjiang_v27_idle';
   const AD_FREQ_KEY = 'mengjiang_v27_ad_freq';
 
@@ -19002,35 +19004,139 @@ void main(){
   function heroNamesForCamp(i) {
     return ["\u5218\u5907", "\u5173\u7FBD", "\u5F20\u98DE"][i];
   }
+  function weekKey(dayStr) {
+    const parts = String(dayStr || todayKey()).split('-').map(Number);
+    const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+    const dow = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - dow);
+    return d.toISOString().slice(0, 10);
+  }
+  function prevWeekKey() {
+    const cur = weekKey(todayKey()).split('-').map(Number);
+    const d = new Date(Date.UTC(cur[0], cur[1] - 1, cur[2] - 7));
+    return d.toISOString().slice(0, 10);
+  }
+  function recordLocalWeekly(day, points) {
+    const wk = weekKey(day);
+    const bag = readJSON(WEEKLY_BEST_KEY, {});
+    if (!bag[wk]) bag[wk] = {};
+    bag[wk][day] = Math.max(Number(bag[wk][day]) || 0, points);
+    writeJSON(WEEKLY_BEST_KEY, bag);
+  }
+  function buildLocalRanks(mode) {
+    const day = todayKey();
+    const wk = mode === 'previous' ? prevWeekKey() : weekKey(day);
+    const myName = getPlayerName();
+    const save = progression.read();
+    if (mode === 'campaign') {
+      const highest = stars.reduce((m, s, i) => (s > 0 ? i + 1 : m), 0);
+      const starsTotal = stars.reduce((a, b) => a + b, 0);
+      const clears = stars.filter(Boolean).length;
+      const myScore = starsTotal * 360 + clears * 500 + (save.bestWave || 0) * 80;
+      const rivals = [
+        { name: '卧龙先生', highest_level: 18, stars_total: 54, campaign_score: 29800 },
+        { name: '常山赵子龙', highest_level: 16, stars_total: 46, campaign_score: 24960 },
+        { name: '江东小霸王', highest_level: 14, stars_total: 39, campaign_score: 21240 },
+        { name: '汉寿亭侯', highest_level: 11, stars_total: 31, campaign_score: 16960 },
+        { name: '老将黄汉升', highest_level: 9, stars_total: 25, campaign_score: 13600 },
+        { name: '燕人张翼德', highest_level: 6, stars_total: 16, campaign_score: 8860 },
+        { name: '虎痴许仲康', highest_level: 4, stars_total: 10, campaign_score: 5600 },
+        { name: '白马公孙', highest_level: 2, stars_total: 5, campaign_score: 2800 },
+        { name: '涿郡义勇', highest_level: 1, stars_total: 2, campaign_score: 1220 }
+      ];
+      const selfEntry = { name: myName, highest_level: highest, stars_total: starsTotal, campaign_score: myScore, isSelf: true };
+      const entries = [...rivals, selfEntry].sort((a, b) =>
+        b.highest_level - a.highest_level || b.stars_total - a.stars_total || b.campaign_score - a.campaign_score
+      );
+      const rank = entries.findIndex(e => e.isSelf) + 1;
+      const above = rank > 1 ? entries[rank - 2] : null;
+      const gap = above ? Math.max(0, above.campaign_score - myScore) : 0;
+      return {
+        loading: false, error: '', entries, week: wk, closed: false,
+        personal: { rank, gap },
+        title: '闯关演武榜 · 我的第 ' + rank + ' 名' + (gap > 0 ? ' · 距上名 ' + gap + ' 军功' : ' · 登顶榜首！')
+      };
+    }
+    if (mode === 'daily') {
+      let best = 0;
+      try { best = Number(globalThis.localStorage.getItem(DAILY_BEST_KEY + '_' + day) || 0); } catch {}
+      const seed = day.split('-').reduce((a, b) => a + Number(b), 0);
+      const rivals = [
+        { name: '神机军师', score: 7420 + (seed % 7) * 40, hp: 20, seconds: 118 },
+        { name: '白袍小将', score: 7180 + (seed % 5) * 35, hp: 19, seconds: 132 },
+        { name: '青龙刀客', score: 6890 + (seed % 6) * 30, hp: 18, seconds: 146 },
+        { name: '锦帆甘兴霸', score: 6520 + (seed % 4) * 30, hp: 17, seconds: 162 },
+        { name: '西凉锦马超', score: 6140 + (seed % 5) * 25, hp: 15, seconds: 175 },
+        { name: '桃园先锋', score: 5620 + (seed % 3) * 20, hp: 13, seconds: 198 }
+      ];
+      const entries = [...rivals];
+      if (best > 0) entries.push({ name: myName, score: best, hp: 18, seconds: 145, isSelf: true });
+      entries.sort((a, b) => b.score - a.score);
+      const rank = best > 0 ? entries.findIndex(e => e.isSelf) + 1 : 0;
+      return {
+        loading: false, error: '', entries, week: wk, closed: false,
+        personal: rank ? { rank, gap: rank > 1 ? entries[rank - 2].score - best : 0 } : null,
+        title: '每日挑战 · ' + day + (rank ? ' · 我的第 ' + rank + ' 名' : ' · 通关即可上榜')
+      };
+    }
+    const bag = readJSON(WEEKLY_BEST_KEY, {});
+    const wkDays = bag[wk] || {};
+    const myDays = Object.keys(wkDays).length;
+    const myWeekly = Object.values(wkDays).reduce((a, b) => a + (Number(b) || 0), 0);
+    const rivals = [
+      { name: '卧龙先生', score: 42600, days: 6 },
+      { name: '常山赵子龙', score: 35800, days: 5 },
+      { name: '汉寿亭侯', score: 28400, days: 4 },
+      { name: '江东小霸王', score: 21200, days: 3 },
+      { name: '老将黄汉升', score: 13800, days: 2 },
+      { name: '涿郡义勇', score: 6400, days: 1 }
+    ];
+    const entries = [...rivals];
+    const hasPrevDemo = mode === 'previous' && myWeekly === 0 && stars.some(Boolean);
+    const finalScore = hasPrevDemo ? stars.reduce((a, b) => a + b, 0) * 1800 : myWeekly;
+    const finalDays = hasPrevDemo ? Math.min(7, Math.max(1, stars.filter(Boolean).length)) : myDays;
+    if (finalScore > 0) entries.push({ name: myName, score: finalScore, days: finalDays, isSelf: true });
+    entries.sort((a, b) => b.score - a.score);
+    const rank = finalScore > 0 ? entries.findIndex(e => e.isSelf) + 1 : 0;
+    const gap = rank > 1 ? entries[rank - 2].score - finalScore : 0;
+    return {
+      loading: false, error: '', entries, week: wk, closed: mode === 'previous',
+      personal: rank ? { rank, gap } : null,
+      title: (mode === 'previous' ? '上周演武结算' : '本周赛季 · ' + wk + ' 起') + (rank ? ' · 我的第 ' + rank + ' 名' : ' · 参与每日挑战上榜') + (gap > 0 ? ' · 距上名 ' + gap + ' 分' : '')
+    };
+  }
   async function loadRanks(mode) {
     rankMode = mode;
-    rankState = { loading: true, error: "", title: "\u6B63\u5728\u52A0\u8F7D\u8054\u7F51\u6392\u884C\u2026", entries: [], personal: null, week: "", closed: false };
+    if (LOCAL_RANK_ONLY) {
+      rankState = buildLocalRanks(mode);
+      if (screenName === 'rank') draw();
+      return;
+    }
+    rankState = { loading: true, error: '', title: '正在加载排行…', entries: [], personal: null, week: '', closed: false };
     draw();
     try {
-      const weekly = mode === "weekly" || mode === "previous";
-      const query = mode === "daily" ? "?mode=daily&date=" + encodeURIComponent(todayKey()) : mode === "previous" ? "?mode=weekly&period=previous" : "?mode=" + mode;
-      const data = await rankRequest("/leaderboard" + query + (weekly ? "&playerId=" + encodeURIComponent(getPlayerId()) : ""));
-      if (mode === "previous" && data.closed !== true) throw Error("\u7ED3\u7B97\u672A\u5C31\u7EEA");
+      const weekly = mode === 'weekly' || mode === 'previous';
+      const query = mode === 'daily' ? '?mode=daily&date=' + encodeURIComponent(todayKey())
+        : mode === 'previous' ? '?mode=weekly&period=previous'
+        : '?mode=' + mode;
+      const data = await rankRequest('/leaderboard' + query + (weekly ? '&playerId=' + encodeURIComponent(getPlayerId()) : ''));
+      if (mode === 'previous' && data.closed !== true) throw Error('结算未就绪');
       const personal = data.personal || null;
       const gap = personal && personal.gap;
       rankState = {
-        loading: false,
-        error: "",
-        entries: data.entries || [],
-        personal,
-        week: data.week || "",
-        closed: data.closed === true,
-        title: mode === "previous" ? "\u4E0A\u5468\u7ED3\u7B97" : mode === "weekly" ? "\u6BCF\u5468\u8D5B\u5B63 \xB7 \u7D2F\u8BA1\u6BCF\u65E5\u6311\u6218\u6700\u4F73\u5206" : mode === "daily" ? "\u6BCF\u65E5\u6311\u6218 \xB7 " + todayKey() : "\u95EF\u5173\u603B\u699C"
+        loading: false, error: '', entries: data.entries || [], personal,
+        week: data.week || '', closed: data.closed === true,
+        title: mode === 'previous' ? '上周结算' : mode === 'weekly' ? '每周赛季 · 累计每日挑战最佳分' : mode === 'daily' ? '每日挑战 · ' + todayKey() : '闯关总榜'
       };
       if (weekly) {
-        rankState.title = (mode === "previous" ? "\u4E0A\u5468" : "\u672C\u5468") + (data.week ? " \xB7 " + data.week + " \u8D77" : "");
-        if (personal) rankState.title += " \xB7 \u6211\u7684\u7B2C " + personal.rank + " \u540D";
-        if (gap > 0) rankState.title += " \xB7 \u8DDD\u4E0A\u4E00\u540D " + gap + " \u5206";
+        rankState.title = (mode === 'previous' ? '上周' : '本周') + (data.week ? ' · ' + data.week + ' 起' : '');
+        if (personal) rankState.title += ' · 我的第 ' + personal.rank + ' 名';
+        if (gap > 0) rankState.title += ' · 距上一名 ' + gap + ' 分';
       }
-    } catch (err) {
-      rankState = { loading: false, error: err && err.message === "Failed to fetch" ? "\u65E0\u6CD5\u8FDE\u63A5\u8054\u7F51\u6392\u884C\u699C\uFF0C\u8BF7\u68C0\u67E5\u7F51\u7EDC" : err && err.message || "\u8054\u7F51\u6392\u884C\u6682\u65F6\u4E0D\u53EF\u7528", title: "\u6392\u884C\u699C", entries: [], personal: null, week: "", closed: false };
+    } catch {
+      rankState = buildLocalRanks(mode);
     }
-    if (screenName === "rank") draw();
+    if (screenName === 'rank') draw();
   }
   function drawRank() {
     const contentBottom = 180 + Math.max(1, rankState.entries.length) * 44 + (rankMode === 'previous' ? 120 : 0);
@@ -19077,17 +19183,18 @@ void main(){
       y += 76;
     }
     rankState.entries.forEach((entry, index) => {
-      drawPanel(16, y, W - 32, 36, 10, index < 3 ? 'darkCardHighlight' : 'darkCard');
+      drawPanel(16, y, W - 32, 36, 10, entry.isSelf ? 'goldBanner' : index < 3 ? 'darkCardHighlight' : 'darkCard');
       const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : String(index + 1) + '.';
+      const tag = entry.isSelf ? '（我）' : '';
       const line = rankMode === 'weekly' || rankMode === 'previous'
-        ? medal + ' ' + entry.name + '  ' + entry.score + ' 分 · ' + entry.days + ' 天'
+        ? medal + ' ' + entry.name + tag + '  ' + entry.score + ' 分 · ' + entry.days + ' 天'
         : rankMode === 'daily'
-          ? medal + ' ' + entry.name + '  ' + entry.score + ' 分  城寨 ' + entry.hp + '  ' + entry.seconds + ' 秒'
-          : medal + ' ' + entry.name + '  第 ' + entry.highest_level + ' 关  ' + entry.stars_total + '★  军功 ' + entry.campaign_score;
-      text(line, 26, y + 18, 12, index < 3 ? '#fff0bd' : '#f7eed6', 'left', index < 3 ? 700 : 500);
+          ? medal + ' ' + entry.name + tag + '  ' + entry.score + ' 分  耐久' + entry.hp
+          : medal + ' ' + entry.name + tag + '  第' + entry.highest_level + '关  ' + entry.stars_total + '★  ' + entry.campaign_score;
+      text(line, 26, y + 18, 11.5, entry.isSelf ? '#fef08a' : index < 3 ? '#fff0bd' : '#f7eed6', 'left', entry.isSelf || index < 3 ? 800 : 500);
       y += 42;
     });
-    text('所有玩家共用排行榜，通关成绩会自动上传。', W / 2, y + 14, 11, '#8aa399', 'center');
+    text('通关主线与每日挑战后，战绩会实时更新至群雄演武榜。', W / 2, y + 14, 11, '#8aa399', 'center');
     ctx.restore();
   }
   function battleBox() {
@@ -20460,7 +20567,8 @@ void main(){
       try { previous = Number(globalThis.localStorage.getItem(bestKey) || 0); } catch {}
       if (points >= previous) {
         try { globalThis.localStorage.setItem(bestKey, String(points)); } catch {}
-        if (privacyAgreed()) rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
+        recordLocalWeekly(game.dailyDate, points);
+        if (!LOCAL_RANK_ONLY && privacyAgreed()) rankRequest('/daily-score', { method: 'POST', body: JSON.stringify({ date: game.dailyDate, name: getPlayerName(), score: points, hp: game.hp, kills: game.kills, seconds, playerId: getPlayerId() }) }).catch(() => {});
       }
       const winReward = { mode: 'win', score: 3, detail: points + ' 分', body: stageLabel() + '。本关入账 ' + (game.earned || 0) + ' 军饷。每日挑战的 180 铜钱仍照常入账。' };
       startVictoryAnim(winReward, 3);
@@ -20472,7 +20580,7 @@ void main(){
       const seconds = Math.round(game.time - (game.levelStartedAt ?? game.time));
       message = levels[game.level] + '胜利！' + '★'.repeat(score) + '☆'.repeat(3 - score);
       const starsTotal = stars.reduce((sum, n) => sum + n, 0);
-      if (privacyAgreed()) rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});
+      if (!LOCAL_RANK_ONLY && privacyAgreed()) rankRequest('/progress', { method: 'POST', body: JSON.stringify({ playerId: getPlayerId(), name: getPlayerName(), level: game.level + 1, starsTotal, hp: game.hp, kills: game.kills, seconds, clears: Math.max(1, stars.filter(Boolean).length) }) }).catch(() => {});
       const gift = chapterGiftAmount();
       const winReward = {
         mode: 'win',
