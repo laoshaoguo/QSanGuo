@@ -3,7 +3,7 @@
 export const REWARDED_AD_UNIT_ID = 'adunit-placeholder-rewarded-test';
 export const INTERSTITIAL_AD_UNIT_ID = 'adunit-placeholder-interstitial-test';
 export const BANNER_AD_UNIT_ID = 'adunit-placeholder-banner-test';
-export const SHARE_IMAGE_URL = './share-cover.png';
+export const SHARE_IMAGE_URL = 'share-cover.png';
 
 const storage = () => globalThis.localStorage;
 

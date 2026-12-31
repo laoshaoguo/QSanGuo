@@ -10120,7 +10120,7 @@
       function c2() {
         a.removeEventListener("load", o, false), a.removeEventListener("error", l2, false);
       }
-      return a.addEventListener("load", o, false), a.addEventListener("error", l2, false), "data:" !== t2.slice(0, 5) && void 0 !== this.crossOrigin && (a.crossOrigin = this.crossOrigin), r.manager.itemStart(t2), a.src = t2, a;
+      return a.addEventListener("load", o, false), a.addEventListener("error", l2, false), "data:" !== t2.slice(0, 5) && void 0 !== this.crossOrigin && (a.crossOrigin = this.crossOrigin), r.manager.itemStart(t2), a.src = (globalThis.__MG && globalThis.__MG.isWx ? String(t2).replace(/^\.\//, "") : t2), a;
     }
   };
   var ip = class extends Yd {
@@ -16911,7 +16911,7 @@ void main(){
   // ../../agent/repos/QSanGuo/minigame/src/platform.js
   var REWARDED_AD_UNIT_ID = "adunit-placeholder-rewarded-test";
   var BANNER_AD_UNIT_ID = "adunit-placeholder-banner-test";
-  var SHARE_IMAGE_URL = "./share-cover.png";
+  var SHARE_IMAGE_URL = "share-cover.png";
   var bannerAdInst = null;
   function setBannerVisible(show) {
     if (!(globalThis.__MG && globalThis.__MG.isWx) || typeof wx === "undefined" || !wx.createBannerAd) return;
@@ -17688,12 +17688,12 @@ void main(){
   }
   function spriteRootsForChapter(chapter) {
     const roots = {};
-    for (const kind of allHeroes.concat(["normal", "fast", "armor", "boss"])) roots[kind] = "./subpackages/battle/sprites/";
-    for (const role of ["normal", "fast", "armor", "elite", "boss"]) roots["hj-" + role] = "./subpackages/battle/sprites/";
+    for (const kind of allHeroes.concat(["normal", "fast", "armor", "boss"])) roots[kind] = "subpackages/battle/sprites/";
+    for (const role of ["normal", "fast", "armor", "elite", "boss"]) roots["hj-" + role] = "subpackages/battle/sprites/";
     if (chapter > 0) {
       const prefix = chapterPrefix2[chapter];
       for (const role of ["normal", "fast", "armor", "elite", "boss"]) {
-        roots[prefix + "-" + role] = "./subpackages/" + chapterPack[chapter] + "/sprites/";
+        roots[prefix + "-" + role] = "subpackages/" + chapterPack[chapter] + "/sprites/";
       }
     }
     return roots;
@@ -17703,13 +17703,13 @@ void main(){
       const img = globalThis.__MG.isWx ? wx.createImage() : new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = src;
+      img.src = (globalThis.__MG && globalThis.__MG.isWx) ? String(src).replace(/^\.\//, "") : src;
     });
   }
   async function loadPortraits() {
     await Promise.all(allHeroes.map(async (kind) => {
       try {
-        portraits[kind] = await loadImage("./sprites-home/" + kind + "-front.png");
+        portraits[kind] = await loadImage("sprites-home/" + kind + "-front.png");
       } catch (_e) {
         portraits[kind] = null;
       }
@@ -20660,7 +20660,7 @@ void main(){
     fieldLoad = (async () => {
       await loadSubpackage("battle");
       if (chapter > 0) await loadSubpackage(chapterPack[chapter]);
-      globalThis.__MG_ASSET_ROOT = "./subpackages/battle/assets/";
+      globalThis.__MG_ASSET_ROOT = "subpackages/battle/assets/";
       globalThis.__MG_SPRITE_ROOTS = spriteRootsForChapter(chapter);
       if (!field) {
         loadingText = "\u6B63\u5728\u8F7D\u5165\u4E09\u7EF4\u6218\u573A\u2026";

@@ -410,12 +410,12 @@ function takeChapterGift() {
 
 function spriteRootsForChapter(chapter) {
   const roots = {};
-  for (const kind of allHeroes.concat(['normal', 'fast', 'armor', 'boss'])) roots[kind] = './subpackages/battle/sprites/';
-  for (const role of ['normal', 'fast', 'armor', 'elite', 'boss']) roots['hj-' + role] = './subpackages/battle/sprites/';
+  for (const kind of allHeroes.concat(['normal', 'fast', 'armor', 'boss'])) roots[kind] = 'subpackages/battle/sprites/';
+  for (const role of ['normal', 'fast', 'armor', 'elite', 'boss']) roots['hj-' + role] = 'subpackages/battle/sprites/';
   if (chapter > 0) {
     const prefix = chapterPrefix[chapter];
     for (const role of ['normal', 'fast', 'armor', 'elite', 'boss']) {
-      roots[prefix + '-' + role] = './subpackages/' + chapterPack[chapter] + '/sprites/';
+      roots[prefix + '-' + role] = 'subpackages/' + chapterPack[chapter] + '/sprites/';
     }
   }
   return roots;
@@ -425,12 +425,12 @@ function loadImage(src) {
     const img = globalThis.__MG.isWx ? wx.createImage() : new Image();
     img.onload = () => resolve(img);
     img.onerror = reject;
-    img.src = src;
+    img.src = globalThis.__MG.isWx ? String(src).replace(/^\.\//, '') : src;
   });
 }
 async function loadPortraits() {
   await Promise.all(allHeroes.map(async (kind) => {
-    try { portraits[kind] = await loadImage('./sprites-home/' + kind + '-front.png'); }
+    try { portraits[kind] = await loadImage('sprites-home/' + kind + '-front.png'); }
     catch { portraits[kind] = null; }
   }));
 }
@@ -3282,7 +3282,7 @@ async function ensureField() {
   fieldLoad = (async () => {
     await loadSubpackage('battle');
     if (chapter > 0) await loadSubpackage(chapterPack[chapter]);
-    globalThis.__MG_ASSET_ROOT = './subpackages/battle/assets/';
+    globalThis.__MG_ASSET_ROOT = 'subpackages/battle/assets/';
     globalThis.__MG_SPRITE_ROOTS = spriteRootsForChapter(chapter);
     if (!field) {
       loadingText = '正在载入三维战场…';
