@@ -16623,6 +16623,7 @@ void main(){
     let master = null;
     let bgmGain = null;
     let bgmSource = null;
+    let bgmMode = 'home';
     let sfxCache = null;
 
     function ensure() {
@@ -16635,10 +16636,10 @@ void main(){
         }
         if (!ctx) return null;
         master = ctx.createGain();
-        master.gain.value = muted ? 0 : 0.85;
+        master.gain.value = muted ? 0 : 0.9;
         master.connect(ctx.destination);
         bgmGain = ctx.createGain();
-        bgmGain.gain.value = 0.24;
+        bgmGain.gain.value = 0.36;
         bgmGain.connect(master);
       } catch (_e) {
         ctx = null;
@@ -16646,79 +16647,135 @@ void main(){
       return ctx;
     }
 
-    function makeBuf(dur, renderSample) {
-      const sr = (ctx && ctx.sampleRate) || 22050;
+    function getSr() { return (ctx && ctx.sampleRate) || 22050; }
+
+    function makeBuf(dur, fn) {
+      const sr = getSr();
       const len = Math.max(1, Math.floor(sr * dur));
       const buf = ctx.createBuffer(1, len, sr);
       const data = buf.getChannelData(0);
       for (let i = 0; i < len; i++) {
-        data[i] = renderSample(i / sr, dur, i);
+        const v = fn(i / sr, dur, i, sr);
+        data[i] = v > 1 ? 1 : v < -1 ? -1 : v;
       }
       return buf;
     }
 
-    function makeSweep(f0, f1, dur, wave, vol) {
-      let phase = 0;
-      const sr = (ctx && ctx.sampleRate) || 22050;
-      return makeBuf(dur, (t) => {
-        const p = t / dur;
-        const freq = f0 * Math.pow(Math.max(20, f1) / Math.max(20, f0), p);
-        phase += (2 * Math.PI * freq) / sr;
-        const env = (t < 0.008 ? t / 0.008 : 1) * Math.pow(Math.max(0, 1 - p), 1.45);
-        let s = Math.sin(phase);
-        if (wave === 'triangle') s = (2 / Math.PI) * Math.asin(Math.sin(phase));
-        else if (wave === 'square') s = Math.sin(phase) >= 0 ? 0.7 : -0.7;
-        else if (wave === 'saw') s = ((phase / Math.PI) % 2) - 1;
-        else if (wave === 'noise') s = (Math.random() * 2 - 1) * 0.75 + Math.sin(phase) * 0.45;
-        return s * env * vol;
-      });
+    function addPluck(data, sr, startTime, freq, dur, amp, bright) {
+      if (!freq) return;
+      const startIdx = Math.floor(startTime * sr);
+      const count = Math.min(data.length - startIdx, Math.floor(dur * sr));
+      if (count <= 0) return;
+      const decay = bright ? 6.8 : 4.6;
+      for (let i = 0; i < count; i++) {
+        const t = i / sr;
+        const env = (t < 0.006 ? t / 0.006 : 1) * Math.exp(-t * decay);
+        const w = 2 * Math.PI * freq * t;
+        const sig = Math.sin(w) * 0.62 + Math.sin(w * 2) * 0.26 + Math.sin(w * 3) * (bright ? 0.14 : 0.07);
+        data[startIdx + i] += sig * env * amp;
+      }
     }
 
-    function makeChord(freqs, dur, vol) {
-      return makeBuf(dur, (t) => {
+    function addDrum(data, sr, startTime, f0, f1, dur, amp, snap) {
+      const startIdx = Math.floor(startTime * sr);
+      const count = Math.min(data.length - startIdx, Math.floor(dur * sr));
+      if (count <= 0) return;
+      let ph = 0;
+      for (let i = 0; i < count; i++) {
+        const t = i / sr;
         const p = t / dur;
-        const env = (t < 0.015 ? t / 0.015 : 1) * Math.pow(Math.max(0, 1 - p), 1.3);
-        let sum = 0;
-        for (let k = 0; k < freqs.length; k++) {
-          const w = 2 * Math.PI * freqs[k] * t;
-          sum += Math.sin(w) * 0.65 + Math.sin(w * 2) * 0.25;
-        }
-        return (sum / freqs.length) * env * vol;
-      });
+        const freq = f0 * Math.pow(f1 / f0, Math.min(1, p * 2.2));
+        ph += (2 * Math.PI * freq) / sr;
+        const env = (t < 0.004 ? t / 0.004 : 1) * Math.exp(-t * (snap ? 14 : 8.5));
+        const n = snap ? (Math.random() * 2 - 1) * Math.exp(-t * 45) * 0.35 : 0;
+        data[startIdx + i] += (Math.sin(ph) * 0.85 + Math.sin(ph * 1.5) * 0.15 + n) * env * amp;
+      }
     }
 
-    function makeBgmBuffer() {
-      // 10.88s cheerful Chinese D-major pentatonic guzheng/pipa loop (32 eighth-notes at 0.34s)
-      const step = 0.34;
-      const melody = [
-        587.33, 659.25, 739.99, 880.0, 739.99, 659.25, 587.33, 0,
-        440.0, 587.33, 659.25, 739.99, 659.25, 587.33, 440.0, 0,
-        587.33, 739.99, 880.0, 987.77, 880.0, 739.99, 659.25, 587.33,
+    function addHat(data, sr, startTime, dur, amp) {
+      const startIdx = Math.floor(startTime * sr);
+      const count = Math.min(data.length - startIdx, Math.floor(dur * sr));
+      if (count <= 0) return;
+      let prev = 0;
+      for (let i = 0; i < count; i++) {
+        const t = i / sr;
+        const env = Math.exp(-t * 38);
+        const raw = Math.random() * 2 - 1;
+        const hp = raw - prev * 0.85;
+        prev = raw;
+        data[startIdx + i] += hp * env * amp;
+      }
+    }
+
+    function makeHomeBgm() {
+      // Serene Chinese pentatonic guzheng & soft flute loop (11.52s)
+      const step = 0.36;
+      const mel = [
+        587.33, 0, 659.25, 739.99, 880.0, 0, 739.99, 659.25,
+        587.33, 440.0, 587.33, 0, 659.25, 739.99, 659.25, 0,
+        880.0, 0, 987.77, 880.0, 739.99, 659.25, 587.33, 0,
         493.88, 587.33, 659.25, 587.33, 440.0, 0, 587.33, 0
       ];
-      const bass = [293.66, 0, 220.0, 0, 246.94, 0, 220.0, 0];
-      const totalDur = melody.length * step;
-      const sr = (ctx && ctx.sampleRate) || 22050;
-      const len = Math.floor(sr * totalDur);
+      const bass = [293.66, 220.0, 246.94, 220.0, 293.66, 246.94, 220.0, 293.66];
+      const sr = getSr();
+      const len = Math.floor(sr * mel.length * step);
+      const buf = ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < mel.length; i++) {
+        if (mel[i]) addPluck(data, sr, i * step, mel[i], 0.52, 0.25, false);
+        if (i % 4 === 0) addPluck(data, sr, i * step, bass[Math.floor(i / 4) % bass.length], 0.85, 0.22, false);
+        if (i % 8 === 0) addDrum(data, sr, i * step, 120, 68, 0.22, 0.14, false);
+      }
+      return buf;
+    }
+
+    function makeBattleBgm() {
+      // Energetic 132 BPM Three Kingdoms battle march: taiko drums + brisk pipa pentatonic + woodblock/cymbal (14.54s)
+      const step = 0.227; // ~132 BPM eighth-note
+      const mel = [
+        // Phrase A: heroic rising theme
+        587.33, 587.33, 739.99, 880.0, 987.77, 880.0, 739.99, 659.25,
+        587.33, 659.25, 739.99, 587.33, 440.0, 0, 440.0, 587.33,
+        // Phrase B: intense charge
+        739.99, 739.99, 880.0, 1174.66, 987.77, 880.0, 739.99, 880.0,
+        987.77, 880.0, 739.99, 659.25, 587.33, 0, 659.25, 739.99,
+        // Phrase C: pipa gallop
+        880.0, 880.0, 987.77, 880.0, 739.99, 739.99, 880.0, 739.99,
+        659.25, 659.25, 739.99, 659.25, 587.33, 493.88, 440.0, 587.33,
+        // Phrase D: triumphant cadence
+        739.99, 880.0, 987.77, 1174.66, 1174.66, 987.77, 880.0, 739.99,
+        659.25, 739.99, 880.0, 659.25, 587.33, 0, 0, 0
+      ];
+      const bassNotes = [146.83, 146.83, 110.0, 123.47, 146.83, 164.81, 110.0, 146.83];
+      const sr = getSr();
+      const len = Math.floor(sr * mel.length * step);
       const buf = ctx.createBuffer(1, len, sr);
       const data = buf.getChannelData(0);
 
-      function addPluck(startTime, freq, dur, amp) {
-        if (!freq) return;
-        const startIdx = Math.floor(startTime * sr);
-        const count = Math.min(len - startIdx, Math.floor(dur * sr));
-        for (let i = 0; i < count; i++) {
-          const t = i / sr;
-          const env = (t < 0.009 ? t / 0.009 : 1) * Math.exp(-t * 5.2);
-          const w = 2 * Math.PI * freq * t;
-          const sig = Math.sin(w) * 0.68 + Math.sin(w * 2) * 0.24 + Math.sin(w * 3) * 0.08;
-          data[startIdx + i] += sig * env * amp;
+      for (let i = 0; i < mel.length; i++) {
+        const t = i * step;
+        // Energetic Pipa main melody + octave accent on strong beats
+        if (mel[i]) {
+          addPluck(data, sr, t, mel[i], 0.3, 0.25, true);
+          if (i % 4 === 0) addPluck(data, sr, t, mel[i] * 0.5, 0.32, 0.14, false);
+        }
+        // Driving Chinese war drum rhythm: BOOM - boom - ta - BOOM!
+        const beat = i % 8;
+        if (beat === 0) addDrum(data, sr, t, 138, 52, 0.24, 0.36, false);
+        else if (beat === 3) addDrum(data, sr, t, 130, 56, 0.2, 0.28, false);
+        else if (beat === 4) addDrum(data, sr, t, 195, 92, 0.14, 0.24, true);
+        else if (beat === 6) addDrum(data, sr, t, 150, 60, 0.18, 0.22, false);
+        // Crisp percussion / woodblock on off-beats
+        if (i % 2 === 1) addHat(data, sr, t, 0.055, 0.09);
+        // Deep battle bass pulse
+        if (i % 8 === 0 || i % 8 === 4) {
+          const b = bassNotes[Math.floor(i / 8) % bassNotes.length];
+          addPluck(data, sr, t, b, 0.45, 0.24, false);
         }
       }
-
-      for (let i = 0; i < melody.length; i++) {
-        addPluck(i * step, melody[i], 0.42, 0.28);
-        if (i % 4 === 0) addPluck(i * step, bass[(i / 4) % bass.length], 0.65, 0.22);
+      // Soft clip limiter so battle BGM stays punchy and clean
+      for (let i = 0; i < len; i++) {
+        data[i] = Math.tanh(data[i] * 1.15) * 0.88;
       }
       return buf;
     }
@@ -16726,31 +16783,121 @@ void main(){
     function buildCache() {
       if (sfxCache || !ctx) return;
       try {
+        const sr = getSr();
         sfxCache = {
-          tap: makeSweep(560, 740, 0.06, 'triangle', 0.22),
-          shot_arrow: makeSweep(860, 340, 0.08, 'triangle', 0.24),
-          shot_fire: makeSweep(190, 56, 0.22, 'noise', 0.34),
-          shot_ice: makeSweep(155, 58, 0.24, 'sine', 0.38),
-          shot_lightning: makeSweep(1480, 480, 0.11, 'square', 0.2),
-          shot_hero: makeSweep(680, 240, 0.15, 'saw', 0.26),
-          hit_fire: makeSweep(140, 44, 0.18, 'noise', 0.3),
-          hit_lightning: makeSweep(980, 320, 0.08, 'square', 0.18),
-          hit_ice: makeSweep(520, 210, 0.1, 'sine', 0.22),
-          hit_arrow: makeSweep(260, 140, 0.06, 'triangle', 0.2),
-          leak: makeSweep(140, 62, 0.24, 'saw', 0.32),
-          skill: makeSweep(920, 280, 0.28, 'saw', 0.32),
-          order: makeChord([523.25, 659.25, 783.99], 0.22, 0.28),
-          roar: makeSweep(110, 46, 0.36, 'noise', 0.36),
-          victory: makeChord([587.33, 739.99, 880.0, 1174.66], 0.55, 0.34),
-          defeat: makeChord([220.0, 261.63, 311.13], 0.65, 0.34),
-          bgm: makeBgmBuffer()
+          // UI tap: crisp bamboo click
+          tap: makeBuf(0.055, (t, d) => Math.sin(2 * Math.PI * (640 + t * 1800) * t) * Math.exp(-t * 48) * 0.24),
+          // Arrow crossbow: taut string twang + airy zip
+          shot_arrow: makeBuf(0.095, (t) => {
+            const twang = Math.sin(2 * Math.PI * (520 - t * 2200) * t) * Math.exp(-t * 36) * 0.22;
+            const zip = (Math.random() * 2 - 1) * Math.exp(-t * 28) * 0.14;
+            return twang + zip;
+          }),
+          // Catapult fire: heavy wooden lever thump + low whoosh
+          shot_fire: makeBuf(0.24, (t) => {
+            const creak = Math.sin(2 * Math.PI * (145 + t * 180) * t) * Math.exp(-t * 14) * 0.26;
+            const whoosh = (Math.random() * 2 - 1) * Math.sin(Math.min(1, t / 0.24) * Math.PI) * 0.22;
+            return creak + whoosh;
+          }),
+          // War drum (ice): deep resonant drum strike + shimmering ring
+          shot_ice: makeBuf(0.28, (t) => {
+            const f = 148 * Math.exp(-t * 7) + 54;
+            const boom = Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 9.5) * 0.42;
+            const chime = Math.sin(2 * Math.PI * 880 * t) * Math.exp(-t * 18) * 0.11;
+            return boom + chime;
+          }),
+          // Zhuge repeating crossbow (lightning): snappy triple mechanical burst + electric zing
+          shot_lightning: makeBuf(0.16, (t) => {
+            const click = (t < 0.03 || (t > 0.045 && t < 0.075) || (t > 0.09 && t < 0.12)) ? 1 : 0.25;
+            const zap = Math.sin(2 * Math.PI * (1350 - t * 4200) * t) * 0.2 + ((Math.sin(2 * Math.PI * 2400 * t) > 0 ? 1 : -1) * 0.07);
+            return zap * click * Math.exp(-t * 14);
+          }),
+          // Hero weapon slash
+          shot_hero: makeBuf(0.18, (t) => {
+            const swoop = Math.sin(2 * Math.PI * (760 * Math.exp(-t * 6)) * t) * Math.exp(-t * 14) * 0.28;
+            const air = (Math.random() * 2 - 1) * Math.exp(-t * 22) * 0.15;
+            return swoop + air;
+          }),
+          // Impacts (harmonious, non-fatiguing)
+          hit_arrow: makeBuf(0.055, (t) => Math.sin(2 * Math.PI * (280 - t * 1400) * t) * Math.exp(-t * 45) * 0.2),
+          hit_fire: makeBuf(0.26, (t) => {
+            const boom = Math.sin(2 * Math.PI * (96 * Math.exp(-t * 6) + 36) * t) * Math.exp(-t * 8) * 0.42;
+            const crackle = (Math.random() * 2 - 1) * Math.exp(-t * 16) * 0.24;
+            return boom + crackle;
+          }),
+          hit_ice: makeBuf(0.13, (t) => (Math.sin(2 * Math.PI * 1046.5 * t) * 0.16 + Math.sin(2 * Math.PI * 1567.98 * t) * 0.12) * Math.exp(-t * 22)),
+          hit_lightning: makeBuf(0.11, (t) => (Math.sin(2 * Math.PI * (1180 - t * 5000) * t) * 0.18 + (Math.random() * 2 - 1) * 0.12) * Math.exp(-t * 26)),
+          // Critical hit: gleaming metallic ping!
+          crit: makeBuf(0.18, (t) => (Math.sin(2 * Math.PI * 1174.66 * t) * 0.22 + Math.sin(2 * Math.PI * 1760 * t) * 0.18) * Math.exp(-t * 16)),
+          // Coin pickup: bright dual chime
+          coin: makeBuf(0.22, (t) => {
+            const a = Math.sin(2 * Math.PI * 1318.5 * t) * Math.exp(-t * 24) * 0.22;
+            const b = t > 0.055 ? Math.sin(2 * Math.PI * 1760 * (t - 0.055)) * Math.exp(-(t - 0.055) * 18) * 0.26 : 0;
+            return a + b;
+          }),
+          // Tower build: solid wood-stone thud + chime
+          build: makeBuf(0.18, (t) => {
+            const thud = Math.sin(2 * Math.PI * (170 * Math.exp(-t * 12) + 60) * t) * Math.exp(-t * 18) * 0.34;
+            const ping = t > 0.04 ? Math.sin(2 * Math.PI * 659.25 * (t - 0.04)) * Math.exp(-(t - 0.04) * 20) * 0.2 : 0;
+            return thud + ping;
+          }),
+          // Upgrade: ascending golden pentatonic arpeggio
+          upgrade: makeBuf(0.36, (t) => {
+            let out = 0;
+            const notes = [587.33, 739.99, 880.0, 1174.66];
+            for (let k = 0; k < notes.length; k++) {
+              const dt = t - k * 0.06;
+              if (dt > 0) out += Math.sin(2 * Math.PI * notes[k] * dt) * Math.exp(-dt * 14) * 0.2;
+            }
+            return out;
+          }),
+          // Boss arrival war horn
+          boss: makeBuf(0.75, (t, d) => {
+            const env = (t < 0.09 ? t / 0.09 : 1) * Math.pow(Math.max(0, 1 - t / d), 1.1);
+            const f = 146.83 * (1 + Math.sin(t * 7) * 0.012);
+            return (Math.sin(2 * Math.PI * f * t) * 0.55 + Math.sin(2 * Math.PI * f * 2 * t) * 0.3 + Math.sin(2 * Math.PI * f * 3 * t) * 0.15) * env * 0.42;
+          }),
+          // Gate breach thud
+          leak: makeBuf(0.32, (t) => {
+            const impact = Math.sin(2 * Math.PI * (115 * Math.exp(-t * 7) + 42) * t) * Math.exp(-t * 7.5) * 0.44;
+            const crash = (Math.random() * 2 - 1) * Math.exp(-t * 14) * 0.24;
+            return impact + crash;
+          }),
+          // Hero ultimate slash
+          skill: makeBuf(0.42, (t) => {
+            const blade = Math.sin(2 * Math.PI * (980 * Math.exp(-t * 3.8) + 220) * t) * Math.exp(-t * 6.5) * 0.34;
+            const ring = Math.sin(2 * Math.PI * 1480 * t) * Math.exp(-t * 9) * 0.16;
+            return blade + ring;
+          }),
+          // Focus order bronze gong
+          order: makeBuf(0.38, (t) => (Math.sin(2 * Math.PI * 523.25 * t) * 0.24 + Math.sin(2 * Math.PI * 783.99 * t) * 0.22 + Math.sin(2 * Math.PI * 1046.5 * t) * 0.16) * Math.exp(-t * 8)),
+          // Zhang Fei roar
+          roar: makeBuf(0.45, (t) => (Math.sin(2 * Math.PI * (98 - t * 60) * t) * 0.35 + (Math.random() * 2 - 1) * 0.24) * Math.exp(-t * 5.2)),
+          // Victory heroic 5-note Chinese fanfare
+          victory: makeBuf(0.95, (t) => {
+            const notes = [[0, 587.33], [0.11, 739.99], [0.22, 880.0], [0.34, 1174.66], [0.46, 1479.98]];
+            let out = 0;
+            for (let k = 0; k < notes.length; k++) {
+              const dt = t - notes[k][0];
+              if (dt > 0) out += (Math.sin(2 * Math.PI * notes[k][1] * dt) * 0.7 + Math.sin(2 * Math.PI * notes[k][1] * 2 * dt) * 0.25) * Math.exp(-dt * 4.2) * 0.24;
+            }
+            return out;
+          }),
+          // Defeat deep solemn gong
+          defeat: makeBuf(0.95, (t) => {
+            const gong = Math.sin(2 * Math.PI * 146.83 * t) * 0.36 + Math.sin(2 * Math.PI * 185.0 * t) * 0.24 + Math.sin(2 * Math.PI * 220.0 * t) * 0.2;
+            return gong * Math.exp(-t * 2.6);
+          }),
+          bgm_home: makeHomeBgm(),
+          bgm_battle: makeBattleBgm()
         };
+        void sr;
       } catch (_e) {
         sfxCache = null;
       }
     }
 
-    function playKey(key) {
+    function playKey(key, rate) {
       if (muted || !ensure()) return;
       if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
       buildCache();
@@ -16758,23 +16905,44 @@ void main(){
       try {
         const src = ctx.createBufferSource();
         src.buffer = sfxCache[key];
+        if (rate && src.playbackRate) src.playbackRate.value = rate;
         src.connect(master);
         src.start(0);
       } catch (_e) {}
     }
 
-    function startBgm() {
-      if (bgmSource || !ensure()) return;
+    function startBgm(mode) {
+      const targetMode = mode || bgmMode || 'home';
+      if (!ensure()) return;
       buildCache();
-      if (!sfxCache || !sfxCache.bgm) return;
+      const bufKey = targetMode === 'battle' ? 'bgm_battle' : 'bgm_home';
+      if (!sfxCache || !sfxCache[bufKey]) return;
+      if (bgmSource && bgmMode === targetMode) return;
+      stopBgm();
+      bgmMode = targetMode;
       try {
         const src = ctx.createBufferSource();
-        src.buffer = sfxCache.bgm;
+        src.buffer = sfxCache[bufKey];
         src.loop = true;
         src.connect(bgmGain);
+        if (bgmGain) bgmGain.gain.value = targetMode === 'battle' ? 0.44 : 0.3;
         src.start(0);
         bgmSource = src;
       } catch (_e) {}
+    }
+
+    function stopBgm() {
+      if (!bgmSource) return;
+      try { bgmSource.stop(0); } catch (_e) {}
+      try { bgmSource.disconnect(); } catch (_e) {}
+      bgmSource = null;
+    }
+
+    function setBgmMode(mode) {
+      const next = mode === 'battle' ? 'battle' : 'home';
+      if (bgmMode === next && bgmSource) return;
+      bgmMode = next;
+      if (ctx && !muted) startBgm(next);
     }
 
     function unlock() {
@@ -16785,16 +16953,17 @@ void main(){
       if (a && a.state === 'suspended' && a.resume) {
         try { a.resume(); } catch (_e) {}
       }
-      startBgm();
+      startBgm(bgmMode);
     }
 
     return {
       unlock,
+      setBgmMode,
       muted() { return muted; },
       setMuted(value) {
         muted = !!value;
         try { globalThis.localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_e) {}
-        if (master) master.gain.value = muted ? 0 : 0.85;
+        if (master) master.gain.value = muted ? 0 : 0.9;
         if (!muted) unlock();
         return muted;
       },
@@ -16812,6 +16981,14 @@ void main(){
         else if (kind === 'ice') playKey('hit_ice');
         else playKey('hit_arrow');
       },
+      crit() { playKey('crit'); },
+      coin(combo) {
+        const rate = Math.min(1.45, 1 + Math.max(0, (combo || 1) - 1) * 0.045);
+        playKey('coin', rate);
+      },
+      build() { playKey('build'); },
+      upgrade() { playKey('upgrade'); },
+      boss() { playKey('boss'); },
       leak() { playKey('leak'); },
       skill() { playKey('skill'); },
       order() { playKey('order'); },
@@ -17520,7 +17697,7 @@ void main(){
     dailyRule: null,
     dailyDate: null,
     endless: false,
-    hp: 20,
+    hp: 20, maxHp: 20, gateHitAt: -100, waveLeaks: 0, lootDrops: [], lootClock: 7, frenzyUntil: 0,
     gold: 400,
     wave: 0,
     active: false,
@@ -18558,6 +18735,7 @@ void main(){
     slotPick = -1;
     if (name === 'heroes') heroesReturn = 'home';
     if (name === 'rank') loadRanks(rankMode);
+    if (name !== 'battle') audio.setBgmMode('home');
     setBannerVisible(name === 'route' || name === 'camp' || name === 'rank');
   }
   function drawHome() {
@@ -19419,6 +19597,13 @@ void main(){
         ctx.strokeStyle = game.selectedPad === i ? '#fff5c0' : built ? '#a7f3d0' : '#d6b676';
         ctx.stroke();
         text(built ? 'Lv' + built.level : '+', sx, sy + 0.5, built ? 9.5 : 13, built || game.selectedPad === i ? '#fff' : '#5e3c16', 'center', 800);
+        if (built && built.level < 3 && game.gold >= 70 * built.level && !game.ended) {
+          const upBob = Math.sin(performance.now() * 0.009 + i) * 2;
+          ctx.fillStyle = '#22c55e';
+          ctx.beginPath(); ctx.arc(sx + 10, sy - 10 + upBob, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+          text('↑', sx + 10, sy - 10 + upBob, 8.5, '#fff', 'center', 800);
+        }
         hit(sx - 16, sy - 16, 32, 32, () => choosePad(i));
       });
       activeSlots().forEach((kind, slot) => {
@@ -19442,8 +19627,11 @@ void main(){
         text(label, lx, ly - 0.5, 10, '#3f240b', 'center', 800);
         hit(lx - lw / 2, ly - 12, lw, 24, () => { heroesReturn = 'battle'; screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
       });
+      drawCastleHpBar(box);
+      drawLootDrops(box);
       drawEnemyHpBars(box);
       drawPops(box);
+      drawComboBadge(box);
       const boss = game.enemies.find(e => e.kind === 'boss' && e.hp > 0 && !e.leaked);
       if (boss) {
         const bm = bossMeta(boss);
@@ -19998,6 +20186,103 @@ void main(){
     }
     ctx.restore();
   }
+  function drawCastleHpBar(box) {
+    if (!field) return;
+    const [px, py] = field.project(5.35, 2.55, -2.05);
+    const sx = Math.max(54, Math.min(W - 54, px / 100 * W));
+    const sy = Math.max(box.top + 38, Math.min(box.top + box.height - 60, box.top + py / 100 * box.height));
+    const maxHp = Math.max(1, game.maxHp || 20);
+    const pct = Math.max(0, Math.min(1, game.hp / maxHp));
+    const hurtFlash = game.time - (game.gateHitAt || -100) < 0.5;
+    const w = 82, h = 24;
+    const bx = sx - w / 2, by = sy - h / 2;
+    ctx.save();
+    fillRoundGrad(bx, by, w, h, 10, hurtFlash ? [[0, '#991b1b'], [1, '#450a0a']] : [[0, 'rgba(28,54,44,.92)'], [1, 'rgba(14,30,24,.94)']]);
+    strokeRound(bx, by, w, h, 10, hurtFlash ? '#fca5a5' : '#f5c65c', hurtFlash ? 2 : 1.5);
+    text('🏰 城楼 ' + game.hp + '/' + maxHp, sx, by + 8.5, 9.5, hurtFlash ? '#fecaca' : '#fef08a', 'center', 800);
+    const barW = w - 12;
+    fillRound(bx + 6, by + 15, barW, 5.5, 3, 'rgba(0,0,0,.45)');
+    const barCol = pct > 0.55 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
+    if (pct > 0) fillRound(bx + 6, by + 15, Math.max(4, barW * pct), 5.5, 3, barCol);
+    ctx.restore();
+  }
+  function drawComboBadge(box) {
+    const activeFrenzy = (game.frenzyUntil || 0) > game.time;
+    const showCombo = game.combo >= 3 && game.time < (game.comboUntil || 0) + 1.2;
+    if (!showCombo && !activeFrenzy) return;
+    let y = box.top + 10;
+    if (showCombo) {
+      const fever = game.combo >= 10 ? '攻速+25%' : game.combo >= 5 ? '暴击+10%' : '连斩中';
+      const w = 104, x = W - w - 10;
+      const pulse = 1 + Math.sin(performance.now() * 0.014) * 0.04;
+      ctx.save();
+      ctx.translate(x + w / 2, y + 15);
+      ctx.scale(pulse, pulse);
+      fillRoundGrad(-w / 2, -15, w, 30, 15, game.combo >= 10 ? [[0, '#dc2626'], [1, '#7f1d1d']] : [[0, '#ea580c'], [1, '#9a3412']]);
+      strokeRound(-w / 2, -15, w, 30, 15, '#fde047', 1.6);
+      text('🔥 ' + game.combo + ' 连斩', 0, -3.5, 11, '#fffbeb', 'center', 800);
+      text(fever, 0, 8.5, 8.5, '#fde047', 'center', 700);
+      ctx.restore();
+      y += 36;
+    }
+    if (activeFrenzy) {
+      const left = Math.ceil(game.frenzyUntil - game.time);
+      const w = 104, x = W - w - 10;
+      fillRoundGrad(x, y, w, 24, 12, [[0, '#7e22ce'], [1, '#3b0764']]);
+      strokeRound(x, y, w, 24, 12, '#facc15', 1.5);
+      text('⚡ 全军狂暴 ' + left + 's', x + w / 2, y + 12, 10, '#fef08a', 'center', 800);
+    }
+  }
+  function spawnLootDrop(x, z, forceFrenzy) {
+    if (game.lootDrops.length >= 3) return;
+    const isFrenzy = forceFrenzy || Math.random() < 0.28;
+    game.lootDrops.push({
+      id: game.nextId++,
+      x, z,
+      kind: isFrenzy ? 'frenzy' : 'gold',
+      amount: isFrenzy ? 5 : 40 + Math.floor(Math.random() * 26),
+      born: game.time,
+      expires: game.time + 9.5
+    });
+  }
+  function collectLoot(id) {
+    const idx = game.lootDrops.findIndex(d => d.id === id);
+    if (idx < 0) return;
+    const d = game.lootDrops.splice(idx, 1)[0];
+    if (d.kind === 'frenzy') {
+      game.frenzyUntil = Math.max(game.frenzyUntil || 0, game.time) + 5.5;
+      audio.upgrade();
+      triggerBanner('⚡ 战意狂暴！', '全军攻速提升 35%（持续 5 秒）', 'gold');
+      pushPop(d.x, d.z, '⚡狂暴!', '#fde047', true);
+      message = '拾取战意令牌！全军进入 5 秒狂暴攻速！';
+    } else {
+      gainGold(d.amount);
+      spawnCoinFly(d.x, d.z);
+      audio.coin(5);
+      pushPop(d.x, d.z, '+' + d.amount + '军饷', '#fde047', true);
+      message = '拾取战利品宝箱！军饷 +' + d.amount;
+    }
+  }
+  function drawLootDrops(box) {
+    if (!field || !game.lootDrops || !game.lootDrops.length) return;
+    const now = performance.now() * 0.001;
+    for (const d of game.lootDrops) {
+      const [px, py] = field.project(d.x, 0.55, d.z);
+      const sx = px / 100 * W;
+      const sy = box.top + py / 100 * box.height - Math.abs(Math.sin(now * 5 + d.id)) * 7;
+      if (sx < 16 || sx > W - 16 || sy < box.top + 16 || sy > box.top + box.height - 16) continue;
+      const pulse = (now * 1.6 + d.id) % 1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 14 + pulse * 10, 0, Math.PI * 2);
+      ctx.strokeStyle = d.kind === 'frenzy' ? 'rgba(192,132,252,' + (1 - pulse) + ')' : 'rgba(250,204,21,' + (1 - pulse) + ')';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      fillRoundGrad(sx - 24, sy - 14, 48, 28, 14, d.kind === 'frenzy' ? [[0, '#a855f7'], [1, '#581c87']] : [[0, '#fef08a'], [1, '#ea580c']]);
+      strokeRound(sx - 24, sy - 14, 48, 28, 14, '#fffbeb', 1.8);
+      text(d.kind === 'frenzy' ? '⚡狂暴' : '🎁+' + d.amount, sx, sy, 10.5, d.kind === 'frenzy' ? '#fff' : '#4a1f03', 'center', 800);
+      hit(sx - 28, sy - 24, 56, 48, () => collectLoot(d.id));
+    }
+  }
   function drawEnemyHpBars(box) {
     if (!field || !game.enemies.length) return;
     ctx.save();
@@ -20211,24 +20496,15 @@ void main(){
     selectedTower = kind;
     game.selected = kind;
     const pad = game.selectedPad;
-    if (pad < 0) {
-      message = "\u5148\u70B9\u5730\u56FE\u4E0A\u7684\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
-      return;
-    }
-    if (game.towers.some((t2) => t2.pad === pad)) {
-      message = "\u8FD9\u5757\u5730\u57FA\u5DF2\u6709\u519B\u68B0\u3002\u5148\u70B9\u7A7A\u5730\u57FA\uFF0C\u518D\u9009\u519B\u68B0";
-      return;
-    }
+    if (pad < 0) { message = '先点地图上的地基，再选军械'; return; }
+    if (game.towers.some(t => t.pad === pad)) { message = '这块地基已有军械。先点空地基，再选军械'; return; }
     const def = towers[kind];
-    if (game.gold < def.cost) {
-      message = "\u519B\u9977\u4E0D\u8DB3\uFF0C\u9700\u8981 " + def.cost + " \u519B\u9977";
-      return;
-    }
+    if (game.gold < def.cost) { message = '军饷不足，需要 ' + def.cost + ' 军饷'; return; }
     game.gold -= def.cost;
-    game.towers.push({ pad, type: kind, level: 1, cool: 0, lastFire: -10, target: null, order: "auto" });
-    message = "\u5DF2\u5EFA\u9020 " + def.name;
+    game.towers.push({ pad, type: kind, level: 1, cool: 0, lastFire: -10, target: null, order: 'auto' });
+    message = '已建造 ' + def.name;
     markFirstSession();
-    audio.tap();
+    audio.build();
   }
   function towerRefund(tower) {
     const base = towers[tower.type].cost;
@@ -20245,24 +20521,21 @@ void main(){
     game.gold += refund;
     pushPop(x, z, '+' + refund, '#ffe08a', true);
     spawnCoinFly(x, z);
-    audio.tap();
+    audio.coin(2);
     message = '已拆除 ' + towers[tower.type].name + '，返还 ' + refund + ' 军饷';
   }
   function upgradeSelected() {
-    const tower = game.towers.find((t2) => t2.pad === game.selectedPad);
-    if (!tower || tower.level >= 3 || game.ended) {
-      message = "\u5148\u70B9\u4E00\u5EA7\u5DF2\u5EFA\u519B\u68B0";
-      return;
-    }
+    const tower = game.towers.find(t => t.pad === game.selectedPad);
+    if (!tower || tower.level >= 3 || game.ended) { message = '先点一座已建军械'; return; }
     const cost = 70 * tower.level;
-    if (game.gold < cost) {
-      message = "\u5347\u7EA7\u9700\u8981 " + cost + " \u519B\u9977";
-      return;
-    }
+    if (game.gold < cost) { message = '升级需要 ' + cost + ' 军饷'; return; }
     game.gold -= cost;
     tower.level++;
-    progression.track("upgrades");
-    message = towers[tower.type].name + "\u5DF2\u5347\u7EA7\u81F3 Lv." + tower.level;
+    progression.track('upgrades');
+    audio.upgrade();
+    const [tx, tz] = pads[tower.pad];
+    pushPop(tx, tz, tower.level >= 3 ? '⭐满级神装!' : '⬆️Lv.' + tower.level, '#fde047', true);
+    message = towers[tower.type].name + (tower.level >= 3 ? '已升至满级 Lv.3（暴击+15%、攻速大增）！' : '已升级至 Lv.' + tower.level);
   }
   function claimSupply(i) {
     if (!supplyAvailable() || i === 2 && game.hp === 20) return;
@@ -20334,11 +20607,12 @@ void main(){
     game.heroTraining = game.daily ? training.map(() => ({ level: 1, gear: 0, skill: 0 })) : training;
     const liu = game.heroTraining[0];
     syncRoster();
+    const initHp = game.daily && game.dailyRule ? game.dailyRule.durability : 20;
     Object.assign(game, {
-      towers: [], enemies: [], fallen: [], shots: [], selectedPad: -1,
+      towers: [], enemies: [], fallen: [], shots: [], lootDrops: [], lootClock: 7.5, frenzyUntil: 0, selectedPad: -1,
       gold: game.daily && game.dailyRule ? game.dailyRule.gold : 400,
-      hp: game.daily && game.dailyRule ? game.dailyRule.durability : 20,
-      wave: 0, spawning: 0, kills: 0, dailyStartedAt: null, levelStartedAt: null,
+      hp: initHp, maxHp: initHp, gateHitAt: -100,
+      wave: 0, waveLeaks: 0, spawning: 0, kills: 0, dailyStartedAt: null, levelStartedAt: null,
       spawnClock: 0, active: false, ended: false, paused: false, speed: 1,
       skillCooldown: 0, focusCooldown: 0, focusUntil: 0, focusId: null,
       heroCooldown: 0, roarCooldown: 0, heroStrike: -100, combo: 0, comboUntil: 0,
@@ -20371,6 +20645,7 @@ void main(){
     if (game.wave === 0) game.levelStartedAt = game.time;
     if (game.daily && game.wave === 0) game.dailyStartedAt = game.time;
     game.wave++;
+    game.waveLeaks = 0;
     game.spawning = waveSize(game.wave);
     game.spawnClock = 0;
     game.active = true;
@@ -20392,6 +20667,7 @@ void main(){
     game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite, bossTier, bossScale });
     if (kind === 'boss') {
       const bm = BOSS_TIER_META[bossTier];
+      audio.boss();
       triggerShake(7.5);
       triggerBanner(bm.icon + '【' + bm.rank + '】' + kindNames().boss + ' 降临！', '强敌首领压境 · 血量 ' + Math.round(max) + ' · 立即集火！', 'crimson');
     }
@@ -20408,9 +20684,13 @@ void main(){
       enemy.heading = segments[segments.length - 1].heading;
       enemy.leaked = true;
       enemy.leakUntil = game.time + .68;
-      game.hp = Math.max(0, game.hp - (enemy.kind === 'boss' ? 7 : 1));
+      const gateDmg = enemy.kind === 'boss' ? 7 : 1;
+      game.hp = Math.max(0, game.hp - gateDmg);
+      game.gateHitAt = game.time;
+      game.waveLeaks = (game.waveLeaks || 0) + 1;
       audio.leak(enemy.kind === 'boss');
-      triggerShake(enemy.kind === 'boss' ? 8 : 4);
+      triggerShake(enemy.kind === 'boss' ? 8 : 4.5);
+      pushPop(5.35, -2.05, '-' + gateDmg + ' 城楼!', '#ff6b6b', true);
       game.fx.push({ t: 'leak', x: enemy.pos[0], z: enemy.pos[1], boss: enemy.kind === 'boss' });
       return true;
     }
@@ -20426,9 +20706,10 @@ void main(){
     }
     return true;
   }
-  function damage(enemy, amount, src = 'tower') {
+  function damage(enemy, amount, src = 'tower', isCrit = false) {
     if (enemy.hp <= 0) return;
     if (enemy.elite && enemy.slow <= 0) amount = Math.max(1, Math.round(amount * (game.level >= 15 ? .6 : .7)));
+    if (isCrit) amount = Math.round(amount * 1.8);
     enemy.hitAt = game.time;
     enemy.hp = Math.max(0, enemy.hp - amount);
     const kill = enemy.hp === 0;
@@ -20436,18 +20717,21 @@ void main(){
     if (kill) {
       combo = game.time < (game.comboUntil || 0) ? (game.combo || 0) + 1 : 1;
       game.combo = combo;
-      game.comboUntil = game.time + 1.7;
+      game.comboUntil = game.time + 2.2;
     }
     const popColors = { arrow: '#ffe68a', fire: '#ff9044', ice: '#7ae8ff', lightning: '#c4b5fd', hero: '#6effb2', skill: '#5dffb0' };
     const gold = enemy.kind === 'boss' ? 180 : enemy.elite ? 22 : 12;
     game.fx.push({ t: 'hit', x: enemy.pos[0], z: enemy.pos[1], amount, src, kind: enemy.kind, kill, boss: enemy.kind === 'boss', gold, combo });
-    pushPop(enemy.pos[0], enemy.pos[1], String(Math.round(amount)), popColors[src] || '#fff7d6', src === 'skill' || src === 'lightning');
-    if (src !== 'skill') audio.hit(src);
+    pushPop(enemy.pos[0], enemy.pos[1], (isCrit ? '💥' : '') + String(Math.round(amount)) + (isCrit ? '!' : ''), isCrit ? '#fde047' : (popColors[src] || '#fff7d6'), isCrit || src === 'skill' || src === 'lightning');
+    if (isCrit) audio.crit();
+    else if (src !== 'skill') audio.hit(src);
     if (kill) {
       game.kills = (game.kills || 0) + 1;
       progression.track('kills');
       gainGold(gold);
       spawnCoinFly(enemy.pos[0], enemy.pos[1]);
+      audio.coin(combo);
+      if (enemy.elite || enemy.kind === 'boss') spawnLootDrop(enemy.pos[0], enemy.pos[1], enemy.kind === 'boss');
       if (enemy.kind === 'boss') { triggerShake(7); triggerBanner('斩将夺旗！', '已击破敌军首领 ' + kindNames().boss + ' · +' + gold + '军饷', 'gold'); }
       pushPop(enemy.pos[0], enemy.pos[1] + 0.4, '+' + gold + (combo > 1 ? '  ' + combo + '连' : ''), '#ffe08a', true);
       game.fallen.push({ ...enemy, expires: game.time + 1.05 });
@@ -20473,6 +20757,15 @@ void main(){
     if (game.focusUntil && game.time >= game.focusUntil) { game.focusUntil = 0; game.focusId = null; }
     game.fallen = game.fallen.filter(e => e.expires > game.time);
     game.shots = game.shots.filter(s => game.time - s.time < s.duration);
+    game.lootDrops = (game.lootDrops || []).filter(d => d.expires > game.time);
+    if (game.active) {
+      game.lootClock = (game.lootClock || 8) - dt;
+      if (game.lootClock <= 0) {
+        game.lootClock = 9 + Math.random() * 4;
+        const seg = path[1 + Math.floor(Math.random() * (path.length - 3))];
+        spawnLootDrop(seg[0] + (Math.random() - 0.5) * 1.4, seg[1] + (Math.random() - 0.5) * 1.4, false);
+      }
+    }
     game.enemies = game.enemies.filter(e => e.hp > 0 && move(e, dt));
     for (const enemy of game.enemies) {
       if (enemy.burn > 0 && enemy.hp > 0) {
@@ -20499,8 +20792,11 @@ void main(){
       const marked = orderedTarget();
       const enemy = marked && Math.hypot(marked.pos[0] - x, marked.pos[1] - z) < def.range ? marked : selectTarget(game.enemies, x, z, def.range, tower.order);
       if (!enemy) continue;
-      const amount = def.damage * (1 + .6 * (tower.level - 1)) * game.towerDamage * game.volley;
-      damage(enemy, amount, tower.type);
+      const lvlDmg = tower.level >= 3 ? 2.35 : tower.level === 2 ? 1.65 : 1;
+      const amount = def.damage * lvlDmg * game.towerDamage * game.volley;
+      const critChance = 0.15 + (game.combo >= 5 && game.time < (game.comboUntil || 0) ? 0.1 : 0) + (tower.level >= 3 ? 0.15 : 0);
+      const isCrit = Math.random() < critChance;
+      damage(enemy, amount, tower.type, isCrit);
       if (tower.type === 'arrow' && game.arrowSplit > 0) {
         let extra = 0;
         for (const near of game.enemies) {
@@ -20538,7 +20834,10 @@ void main(){
       shot(x, z, enemy, tower.type, tower.level);
       tower.lastFire = game.time;
       tower.target = [...enemy.pos];
-      tower.cool = def.delay / (game.fireRate || 1);
+      const lvlSpd = tower.level >= 3 ? 1.32 : tower.level === 2 ? 1.15 : 1;
+      const comboSpd = game.combo >= 10 && game.time < (game.comboUntil || 0) ? 1.25 : 1;
+      const frenzySpd = (game.frenzyUntil || 0) > game.time ? 1.35 : 1;
+      tower.cool = def.delay / ((game.fireRate || 1) * lvlSpd * comboSpd * frenzySpd);
     }
     game.heroCooldown -= dt;
     if (game.heroCooldown <= 0) {
@@ -20597,14 +20896,20 @@ void main(){
       if (!game.spawning && !game.enemies.length) {
         game.active = false;
         game.volley = 1;
+        const perfectWave = (game.waveLeaks || 0) === 0;
+        if (perfectWave && (game.endless || game.wave < waveLimit())) {
+          gainGold(35);
+          audio.coin(6);
+          pushPop(5.35, -2.05, '完美守波 +35!', '#fde047', true);
+        }
         if (game.endless) {
           progression.recordWave(game.wave);
-          message = '第 ' + game.wave + ' 波守住了！下一波即将来袭';
+          message = '第 ' + game.wave + ' 波守住了！' + (perfectWave ? '完美无伤赏金 +35！' : '下一波即将来袭');
           game.autoWaveClock = 2.6;
           if (game.wave % 3 === 0) offerBoon();
         } else if (game.wave === waveLimit()) finishStage();
         else {
-          message = '第 ' + game.wave + ' 波守住了！下一波即将自动来袭';
+          message = '第 ' + game.wave + ' 波守住了！' + (perfectWave ? '完美无伤赏金 +35，' : '') + '下一波即将自动来袭';
           game.autoWaveClock = 2.6;
           if (campaignMode() && (game.wave === 2 || game.wave === 4)) offerBoon();
         }
@@ -20769,6 +21074,7 @@ void main(){
   async function enterBattle() {
     screenName = 'battle';
     setBannerVisible(false);
+    audio.setBgmMode('battle');
     resetBattle();
     loadingText = '正在载入分包…';
     draw();
@@ -20820,6 +21126,7 @@ void main(){
     const wasEnded = game.ended;
     screenName = 'home';
     setBannerVisible(false);
+    audio.setBgmMode('home');
     reward = null;
     defeatAnim = null;
     victoryAnim = null;

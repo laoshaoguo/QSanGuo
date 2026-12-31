@@ -240,8 +240,8 @@ let drag = null;
 const game = {
   level: 0, difficulty: 0, stars, nextId: 0, time: 0, selected: 'arrow', selectedPad: -1,
   daily: false, dailyRule: null, dailyDate: null, endless: false,
-  hp: 20, gold: 400, wave: 0, active: false, ended: false, paused: false,
-  enemies: [], fallen: [], shots: [], towers: [], fx: [],
+  hp: 20, maxHp: 20, gateHitAt: -100, gold: 400, wave: 0, waveLeaks: 0, active: false, ended: false, paused: false,
+  enemies: [], fallen: [], shots: [], towers: [], fx: [], lootDrops: [], lootClock: 7, frenzyUntil: 0,
   skillCooldown: 0, focusCooldown: 0, focusUntil: 0, focusId: null,
   heroStrike: -100, guestStrike: -100, roarUntil: 0, slots: roster.slots,
   speed: 1, spawning: 0, spawnClock: 0, kills: 0, combo: 0, comboUntil: 0,
@@ -1128,6 +1128,7 @@ function openScreen(name) {
   slotPick = -1;
   if (name === 'heroes') heroesReturn = 'home';
   if (name === 'rank') loadRanks(rankMode);
+  if (name !== 'battle') audio.setBgmMode('home');
   setBannerVisible(name === 'route' || name === 'camp' || name === 'rank');
 }
 
@@ -1992,6 +1993,13 @@ function drawBattle() {
       ctx.strokeStyle = game.selectedPad === i ? '#fff5c0' : built ? '#a7f3d0' : '#d6b676';
       ctx.stroke();
       text(built ? 'Lv' + built.level : '+', sx, sy + 0.5, built ? 9.5 : 13, built || game.selectedPad === i ? '#fff' : '#5e3c16', 'center', 800);
+      if (built && built.level < 3 && game.gold >= 70 * built.level && !game.ended) {
+        const upBob = Math.sin(performance.now() * 0.009 + i) * 2;
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath(); ctx.arc(sx + 10, sy - 10 + upBob, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+        text('↑', sx + 10, sy - 10 + upBob, 8.5, '#fff', 'center', 800);
+      }
       hit(sx - 16, sy - 16, 32, 32, () => choosePad(i));
     });
     activeSlots().forEach((kind, slot) => {
@@ -2015,8 +2023,11 @@ function drawBattle() {
       text(label, lx, ly - 0.5, 10, '#3f240b', 'center', 800);
       hit(lx - lw / 2, ly - 12, lw, 24, () => { heroesReturn = 'battle'; screenName = 'heroes'; pageScroll = 0; slotPick = slot; });
     });
+    drawCastleHpBar(box);
+    drawLootDrops(box);
     drawEnemyHpBars(box);
     drawPops(box);
+    drawComboBadge(box);
     const boss = game.enemies.find(e => e.kind === 'boss' && e.hp > 0 && !e.leaked);
     if (boss) {
       const bm = bossMeta(boss);
@@ -2572,6 +2583,103 @@ function drawVictoryAnim(box) {
   ctx.restore();
 }
 
+function drawCastleHpBar(box) {
+  if (!field) return;
+  const [px, py] = field.project(5.35, 2.55, -2.05);
+  const sx = Math.max(54, Math.min(W - 54, px / 100 * W));
+  const sy = Math.max(box.top + 38, Math.min(box.top + box.height - 60, box.top + py / 100 * box.height));
+  const maxHp = Math.max(1, game.maxHp || 20);
+  const pct = Math.max(0, Math.min(1, game.hp / maxHp));
+  const hurtFlash = game.time - (game.gateHitAt || -100) < 0.5;
+  const w = 82, h = 24;
+  const bx = sx - w / 2, by = sy - h / 2;
+  ctx.save();
+  fillRoundGrad(bx, by, w, h, 10, hurtFlash ? [[0, '#991b1b'], [1, '#450a0a']] : [[0, 'rgba(28,54,44,.92)'], [1, 'rgba(14,30,24,.94)']]);
+  strokeRound(bx, by, w, h, 10, hurtFlash ? '#fca5a5' : '#f5c65c', hurtFlash ? 2 : 1.5);
+  text('🏰 城楼 ' + game.hp + '/' + maxHp, sx, by + 8.5, 9.5, hurtFlash ? '#fecaca' : '#fef08a', 'center', 800);
+  const barW = w - 12;
+  fillRound(bx + 6, by + 15, barW, 5.5, 3, 'rgba(0,0,0,.45)');
+  const barCol = pct > 0.55 ? '#4ade80' : pct > 0.25 ? '#facc15' : '#ef4444';
+  if (pct > 0) fillRound(bx + 6, by + 15, Math.max(4, barW * pct), 5.5, 3, barCol);
+  ctx.restore();
+}
+function drawComboBadge(box) {
+  const activeFrenzy = (game.frenzyUntil || 0) > game.time;
+  const showCombo = game.combo >= 3 && game.time < (game.comboUntil || 0) + 1.2;
+  if (!showCombo && !activeFrenzy) return;
+  let y = box.top + 10;
+  if (showCombo) {
+    const fever = game.combo >= 10 ? '攻速+25%' : game.combo >= 5 ? '暴击+10%' : '连斩中';
+    const w = 104, x = W - w - 10;
+    const pulse = 1 + Math.sin(performance.now() * 0.014) * 0.04;
+    ctx.save();
+    ctx.translate(x + w / 2, y + 15);
+    ctx.scale(pulse, pulse);
+    fillRoundGrad(-w / 2, -15, w, 30, 15, game.combo >= 10 ? [[0, '#dc2626'], [1, '#7f1d1d']] : [[0, '#ea580c'], [1, '#9a3412']]);
+    strokeRound(-w / 2, -15, w, 30, 15, '#fde047', 1.6);
+    text('🔥 ' + game.combo + ' 连斩', 0, -3.5, 11, '#fffbeb', 'center', 800);
+    text(fever, 0, 8.5, 8.5, '#fde047', 'center', 700);
+    ctx.restore();
+    y += 36;
+  }
+  if (activeFrenzy) {
+    const left = Math.ceil(game.frenzyUntil - game.time);
+    const w = 104, x = W - w - 10;
+    fillRoundGrad(x, y, w, 24, 12, [[0, '#7e22ce'], [1, '#3b0764']]);
+    strokeRound(x, y, w, 24, 12, '#facc15', 1.5);
+    text('⚡ 全军狂暴 ' + left + 's', x + w / 2, y + 12, 10, '#fef08a', 'center', 800);
+  }
+}
+function spawnLootDrop(x, z, forceFrenzy) {
+  if (game.lootDrops.length >= 3) return;
+  const isFrenzy = forceFrenzy || Math.random() < 0.28;
+  game.lootDrops.push({
+    id: game.nextId++,
+    x, z,
+    kind: isFrenzy ? 'frenzy' : 'gold',
+    amount: isFrenzy ? 5 : 40 + Math.floor(Math.random() * 26),
+    born: game.time,
+    expires: game.time + 9.5
+  });
+}
+function collectLoot(id) {
+  const idx = game.lootDrops.findIndex(d => d.id === id);
+  if (idx < 0) return;
+  const d = game.lootDrops.splice(idx, 1)[0];
+  if (d.kind === 'frenzy') {
+    game.frenzyUntil = Math.max(game.frenzyUntil || 0, game.time) + 5.5;
+    audio.upgrade();
+    triggerBanner('⚡ 战意狂暴！', '全军攻速提升 35%（持续 5 秒）', 'gold');
+    pushPop(d.x, d.z, '⚡狂暴!', '#fde047', true);
+    message = '拾取战意令牌！全军进入 5 秒狂暴攻速！';
+  } else {
+    gainGold(d.amount);
+    spawnCoinFly(d.x, d.z);
+    audio.coin(5);
+    pushPop(d.x, d.z, '+' + d.amount + '军饷', '#fde047', true);
+    message = '拾取战利品宝箱！军饷 +' + d.amount;
+  }
+}
+function drawLootDrops(box) {
+  if (!field || !game.lootDrops || !game.lootDrops.length) return;
+  const now = performance.now() * 0.001;
+  for (const d of game.lootDrops) {
+    const [px, py] = field.project(d.x, 0.55, d.z);
+    const sx = px / 100 * W;
+    const sy = box.top + py / 100 * box.height - Math.abs(Math.sin(now * 5 + d.id)) * 7;
+    if (sx < 16 || sx > W - 16 || sy < box.top + 16 || sy > box.top + box.height - 16) continue;
+    const pulse = (now * 1.6 + d.id) % 1;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 14 + pulse * 10, 0, Math.PI * 2);
+    ctx.strokeStyle = d.kind === 'frenzy' ? 'rgba(192,132,252,' + (1 - pulse) + ')' : 'rgba(250,204,21,' + (1 - pulse) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    fillRoundGrad(sx - 24, sy - 14, 48, 28, 14, d.kind === 'frenzy' ? [[0, '#a855f7'], [1, '#581c87']] : [[0, '#fef08a'], [1, '#ea580c']]);
+    strokeRound(sx - 24, sy - 14, 48, 28, 14, '#fffbeb', 1.8);
+    text(d.kind === 'frenzy' ? '⚡狂暴' : '🎁+' + d.amount, sx, sy, 10.5, d.kind === 'frenzy' ? '#fff' : '#4a1f03', 'center', 800);
+    hit(sx - 28, sy - 24, 56, 48, () => collectLoot(d.id));
+  }
+}
 function drawEnemyHpBars(box) {
   if (!field || !game.enemies.length) return;
   ctx.save();
@@ -2794,7 +2902,7 @@ function buildOrSelect(kind) {
   game.towers.push({ pad, type: kind, level: 1, cool: 0, lastFire: -10, target: null, order: 'auto' });
   message = '已建造 ' + def.name;
   markFirstSession();
-  audio.tap();
+  audio.build();
 }
 function towerRefund(tower) {
   const base = towers[tower.type].cost;
@@ -2811,7 +2919,7 @@ function sellSelected() {
   game.gold += refund;
   pushPop(x, z, '+' + refund, '#ffe08a', true);
   spawnCoinFly(x, z);
-  audio.tap();
+  audio.coin(2);
   message = '已拆除 ' + towers[tower.type].name + '，返还 ' + refund + ' 军饷';
 }
 function upgradeSelected() {
@@ -2822,7 +2930,10 @@ function upgradeSelected() {
   game.gold -= cost;
   tower.level++;
   progression.track('upgrades');
-  message = towers[tower.type].name + '已升级至 Lv.' + tower.level;
+  audio.upgrade();
+  const [tx, tz] = pads[tower.pad];
+  pushPop(tx, tz, tower.level >= 3 ? '⭐满级神装!' : '⬆️Lv.' + tower.level, '#fde047', true);
+  message = towers[tower.type].name + (tower.level >= 3 ? '已升至满级 Lv.3（暴击+15%、攻速大增）！' : '已升级至 Lv.' + tower.level);
 }
 function claimSupply(i) {
   if (!supplyAvailable() || (i === 2 && game.hp === 20)) return;
@@ -2895,11 +3006,12 @@ function resetBattle() {
   game.heroTraining = game.daily ? training.map(() => ({ level: 1, gear: 0, skill: 0 })) : training;
   const liu = game.heroTraining[0];
   syncRoster();
+  const initHp = game.daily && game.dailyRule ? game.dailyRule.durability : 20;
   Object.assign(game, {
-    towers: [], enemies: [], fallen: [], shots: [], selectedPad: -1,
+    towers: [], enemies: [], fallen: [], shots: [], lootDrops: [], lootClock: 7.5, frenzyUntil: 0, selectedPad: -1,
     gold: game.daily && game.dailyRule ? game.dailyRule.gold : 400,
-    hp: game.daily && game.dailyRule ? game.dailyRule.durability : 20,
-    wave: 0, spawning: 0, kills: 0, dailyStartedAt: null, levelStartedAt: null,
+    hp: initHp, maxHp: initHp, gateHitAt: -100,
+    wave: 0, waveLeaks: 0, spawning: 0, kills: 0, dailyStartedAt: null, levelStartedAt: null,
     spawnClock: 0, active: false, ended: false, paused: false, speed: 1,
     skillCooldown: 0, focusCooldown: 0, focusUntil: 0, focusId: null,
     heroCooldown: 0, roarCooldown: 0, heroStrike: -100, combo: 0, comboUntil: 0,
@@ -2932,6 +3044,7 @@ function beginWave() {
   if (game.wave === 0) game.levelStartedAt = game.time;
   if (game.daily && game.wave === 0) game.dailyStartedAt = game.time;
   game.wave++;
+  game.waveLeaks = 0;
   game.spawning = waveSize(game.wave);
   game.spawnClock = 0;
   game.active = true;
@@ -2953,6 +3066,7 @@ function spawn() {
   game.enemies.push({ id: game.nextId++, kind, hp: max, max, d: 0, pos: [...path[0]], heading: segments[0].heading, slow: 0, hitAt: -100, elite, bossTier, bossScale });
   if (kind === 'boss') {
     const bm = BOSS_TIER_META[bossTier];
+    audio.boss();
     triggerShake(7.5);
     triggerBanner(bm.icon + '【' + bm.rank + '】' + kindNames().boss + ' 降临！', '强敌首领压境 · 血量 ' + Math.round(max) + ' · 立即集火！', 'crimson');
   }
@@ -2969,9 +3083,13 @@ function move(enemy, dt) {
     enemy.heading = segments[segments.length - 1].heading;
     enemy.leaked = true;
     enemy.leakUntil = game.time + .68;
-    game.hp = Math.max(0, game.hp - (enemy.kind === 'boss' ? 7 : 1));
+    const gateDmg = enemy.kind === 'boss' ? 7 : 1;
+    game.hp = Math.max(0, game.hp - gateDmg);
+    game.gateHitAt = game.time;
+    game.waveLeaks = (game.waveLeaks || 0) + 1;
     audio.leak(enemy.kind === 'boss');
-    triggerShake(enemy.kind === 'boss' ? 8 : 4);
+    triggerShake(enemy.kind === 'boss' ? 8 : 4.5);
+    pushPop(5.35, -2.05, '-' + gateDmg + ' 城楼!', '#ff6b6b', true);
     game.fx.push({ t: 'leak', x: enemy.pos[0], z: enemy.pos[1], boss: enemy.kind === 'boss' });
     return true;
   }
@@ -2987,9 +3105,10 @@ function move(enemy, dt) {
   }
   return true;
 }
-function damage(enemy, amount, src = 'tower') {
+function damage(enemy, amount, src = 'tower', isCrit = false) {
   if (enemy.hp <= 0) return;
   if (enemy.elite && enemy.slow <= 0) amount = Math.max(1, Math.round(amount * (game.level >= 15 ? .6 : .7)));
+  if (isCrit) amount = Math.round(amount * 1.8);
   enemy.hitAt = game.time;
   enemy.hp = Math.max(0, enemy.hp - amount);
   const kill = enemy.hp === 0;
@@ -2997,18 +3116,21 @@ function damage(enemy, amount, src = 'tower') {
   if (kill) {
     combo = game.time < (game.comboUntil || 0) ? (game.combo || 0) + 1 : 1;
     game.combo = combo;
-    game.comboUntil = game.time + 1.7;
+    game.comboUntil = game.time + 2.2;
   }
   const popColors = { arrow: '#ffe68a', fire: '#ff9044', ice: '#7ae8ff', lightning: '#c4b5fd', hero: '#6effb2', skill: '#5dffb0' };
   const gold = enemy.kind === 'boss' ? 180 : enemy.elite ? 22 : 12;
   game.fx.push({ t: 'hit', x: enemy.pos[0], z: enemy.pos[1], amount, src, kind: enemy.kind, kill, boss: enemy.kind === 'boss', gold, combo });
-  pushPop(enemy.pos[0], enemy.pos[1], String(Math.round(amount)), popColors[src] || '#fff7d6', src === 'skill' || src === 'lightning');
-  if (src !== 'skill') audio.hit(src);
+  pushPop(enemy.pos[0], enemy.pos[1], (isCrit ? '💥' : '') + String(Math.round(amount)) + (isCrit ? '!' : ''), isCrit ? '#fde047' : (popColors[src] || '#fff7d6'), isCrit || src === 'skill' || src === 'lightning');
+  if (isCrit) audio.crit();
+  else if (src !== 'skill') audio.hit(src);
   if (kill) {
     game.kills = (game.kills || 0) + 1;
     progression.track('kills');
     gainGold(gold);
     spawnCoinFly(enemy.pos[0], enemy.pos[1]);
+    audio.coin(combo);
+    if (enemy.elite || enemy.kind === 'boss') spawnLootDrop(enemy.pos[0], enemy.pos[1], enemy.kind === 'boss');
     if (enemy.kind === 'boss') { triggerShake(7); triggerBanner('斩将夺旗！', '已击破敌军首领 ' + kindNames().boss + ' · +' + gold + '军饷', 'gold'); }
     pushPop(enemy.pos[0], enemy.pos[1] + 0.4, '+' + gold + (combo > 1 ? '  ' + combo + '连' : ''), '#ffe08a', true);
     game.fallen.push({ ...enemy, expires: game.time + 1.05 });
@@ -3035,6 +3157,15 @@ function update(dt) {
   if (game.focusUntil && game.time >= game.focusUntil) { game.focusUntil = 0; game.focusId = null; }
   game.fallen = game.fallen.filter(e => e.expires > game.time);
   game.shots = game.shots.filter(s => game.time - s.time < s.duration);
+  game.lootDrops = (game.lootDrops || []).filter(d => d.expires > game.time);
+  if (game.active) {
+    game.lootClock = (game.lootClock || 8) - dt;
+    if (game.lootClock <= 0) {
+      game.lootClock = 9 + Math.random() * 4;
+      const seg = path[1 + Math.floor(Math.random() * (path.length - 3))];
+      spawnLootDrop(seg[0] + (Math.random() - 0.5) * 1.4, seg[1] + (Math.random() - 0.5) * 1.4, false);
+    }
+  }
   game.enemies = game.enemies.filter(e => e.hp > 0 && move(e, dt));
   for (const enemy of game.enemies) {
     if (enemy.burn > 0 && enemy.hp > 0) {
@@ -3061,8 +3192,11 @@ function update(dt) {
     const marked = orderedTarget();
     const enemy = marked && Math.hypot(marked.pos[0] - x, marked.pos[1] - z) < def.range ? marked : selectTarget(game.enemies, x, z, def.range, tower.order);
     if (!enemy) continue;
-    const amount = def.damage * (1 + .6 * (tower.level - 1)) * game.towerDamage * game.volley;
-    damage(enemy, amount, tower.type);
+    const lvlDmg = tower.level >= 3 ? 2.35 : tower.level === 2 ? 1.65 : 1;
+    const amount = def.damage * lvlDmg * game.towerDamage * game.volley;
+    const critChance = 0.15 + (game.combo >= 5 && game.time < (game.comboUntil || 0) ? 0.1 : 0) + (tower.level >= 3 ? 0.15 : 0);
+    const isCrit = Math.random() < critChance;
+    damage(enemy, amount, tower.type, isCrit);
     if (tower.type === 'arrow' && game.arrowSplit > 0) {
       let extra = 0;
       for (const near of game.enemies) {
@@ -3100,7 +3234,10 @@ function update(dt) {
     shot(x, z, enemy, tower.type, tower.level);
     tower.lastFire = game.time;
     tower.target = [...enemy.pos];
-    tower.cool = def.delay / (game.fireRate || 1);
+    const lvlSpd = tower.level >= 3 ? 1.32 : tower.level === 2 ? 1.15 : 1;
+    const comboSpd = game.combo >= 10 && game.time < (game.comboUntil || 0) ? 1.25 : 1;
+    const frenzySpd = (game.frenzyUntil || 0) > game.time ? 1.35 : 1;
+    tower.cool = def.delay / ((game.fireRate || 1) * lvlSpd * comboSpd * frenzySpd);
   }
   game.heroCooldown -= dt;
   if (game.heroCooldown <= 0) {
@@ -3159,14 +3296,20 @@ function update(dt) {
     if (!game.spawning && !game.enemies.length) {
       game.active = false;
       game.volley = 1;
+      const perfectWave = (game.waveLeaks || 0) === 0;
+      if (perfectWave && (game.endless || game.wave < waveLimit())) {
+        gainGold(35);
+        audio.coin(6);
+        pushPop(5.35, -2.05, '完美守波 +35!', '#fde047', true);
+      }
       if (game.endless) {
         progression.recordWave(game.wave);
-        message = '第 ' + game.wave + ' 波守住了！下一波即将来袭';
+        message = '第 ' + game.wave + ' 波守住了！' + (perfectWave ? '完美无伤赏金 +35！' : '下一波即将来袭');
         game.autoWaveClock = 2.6;
         if (game.wave % 3 === 0) offerBoon();
       } else if (game.wave === waveLimit()) finishStage();
       else {
-        message = '第 ' + game.wave + ' 波守住了！下一波即将自动来袭';
+        message = '第 ' + game.wave + ' 波守住了！' + (perfectWave ? '完美无伤赏金 +35，' : '') + '下一波即将自动来袭';
         game.autoWaveClock = 2.6;
         if (campaignMode() && (game.wave === 2 || game.wave === 4)) offerBoon();
       }
@@ -3319,6 +3462,7 @@ async function ensureField() {
 async function enterBattle() {
   screenName = 'battle';
   setBannerVisible(false);
+  audio.setBgmMode('battle');
   resetBattle();
   loadingText = '正在载入分包…';
   draw();
@@ -3370,6 +3514,7 @@ function leaveBattle() {
   const wasEnded = game.ended;
   screenName = 'home';
   setBannerVisible(false);
+  audio.setBgmMode('home');
   reward = null;
   defeatAnim = null;
   victoryAnim = null;
